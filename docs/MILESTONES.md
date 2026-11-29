@@ -2,7 +2,8 @@
 
 Rule: do not start a milestone's expansion work while its central gameplay is broken.
 
-## M1 — Combat laboratory
+## M1 — Combat laboratory — ACCEPTED 2026-11-29 (at threshold)
+Evidence: gameplay critic round 5 (all ≥3, G-001..G-013 verified), visual critic round 3 (all ≥3, no open S2); see docs/QUALITY_LEDGER.md. Carried forward: V-014, V-015, V-016 (S3/S4), slam dodge band ~400 ms → tighten to ~300 ms in balance pass. Scope: Ember Sabre only; other weapons are M3.
 Acceptance criteria (each needs runtime evidence, either a capture or a probe log):
 - [ ] The player moves with acceleration and deceleration: reaches 95% of top speed in ≤ 0.10 s and stops in ≤ 0.08 s. Aim follows the mouse or the right stick.
 - [ ] The Ember Sabre has a 3-hit light combo, a chargeable heavy and an Ember special. The input buffer is 150 ms, and cancel windows are documented.
