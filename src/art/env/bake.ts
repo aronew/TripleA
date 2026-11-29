@@ -369,7 +369,7 @@ function bakePools(ctx: Ctx, g: Buf, cx: number, cy: number, ls: LightDef[]) {
         if (d >= 1) continue;
         const c = cellAt(ctx.map, (x + cx) >> 4, (y + cy) >> 4);
         if (!isFloorish(c)) continue;
-        const t = two && l.radius > 200 ? Math.min(1, (1 - d) * 2.2) + Math.max(0, (0.55 - d) * 1.6) : (1 - d) * Math.min(1.2, l.intensity) * 1.4;
+        const t = two && l.radius > 200 ? Math.min(1, (1 - d) * 2.6) + Math.max(0, (0.7 - d) * 2.2) : (1 - d) * Math.min(1.2, l.intensity) * 1.4;
         if (t < bayer(x + cx, y + cy)) continue;
         const v = g.get(x, y);
         g.set(x, y, warm ? warmOf(v) : two && t - 1 > bayer(x + cy, y + cx) ? coolOf(coolOf(v)) : coolOf(v));

@@ -92,6 +92,23 @@ per tile row into strips up to 1024 px wide, with sortY = (row+1)*16. The engine
   The real-game r10 capture could not be taken because the engine currently fails with a fragment-shader compile error ("'a' : redefinition"), which is not env code.
 - Integration request (engine): merge `dressMap(map)` into map.props in the lab so the dressing props get colliders.
 
+## Real-game round vs Hades reference (lab_game_r11 → r12/r13, compared with captures/reference/hades_01.jpg)
+- The r11 comparison showed these gaps against Hades:
+  - Hades anchors the room on an ornate floor medallion with a trim band; ours was a hairline circle.
+  - Hades' edges fall to near-black while the stage is lit; our deck had the same value everywhere.
+  - Our teal hatches read as green patches.
+  - Our centre spot was weak.
+- Fixes:
+  - The arena centre is now a training medallion: a broad inlaid band with a teal key-pattern trim, concentric inner plating, a steel compass sigil and old scorch.
+  - A dithered vignette darkens the deck toward the walls.
+  - The overhead spot lift is stronger, so the medallion reads as a lit stage.
+  - Hatches are now steel grilles.
+  - The sigil is toned down (r13) so it doesn't read as an interactable glint.
+- Remaining vs Hades:
+  - There is no dark foreground framing (columns or arches near the camera) to create depth.
+  - The warm/cool contrast between pools is still mild.
+  - The material trims are simpler than Hades' ornament density.
+
 ## Known defects
 - Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
 - The bridge has no side rails.

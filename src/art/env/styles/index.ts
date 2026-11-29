@@ -10,6 +10,7 @@ import type { BiomeId, RoomInfo } from '@/shared/types';
 import type { Style, TopEdge, FaceInfo, Feature } from '../style';
 import { flagstone, plates, bevel, crackAt, grain, stars } from '../style';
 import type { Col } from '../pal';
+import { bayer } from '../pal';
 import { pc, shade, darken, dith, hash2, vnoise, fbm, voronoi, topRim, layFeatures, roomPolar, combatRoom, loop, inArch, inRoundArch } from './common';
 import type { RampName } from '@/art/core/palette';
 
@@ -165,12 +166,12 @@ const lab = make({
     const e = { l: x - s.x, r: s.x + s.w - 1 - x, t: y - s.y, b: s.y + s.h - 1 - y };
     if (e.r === 0 || e.b === 0) return K('ink', 2);
     const svc = s.id < 0.025; // teal-oxidised service hatch
-    const tone = svc ? K('teal', 1) : s.id > 0.78 ? K('ink', 5) : s.id > 0.4 ? K('ink', 4) : K('ink', 4);
+    const tone = svc ? K('ink', 3) : s.id > 0.78 ? K('ink', 5) : s.id > 0.4 ? K('ink', 4) : K('ink', 4);
     if (e.t === 0 || e.l === 0) return shade(tone, 1);
     if (e.b === 1 || e.r === 1) return K('ink', 3);
     if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2) && s.w > 16) return K('steel', 0);
     let c = tone;
-    if (svc && e.l > 3 && e.r > 3 && e.t > 3 && e.b > 3 && ((x - y) & 3) === 0) c = K('teal', 2);
+    if (svc && e.l > 2 && e.r > 2 && e.t > 2 && e.b > 2) c = (y & 1) ? K('ink', 1) : K('steel', 0); // grille
     // brushed-metal streaks, along the plate
     if (!svc && hash2(Math.floor(x / 5), y, 11) < 0.06) c = darken(tone, 1);
     // worn traffic lanes (low-frequency), scuffed lighter
@@ -181,20 +182,38 @@ const lab = make({
     return c;
   },
   motif(room: RoomInfo, x, y, b) {
-    // inlaid steel groove ring with teal glyph ticks (no paint, no orange)
+    // Training medallion: a broad inlaid band with a key-pattern trim, concentric inner plating and a
+    // compass sigil; the deck darkens toward the walls so the medallion is the focal stage.
     const q = roomPolar(room, x, y);
-    const R = q.R * 0.72;
+    const R = q.R * 0.74;
     const d = q.r - R;
-    if (d > -0.5 && d < 0.6) return K('steel', 1);
-    if (d >= 0.6 && d < 1.6) return K('ink', 2);
-    if (d > -1.6 && d <= -0.5) return K('ink', 3);
-    const tick = ((q.a / (Math.PI / 12)) % 1 + 1) % 1;
-    if (d < -3 && d > -7 && tick < 0.06) return K('teal', 2);
-    // scorched duel centre
-    if (q.r < R * 0.3) {
+    // vignette toward the walls
+    if (q.r > R + 10) {
+      const t = Math.min(1, (q.r - R - 10) / 60);
+      if (t * 0.85 > bayer(x, y)) return darken(b, 1);
+      return 0;
+    }
+    if (d > 2 && d <= 3) return K('ink', 1);
+    if (d > -8 && d <= 2) {
+      if (d > 1 || d <= -7) return K('steel', 1);
+      // key/meander trim along the band
+      const u = Math.floor(((q.a + Math.PI) * R) / 2) % 6, w = Math.floor(d + 7);
+      const key = (u === 0 && w > 0) || (w === 4 && u < 4) || (u === 3 && w > 1 && w < 5) || (w === 1 && u > 1);
+      return key ? K('teal', 2) : K('ink', 2);
+    }
+    if (d > -10 && d <= -8) return K('ink', 2);
+    const r = q.r;
+    // inner concentric plating
+    if (r < R - 10) {
+      if (Math.abs(r - (R - 26)) < 0.6 || Math.abs(r - 18) < 0.6) return K('ink', 3);
+      // compass sigil: 4 long + 4 short rays
+      const a8 = ((q.a / (Math.PI / 4)) % 1 + 1) % 1;
+      const ray = Math.min(a8, 1 - a8) * (Math.PI / 4) * r;
+      const long = Math.round(q.a / (Math.PI / 4)) % 2 === 0;
+      if (r < (long ? 30 : 18) && ray < Math.max(0.6, (long ? 4 : 2.5) * (1 - r / (long ? 30 : 18)))) return ray < 0.8 ? K('steel', 0) : K('ink', 5);
+      if (r < 4) return K('steel', 1);
       const n = vnoise(x, y, 7, 99);
-      if (n > 0.45 && hash2(x, y, 3) < 0.5) return darken(b, 1);
-      if (q.r < 2.5) return K('steel', 0);
+      if (r < R * 0.45 && n > 0.5 && hash2(x, y, 3) < 0.35) return darken(b, 1); // scorch of old duels
     }
     return 0;
   },
