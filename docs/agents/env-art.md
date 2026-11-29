@@ -109,6 +109,26 @@ per tile row into strips up to 1024 px wide, with sortY = (row+1)*16. The engine
   - The warm/cool contrast between pools is still mild.
   - The material trims are simpler than Hades' ornament density.
 
+## Critic R2 follow-up: V-005 / V-012 (lab_game_r14 → r16, real game, vs hades_01)
+- V-005:
+  - Free-standing wall blocks now use a foreshortened top (24 px) over a taller 40 px south face, read as standing masses.
+  - Tops are 2 steps lighter than the deck (steel[2] with bolt heads).
+  - Blocks cast long down-right drop shadows (2-step core).
+  - Floors stay top-down by spec ("floors are seen from above").
+- V-012 colour and value:
+  - Value range is wider: a vignette pushes the edges to ink[3], and the stage is lifted to steel.
+  - New warm sources:
+    - The pit is now a molten shaft (ember depth gradient, glow motes, a 64 px ember light).
+    - Two more braziers come from dressMap (SW, E-mid).
+    - These add to the existing lamp, rack and Ashkar window.
+  - The cool accents are the consoles and the teal medallion trim.
+- Foreground framing: dark near-camera struts with sagging cables sit in both bottom corners (sortY 1e6, always in front), with an ember/steel rim on the arena side.
+- Remaining:
+  - The struts still read as plain dark bars at this size.
+  - The SW brazier sits under the HUD.
+  - Navy is still the dominant mass.
+  - The drop shadows are dithered rather than shaped.
+
 ## Known defects
 - Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
 - The bridge has no side rails.
