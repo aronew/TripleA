@@ -67,6 +67,16 @@ per tile row into strips up to 1024 px wide, with sortY = (row+1)*16. The engine
 - **Verge** r1: violent void-vein noise and a brown/blue quilt. r3: veins masked to rare zones, bone slabs; tomb niches and crimson
   reliquaries read well. Remaining: the rift is very saturated (intentional for a hazard) and the bone walls are close in value to the floor where lit.
 
+## Follow-up rounds
+- **Lab r4/r5** (real game: lab_game_r4, lab_game_r5). This fixes G-009 and the "one hue" problem. The deck is now a warm-grey composite (bone[2] plates with bone[1]/bone[3] seams), so the dark-blue hunter and enemies separate by both hue and value. The cool steel walls are a second hue, and the ring paint is bone[4] with ember dashes.
+  - r4 critique: the checkerboard was too contrasty and the blue centre disc swallowed the actors.
+  - r5: plates are near-uniform and the disc is bone[1].
+  - Remaining: the deck is slightly dusty-flat, and the ember lighting is subtle in the engine.
+- **Ulun r2/r3** (ulun_r2, ulun_r3).
+  - Puddles are now irregular wet stains with a darkened rim and reflection streaks instead of ellipse blobs.
+  - The floor is lifted to teal[2]/teal[3] diamonds so dark actors separate. The nave runner is no longer a near-black band, and the pit has a brighter teal bank lip.
+  - Remaining: the pit still reads mostly by darkness alone, and the water surface is very busy.
+
 ## Known defects
 - Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
 - The bridge has no side rails.

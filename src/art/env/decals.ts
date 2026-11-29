@@ -60,7 +60,18 @@ function make(kind: string, v: number, st: Style): DecalStamp | null {
       for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) if (g.get(x, y) && hash2(x, y, s) > 0.6) e.set(x, y, col);
       return done(g, e);
     }
-    case 'puddle': { const g = b(22, 10); g.ellipse(11, 5, 10, 4, K('teal', 2)); g.ellipse(10, 4, 6, 2, K('teal', 3)); g.set(7, 3, K('cyan', 2)); g.set(14, 5, K('teal', 4)); return done(g); }
+    case 'puddle': {
+      // irregular shallow pool: dark wet rim, teal film, two reflection streaks (light from upper left)
+      const g = b(24, 12);
+      for (let y = 0; y < 12; y++) for (let x = 0; x < 24; x++) {
+        const nx = (x - 12) / 11, ny = (y - 6) / 5;
+        const r = nx * nx + ny * ny + (hash2(x >> 2, y >> 1, s) - 0.5) * 0.5;
+        if (r < 0.55) g.set(x, y, K('teal', 1)); else if (r < 0.95) g.set(x, y, 1);
+      }
+      g.hline(7, 11, 4, K('teal', 3)); g.hline(13, 14, 4, K('teal', 3)); g.hline(10, 13, 7, K('teal', 2));
+      if (v & 1) g.set(15, 6, K('cyan', 1));
+      return done(g);
+    }
     case 'coral': { const g = b(14, 10), e = b(14, 10); for (let i = 0; i < 5; i++) { const x = 2 + Math.floor(R(i) * 10), y = 2 + Math.floor(R(i + 5) * 6); g.ellipse(x, y, 2, 1.5, K('bone', 3)); g.set(x, y - 1, K('teal', 5)); if (R(i + 2) > 0.6) { g.set(x, y, K('cyan', 3)); e.set(x, y, K('cyan', 2)); } } return done(g, e); }
     case 'pages': { const g = b(16, 10); for (let i = 0; i < 4; i++) { const x = Math.floor(R(i) * 11), y = Math.floor(R(i + 4) * 6); g.rect(x, y, 4, 3, K('bone', 3)); g.hline(x, x + 3, y + 3, 1); g.set(x + 1, y + 1, K('bone', 1)); } return done(g); }
     case 'fallen_hunter': {

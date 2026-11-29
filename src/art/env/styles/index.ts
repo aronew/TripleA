@@ -146,7 +146,7 @@ function make(p: Params, o: Partial<Style> & Pick<Style, 'floor' | 'face' | 'haz
 
 // ================================================================== LAB
 const lab = make({
-  id: 'lab', ambient: 0x5c6680, fill: { color: 0xc7d4e6, intensity: 0.42 }, outline: OUT,
+  id: 'lab', ambient: 0x60667a, fill: { color: 0xe3d7bd, intensity: 0.4 }, outline: OUT,
   topBase: (x, y) => {
     const s = plates(x, y, 16, 16, 0, 9);
     const b = bevel(s, x, y);
@@ -160,21 +160,17 @@ const lab = make({
   bridgeA: K('steel', 1), bridgeB: K('ink', 4),
 }, {
   floor(x, y) {
+    // warm-grey composite training mat: lighter-mid and warm so dark-blue actors separate by hue AND value
     const s = plates(x, y, 32, 32, 0, 21);
     const e = { l: x - s.x, r: s.x + 31 - x, t: y - s.y, b: s.y + 31 - y };
-    if (e.r === 0 || e.b === 0) return K('ink', 2);
-    if (e.t === 0 || e.l === 0) return K('ink', 5);
-    // corner rivets
-    if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2)) return K('steel', 0);
-    const tone = s.id > 0.72 ? K('ink', 5) : K('ink', 4);
+    if (e.r === 0 || e.b === 0) return K('bone', 1);
+    if (e.t === 0 || e.l === 0) return K('bone', 3);
+    if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2)) return K('steel', 1);
+    const tone = s.id < 0.08 ? K('bone', 1) : K('bone', 2);
     let c = tone;
-    if (e.b === 1 || e.r === 1) c = K('ink', 3);
-    // tread pattern on a few plates; scribe line splitting others
-    if (s.id < 0.18 && e.l > 3 && e.r > 3 && e.t > 3 && e.b > 3 && ((x + 2 * y) % 6 === 0)) c = K('ink', 3);
-    if (s.id > 0.5 && s.id < 0.62 && e.l === 15) c = K('ink', 3);
-    if (s.id > 0.5 && s.id < 0.62 && e.l === 16) c = K('ink', 5);
-    const wear = vnoise(x, y, 24, 8);
-    if (wear > 0.8 && hash2(x, y, 1) < (wear - 0.8) * 1.5) c = shade(c, 1);
+    if (e.b === 1 || e.r === 1) c = darken(tone, 1);
+    if (s.id < 0.18 && e.l > 3 && e.r > 3 && e.t > 3 && e.b > 3 && ((x + 2 * y) % 6 === 0)) c = darken(tone, 1);
+    if (hash2(x, y, 5) < 0.015) c = darken(tone, 1);
     return c;
   },
   motif(room: RoomInfo, x, y, b) {
@@ -183,8 +179,10 @@ const lab = make({
     const R = q.R * 0.78;
     const worn = hash2(x >> 1, y >> 1, 55) > 0.8;
     const paint = (Math.abs(q.r - R) < 1) || (Math.abs(q.r - R * 0.35) < 1) || (q.r < R * 0.35 && (Math.abs(q.dx) < 0.8 || Math.abs(q.dy) < 0.8));
-    if (paint && !worn) return K('bone', 2);
-    if (Math.abs(q.r - R) < 3.5 && !worn && ((Math.floor(q.a * 20) & 1) === 0) && q.r > R) return K('ember', 2);
+    if (paint && !worn) return K('bone', 4);
+    if (Math.abs(q.r - R) < 3.5 && !worn && ((Math.floor(q.a * 20) & 1) === 0) && q.r > R) return K('ember', 3);
+    if (q.r < R - 2 && q.r > R * 0.35 + 2 && (Math.floor(q.r / 8) & 1)) return 0;
+    if (q.r < R * 0.35) return K('bone', 1);
     return 0;
   },
   voidPx(x, y) { return stars(x, y, 3, 0.006) || K('ink', 0); },
@@ -474,7 +472,7 @@ const ulun = make({
   },
   topHi: K('teal', 5), topFront: K('teal', 6), topLo: K('teal', 1),
   lowBase: K('bone', 2), lowFace: K('teal', 1),
-  bankA: K('teal', 2), bankB: K('teal', 1), pitDeep: K('ink', 0), pitGlow: 0,
+  bankA: K('teal', 4), bankB: K('teal', 1), pitDeep: K('ink', 0), pitGlow: 0,
   doorFrame: { a: K('teal', 2), b: K('teal', 3), c: K('teal', 4), glow: K('cyan', 2) },
   decals: [{ kind: 'puddle', weight: 5, where: 'any' }, { kind: 'coral', weight: 3, where: 'wall' }, { kind: 'crack', weight: 2, where: 'any' }, { kind: 'pages', weight: 2, where: 'open' }, { kind: 'rubble', weight: 2, where: 'wall' }, { kind: 'glyph', weight: 1, where: 'open' }],
   bridgeA: K('teal', 3), bridgeB: K('bone', 1),
@@ -484,7 +482,7 @@ const ulun = make({
     const u = x + y, v = x - y;
     const du = ((u % 16) + 16) % 16, dv = ((v % 16) + 16) % 16;
     const cellc = ((Math.floor(u / 16) + Math.floor(v / 16)) & 1) === 0;
-    let c: Col = du === 0 || dv === 0 ? K('ink', 2) : cellc ? K('teal', 1) : K('ink', 4);
+    let c: Col = du === 0 || dv === 0 ? K('teal', 1) : cellc ? K('teal', 2) : K('teal', 3);
     if (du === 1 || dv === 1) c = shade(c, 1);
     const wet = fbm(x, y, 40, 9);
     if (wet > 0.6) c = dith(x, y, c, K('teal', 2), (wet - 0.6) * 2);
@@ -502,11 +500,11 @@ const ulun = make({
     const L = (horiz ? room.w : room.h) * 8 - 32;
     if (Math.abs(along) > L) return 0;
     if (off < 20 && off > 18.5) return K('teal', 3);
-    if (off < 17 && off > 16) return K('ink', 2);
+    if (off < 17 && off > 16) return K('teal', 1);
     if (off < 16) {
       const a = ((Math.abs(along) + off) % 12), b = ((Math.abs(along) - off + 120) % 12);
-      if (a < 1 || b < 1) return K('teal', 2);
-      return K('ink', 3);
+      if (a < 1 || b < 1) return K('teal', 3);
+      return K('teal', 1);
     }
     return 0;
   },

@@ -161,7 +161,14 @@ export class Renderer {
   profile = false;
   passMs: Record<string, number> = {};
   private pt = 0;
-  private mark(name: string) { if (!this.profile) return; const g = this.gl.getContext(); g.finish(); const n = performance.now(); this.passMs[name] = +(n - this.pt).toFixed(2); this.pt = n; }
+  private px1 = new Uint8Array(4);
+  /** profile: a 1-px readPixels forces SwiftShader to finish the pass, so the delta is that pass's real cost */
+  private mark(name: string) {
+    if (!this.profile) return;
+    const g = this.gl.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, this.px1);
+    const n = performance.now(); const prev = this.passAcc[name] ?? 0; this.passAcc[name] = prev * 0.9 + (n - this.pt) * 0.1; this.passMs[name] = +this.passAcc[name].toFixed(2); this.pt = n;
+  }
+  private passAcc: Record<string, number> = {};
 
   /** letterbox */
   scale = 2; offX = 0; offY = 0;
@@ -390,7 +397,7 @@ export class Renderer {
     this.stats = { sprites: list.length, decals: this.decalsTele.length + this.decalsShadow.length, lights: this.lightList.length, chunks: this.ground.count, drawCalls: 0 };
 
     gl.setViewport(0, 0, RW, RH);
-    if (this.profile) { this.gl.getContext().finish(); this.pt = performance.now(); }
+    if (this.profile) { const g = this.gl.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, this.px1); this.pt = performance.now(); }
     gl.setRenderTarget(this.rtScene); gl.setClearColor(0x000000, 1); gl.clear(); gl.render(this.sceneMain, this.cam);
     this.mark('scene(mrt)');
     const [ar, ag, ab] = this.ambient;
@@ -398,8 +405,8 @@ export class Renderer {
     this.mark('lights');
     // glow
     const gw = this.rtGlowA.width, gh = this.rtGlowA.height;
-    // glow is computed inline in the composite (a separate pass cost ~10 fps on software GL)
-    this.matComp.uniforms.uGlow.value = this.passes.glow ? this.glow : 0;
+    // glow: ONE quarter-res pass (12 bilinear taps) instead of down+blurH+blurV
+    if (this.passes.glow) { this.fsQuad.material = this.matGlowDown; gl.setRenderTarget(this.rtGlowA); gl.render(this.sceneFs, this.cam); }
     this.mark('glow');
     // composite
     const u = this.matComp.uniforms;
