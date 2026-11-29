@@ -1,55 +1,87 @@
 /**
- * Environment art public API (STEP-0 stub: flat-colour placeholder; real renderer follows).
+ * Environment art public API. See types.ts for the layer contract and docs/agents/env-art.md.
  */
-import { Cell, TILE, type BiomeId, type LogicalMap } from '@/shared/types';
-import type { Chunk, MapLayers, PropSprite, UpperSprite, DoorOrientation, DoorState, DoorSprite } from './types';
+import { TILE, type BiomeId, type LogicalMap } from '@/shared/types';
+import type { Chunk, MapLayers, PropSprite, UpperSprite, AnimatedTile, DoorOrientation, DoorState, DoorSprite } from './types';
+import { Buf } from './buf';
+import { bakeMap } from './bake';
+import { getRawProp, propKinds } from './props';
+import { getStyle } from './styles';
+import { pc, darken, shade } from './pal';
 export type * from './types';
+export { bakeMap } from './bake';
 
-const CHUNK = 256;
-const AMBIENT: Record<BiomeId, number> = { lab: 0x6c7490, hub: 0x5a5060, ashkar: 0x5a4448, ulun: 0x3e5a66, verge: 0x463a5e };
+export function toCanvas(b: Buf): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = b.w; cv.height = b.h;
+  const ctx = cv.getContext('2d')!;
+  const img = ctx.createImageData(b.w, b.h);
+  const d = new Uint32Array(img.data.buffer);
+  // values 1/2 are decal darken markers and never reach here, but guard anyway
+  for (let i = 0; i < b.data.length; i++) { const v = b.data[i]; d[i] = v > 2 ? v : 0; }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
 
-export function getBiomeAmbient(biome: BiomeId): number { return AMBIENT[biome] ?? 0x606070; }
-
-function cv(w: number, h: number) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+export function getBiomeAmbient(biome: BiomeId): number { return getStyle(biome).ambient; }
 
 export function renderMapLayers(map: LogicalMap): MapLayers {
-  const ground: Chunk[] = [];
-  const uppers: UpperSprite[] = [];
-  const W = map.w * TILE, H = map.h * TILE;
-  for (let cy = 0; cy < H; cy += CHUNK) for (let cx = 0; cx < W; cx += CHUNK) {
-    const c = cv(Math.min(CHUNK, W - cx), Math.min(CHUNK, H - cy));
-    const g = c.getContext('2d')!;
-    for (let ty = cy / TILE; ty < Math.min(map.h, (cy + CHUNK) / TILE); ty++)
-      for (let tx = cx / TILE; tx < Math.min(map.w, (cx + CHUNK) / TILE); tx++) {
-        const v = map.cells[ty * map.w + tx];
-        g.fillStyle = v === Cell.Floor || v === Cell.Door || v === Cell.Bridge ? '#1c2a46' : v === Cell.Pit ? '#04060b' : v === Cell.Hazard ? '#cf5114' : '#04060b';
-        g.fillRect(tx * TILE - cx, ty * TILE - cy, TILE, TILE);
-      }
-    ground.push({ x: cx, y: cy, canvas: c });
-  }
-  for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) {
-    const v = map.cells[ty * map.w + tx];
-    if (v !== Cell.Wall && v !== Cell.Low) continue;
-    const hgt = v === Cell.Wall ? 32 : 10;
-    const c = cv(TILE, TILE + hgt); const g = c.getContext('2d')!;
-    g.fillStyle = '#4b6286'; g.fillRect(0, 0, TILE, TILE);
-    g.fillStyle = '#141d33'; g.fillRect(0, TILE, TILE, hgt);
-    uppers.push({ x: tx * TILE, y: ty * TILE - hgt, sortY: (ty + 1) * TILE, canvas: c });
-  }
-  return { ground, groundEmissive: [], uppers, lights: [], ambient: getBiomeAmbient(map.biome), animated: [], chunkSize: CHUNK, clearColor: 0x04060b };
+  const raw = bakeMap(map);
+  const ground: Chunk[] = raw.ground.map((c) => ({ x: c.x, y: c.y, canvas: toCanvas(c.buf) }));
+  const groundEmissive: Chunk[] = raw.groundEm.map((c) => ({ x: c.x, y: c.y, canvas: toCanvas(c.buf) }));
+  const uppers: UpperSprite[] = raw.uppers.map((u) => ({ x: u.x, y: u.y, sortY: u.sortY, canvas: toCanvas(u.buf), emissive: u.em ? toCanvas(u.em) : null, propIndex: u.propIndex }));
+  const animated: AnimatedTile[] = raw.animated.map((a) => ({
+    x: a.x, y: a.y, w: a.w, h: a.h, frameMs: a.frameMs, layer: a.layer, sortY: a.sortY,
+    frames: a.frames.map(toCanvas), emissive: a.em.map((e) => (e ? toCanvas(e) : null)),
+  }));
+  return { ground, groundEmissive, uppers, lights: raw.lights, ambient: raw.ambient, animated, chunkSize: raw.chunkSize, clearColor: raw.clearColor };
 }
 
-export function listPropKinds(_biome: BiomeId): string[] { return ['pillar', 'brazier', 'crate']; }
+export function listPropKinds(biome: BiomeId): string[] { return propKinds(biome); }
 
-export function getPropSprite(kind: string, _variant: number, _biome: BiomeId): PropSprite | null {
-  if (!listPropKinds(_biome).includes(kind)) return null;
-  const c = cv(16, 32); const g = c.getContext('2d')!; g.fillStyle = '#6c84a6'; g.fillRect(2, 0, 12, 32);
-  return { canvas: c, emissive: null, ox: 8, oy: 32, footprint: { w: 1, h: 1 }, tall: true, lights: [] };
+const propCache = new Map<string, PropSprite | null>();
+export function getPropSprite(kind: string, variant: number, biome: BiomeId): PropSprite | null {
+  const key = `${biome}:${kind}:${variant & 3}`;
+  if (propCache.has(key)) return propCache.get(key)!;
+  const p = getRawProp(kind, variant, biome);
+  const out = p ? { canvas: toCanvas(p.buf), emissive: p.em ? toCanvas(p.em) : null, ox: p.ox, oy: p.oy, footprint: p.footprint, tall: p.tall, lights: p.lights } : null;
+  propCache.set(key, out);
+  return out;
 }
 
-export function getDoorSprite(_biome: BiomeId, orientation: DoorOrientation, state: DoorState, length = 1): DoorSprite | null {
+/** raw door sprite (DOM-free) */
+export function bakeDoor(biome: BiomeId, orientation: DoorOrientation, state: DoorState, length = 1): { buf: Buf; em: Buf; ox: number; oy: number; sortDy: number } | null {
   if (state === 'open') return null;
-  const w = orientation === 'h' ? length * TILE : TILE, h = orientation === 'h' ? TILE + 32 : length * TILE + 32;
-  const c = cv(w, h); const g = c.getContext('2d')!; g.fillStyle = state === 'sealed' ? '#7d1427' : '#33476a'; g.fillRect(0, 0, w, h);
-  return { canvas: c, emissive: null, ox: 0, oy: 32, sortDy: (orientation === 'h' ? 1 : length) * TILE };
+  const st = getStyle(biome);
+  const F = st.doorFrame;
+  const sealed = state === 'sealed';
+  const glow = sealed ? pc('crimson', 4) : F.glow;
+  if (orientation === 'h') {
+    const w = length * TILE, h = 32 + 8;
+    const g = new Buf(w, h), e = new Buf(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let c = y < 6 ? (y === 0 ? F.c : F.b) : (x % 8 === 0 ? darken(F.a, 1) : F.a);
+      if (y === 6) c = pc('ink', 1);
+      if (x === 0 || x === w - 1 || y === h - 1) c = pc('ink', 0);
+      if (y > 8 && y < h - 3 && (x % 8 === 4)) c = shade(F.a, 1);
+      if (y === 20 || y === 21) { c = glow; if (sealed || x % 4 < 2) e.set(x, y, glow); }
+      g.set(x, y, c);
+    }
+    return { buf: g, em: e, ox: 0, oy: h - TILE, sortDy: TILE };
+  }
+  const w = 10, h = length * TILE + 26;
+  const g = new Buf(w, h), e = new Buf(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let c = y >= h - 22 ? (x < 3 ? F.b : F.a) : x < 3 ? F.c : x > 7 ? darken(F.a, 1) : F.b;
+    if (y < h - 22 && x === 5 && y % 6 < 3) { c = glow; e.set(x, y, glow); }
+    if (x === 0 || x === w - 1 || y === 0 || y === h - 1) c = pc('ink', 0);
+    g.set(x, y, c);
+  }
+  return { buf: g, em: e, ox: -3, oy: 20, sortDy: length * TILE };
+}
+
+export function getDoorSprite(biome: BiomeId, orientation: DoorOrientation, state: DoorState, length = 1): DoorSprite | null {
+  const d = bakeDoor(biome, orientation, state, length);
+  if (!d) return null;
+  return { canvas: toCanvas(d.buf), emissive: d.em.isEmpty() ? null : toCanvas(d.em), ox: d.ox, oy: d.oy, sortDy: d.sortDy };
 }

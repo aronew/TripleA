@@ -1,0 +1,670 @@
+/**
+ * Biome styles. One parametric material kit + per-biome signature painters (faces, liquids, motifs).
+ * lab   : training ring — clean steel deck, painted ring lines, padded panels with light strips
+ * hub   : The Last Ember — riveted deck plates, bulkheads, pipes, warm lamps, windows to space
+ * ashkar: pyre-foundry — basalt flagstones, hex-column wall tops, columnar basalt faces, lava
+ * ulun  : drowned archive — cathedral diamond tiles, verdigris, arched data-stack niches, flood water
+ * verge : orbital necropolis — bone grave slabs, tomb niches, crimson reliquary lamps, void rifts
+ */
+import type { BiomeId, RoomInfo } from '@/shared/types';
+import type { Style, TopEdge, FaceInfo, Feature } from '../style';
+import { flagstone, plates, bevel, crackAt, grain, stars } from '../style';
+import type { Col } from '../pal';
+import { pc, shade, darken, dith, hash2, vnoise, fbm, voronoi, topRim, layFeatures, roomPolar, combatRoom, loop, inArch, inRoundArch } from './common';
+import type { RampName } from '@/art/core/palette';
+
+const K = (r: RampName, i: number) => pc(r, i);
+const OUT = K('ink', 0);
+
+// ------------------------------------------------------------------ shared slab floor
+function slabFloor(x: number, y: number, s: ReturnType<typeof flagstone>, tones: Col[], grout: Col, seed: number, grainAmt = 0.35): Col {
+  const b = bevel(s, x, y);
+  if (b === -1) return grout;
+  const tone = tones[Math.floor(s.id * tones.length) % tones.length];
+  let c = grain(x, y, tone, shade(tone, 1), seed, grainAmt);
+  if (hash2(x, y, seed + 3) < 0.04) c = darken(tone, 1);
+  if (b === 1) c = shade(tone, 1);
+  else if (b === -0.5) c = darken(tone, 1);
+  return c;
+}
+
+// ------------------------------------------------------------------ liquids
+function lava(x: number, y: number, ph: number, shore: number): [Col, Col] {
+  const [ox, oy] = loop(ph, 3);
+  const flow = ph * 16;
+  const v = voronoi(x + ox * 0.6 - flow * 0.25, y + oy * 0.6, 11, 77);
+  const n = fbm(x + ox - flow * 0.5, y + oy, 14, 41);
+  const seam = v.d2 - v.d1;
+  let heat = n * 0.55 + (seam < 1.6 ? 0.55 : seam < 3 ? 0.25 : 0) + (1 - Math.min(1, v.d1 / 9)) * 0.08;
+  if (shore <= 1) return [K('ink', 2), 0];
+  if (shore === 2) return [K('ember', 1), K('ember', 1)];
+  if (shore === 3) heat = Math.max(heat, 0.78 + 0.1 * Math.sin(ph * 6.283 + x * 0.3));
+  if (heat > 0.92) return [K('ember', 7), K('ember', 6)];
+  if (heat > 0.78) return [K('ember', 6), K('ember', 5)];
+  if (heat > 0.64) return [K('ember', 5), K('ember', 4)];
+  if (heat > 0.5) return [K('ember', 4), K('ember', 3)];
+  if (heat > 0.38) return [dith(x, y, K('ember', 2), K('ember', 3), (heat - 0.38) * 8), K('ember', 2)];
+  return [dith(x, y, K('ember', 1), K('ink', 2), 0.3), K('ember', 0)];
+}
+function water(x: number, y: number, ph: number, shore: number, charged: boolean): [Col, Col] {
+  const [ox, oy] = loop(ph, 2.5);
+  const n = fbm(x + ox, y * 1.6 + oy, 18, 12);
+  const rip = Math.sin((x + y * 0.4) * 0.35 + n * 9 + ph * 6.283);
+  if (shore === 0) return [K('teal', 1), 0];
+  if (shore === 1) return [(ph * 4 + x / 5) % 2 < 1 ? K('teal', 6) : K('teal', 4), 0];
+  if (shore === 2) return [K('teal', 3), 0];
+  let c = n > 0.62 ? K('teal', 3) : n > 0.42 ? K('teal', 2) : K('teal', 1);
+  let e: Col = 0;
+  if (rip > 0.93) { c = K('cyan', 2); e = K('cyan', 0); }
+  if (charged) {
+    const sp = hash2(Math.floor(x / 3), Math.floor(y / 3), Math.floor(ph * 6) + 3);
+    if (sp > 0.992) { c = K('cyan', 4); e = K('cyan', 3); }
+  }
+  return [c, e];
+}
+function rift(x: number, y: number, ph: number, shore: number): [Col, Col] {
+  const [ox, oy] = loop(ph, 3);
+  const a = Math.atan2(y % 48 - 24, x % 48 - 24);
+  const n = fbm(x + ox, y + oy, 12, 66);
+  const sw = Math.sin(a * 3 + n * 8 + ph * 6.283);
+  if (shore <= 1) return [K('void', 5), K('void', 4)];
+  if (shore === 2) return [K('void', 1), 0];
+  const st = hash2(x, y, 900 + Math.floor(ph * 4)) > 0.994;
+  if (st) return [K('void', 5), K('void', 5)];
+  if (sw > 0.8) return [K('void', 4), K('void', 3)];
+  if (sw > 0.3) return [K('void', 2), K('void', 1)];
+  return [dith(x, y, K('void', 0), K('ink', 0), 0.4), 0];
+}
+function plasma(x: number, y: number, ph: number, shore: number): [Col, Col] {
+  // lab/hub conduit trench: hatched grill over glowing plasma (shape + motion)
+  if (shore <= 1) return [K('ink', 1), 0];
+  const bar = ((x + y) % 6 + 6) % 6 < 2;
+  if (bar) return [K('ink', 3), 0];
+  const p = Math.sin(x * 0.25 + ph * 6.283 + Math.sin(y * 0.2) * 2);
+  return p > 0.4 ? [K('ember', 5), K('ember', 4)] : [K('ember', 3), K('ember', 2)];
+}
+
+// ------------------------------------------------------------------ factory
+interface Params {
+  id: BiomeId; ambient: number; fill: { color: number; intensity: number };
+  outline: Col;
+  topBase: (x: number, y: number) => Col; topHi: Col; topFront: Col; topLo: Col;
+  lowBase: Col; lowFace: Col;
+  bankA: Col; bankB: Col;
+  pitDeep: Col; pitGlow: Col | 0;
+  doorFrame: { a: Col; b: Col; c: Col; glow: Col };
+  decals: Style['decals'];
+  bridgeA: Col; bridgeB: Col;
+}
+
+function make(p: Params, o: Partial<Style> & Pick<Style, 'floor' | 'face' | 'hazard' | 'features' | 'voidPx' | 'outer'>): Style {
+  const base: Omit<Style, "floor" | "face" | "hazard" | "features" | "voidPx" | "outer"> = {
+    id: p.id, ambient: p.ambient, clear: 0x04060b, fill: p.fill, hazardFrameMs: 140, hazardFrames: 6,
+    bankLiquidH: 5, bankPitH: 9, outline: p.outline, doorFrame: p.doorFrame, decals: p.decals,
+    bank(x, v, h) {
+      if (v === 0) return shade(p.bankA, 1);
+      const joint = ((x * 7) % 11 + 11) % 11 === 0;
+      let c = joint ? p.bankB : v < 3 ? p.bankA : p.bankB;
+      if (v > h - 4) c = dith(x, v, c, K('ink', 0), (v - (h - 4)) / 4);
+      return c;
+    },
+    pit(x, y, depth) {
+      const t = Math.min(1, depth / 22);
+      let c = dith(x, y, p.bankB, K('ink', 1), Math.min(1, t * 2));
+      if (t > 0.5) c = dith(x, y, K('ink', 1), p.pitDeep, (t - 0.5) * 2);
+      let e: Col = 0;
+      if (p.pitGlow && depth > 18 && vnoise(x, y, 9, 5) > 0.6 && hash2(x, y, 4) > 0.55) { c = p.pitGlow; e = p.pitGlow; }
+      return [c, e];
+    },
+    top(x, y, e) { return topRim(p.topBase(x, y), e, p.topHi, p.topFront, p.topLo); },
+    lowTop(x, y, e) {
+      const c = grain(x, y, p.lowBase, shade(p.lowBase, 1), 3, 0.3);
+      return e.n === 1 || e.w === 1 ? shade(p.lowBase, 2) : e.s <= 1 ? shade(p.lowBase, 1) : c;
+    },
+    lowFace(x, v) {
+      const c = v === 0 ? darken(p.lowFace, 1) : p.lowFace;
+      return (x % 8 === 0) ? darken(c, 1) : c;
+    },
+    bridge(x, y, along, edge) {
+      if (edge === 0) return OUT;
+      if (edge === 1) return shade(p.bridgeA, 1);
+      const k = along ? x : y;
+      if (edge === 2) return p.bridgeA;
+      return (k % 5 + 5) % 5 === 0 ? darken(p.bridgeB, 1) : p.bridgeB;
+    },
+    threshold(x, y, along) {
+      const k = along ? y : x;
+      const m = ((k % 16) + 16) % 16;
+      if (m === 0 || m === 15) return darken(p.bridgeB, 1);
+      const stripe = (((x + y) >> 2) & 1) === 0;
+      if (m < 4 || m > 11) return stripe ? K('ember', 2) : K('ink', 2);
+      return grain(x, y, p.bridgeB, p.bridgeA, 8, 0.3);
+    },
+  };
+  return { ...base, ...o };
+}
+
+// ================================================================== LAB
+const lab = make({
+  id: 'lab', ambient: 0x5c6680, fill: { color: 0xc7d4e6, intensity: 0.42 }, outline: OUT,
+  topBase: (x, y) => {
+    const s = plates(x, y, 16, 16, 0, 9);
+    const b = bevel(s, x, y);
+    return b === -1 ? K('steel', 0) : (s.id > 0.5 ? K('steel', 1) : grain(x, y, K('steel', 1), K('steel', 2), 4, 0.15));
+  },
+  topHi: K('steel', 3), topFront: K('steel', 4), topLo: K('steel', 0),
+  lowBase: K('steel', 1), lowFace: K('ink', 4),
+  bankA: K('steel', 0), bankB: K('ink', 3), pitDeep: K('ink', 0), pitGlow: 0,
+  doorFrame: { a: K('steel', 1), b: K('steel', 2), c: K('steel', 3), glow: K('cyan', 2) },
+  decals: [{ kind: 'scuff', weight: 5, where: 'any' }, { kind: 'stripes', weight: 2, where: 'wall' }, { kind: 'bolt', weight: 2, where: 'any' }, { kind: 'cable', weight: 2, where: 'wall' }, { kind: 'crack', weight: 1, where: 'open' }],
+  bridgeA: K('steel', 1), bridgeB: K('ink', 4),
+}, {
+  floor(x, y) {
+    const s = plates(x, y, 32, 32, 0, 21);
+    const e = { l: x - s.x, r: s.x + 31 - x, t: y - s.y, b: s.y + 31 - y };
+    if (e.r === 0 || e.b === 0) return K('ink', 2);
+    if (e.t === 0 || e.l === 0) return K('ink', 5);
+    // corner rivets
+    if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2)) return K('steel', 0);
+    const tone = s.id > 0.7 ? K('ink', 5) : K('ink', 4);
+    let c = grain(x, y, tone, shade(tone, 1), 2, 0.2);
+    // grid scribe lines on plates
+    if ((e.l === 16) && hash2(s.x, s.y, 3) > 0.6) c = darken(tone, 1);
+    const wear = fbm(x, y, 40, 8);
+    if (wear > 0.66) c = dith(x, y, c, K('steel', 0), (wear - 0.66) * 3);
+    return c;
+  },
+  motif(room: RoomInfo, x, y, b) {
+    // painted training ring
+    const q = roomPolar(room, x, y);
+    const R = q.R * 0.78;
+    const worn = fbm(x, y, 6, 55) > 0.72;
+    const paint = (Math.abs(q.r - R) < 1.5) || (Math.abs(q.r - R * 0.35) < 1) || (q.r < R * 0.35 && (Math.abs(q.dx) < 0.8 || Math.abs(q.dy) < 0.8));
+    if (paint && !worn) return K('bone', 3);
+    if (Math.abs(q.r - R) < 3.5 && !worn && ((Math.floor(q.a * 20) & 1) === 0) && q.r > R) return K('ember', 2);
+    return 0;
+  },
+  voidPx(x, y) { return stars(x, y, 3, 0.006) || K('ink', 0); },
+  hazard: plasma,
+  outer(x, v) { return v % 8 === 0 ? K('ink', 2) : (x % 16 === 0 ? K('ink', 2) : K('ink', 3)); },
+  face(f: FaceInfo): [Col, Col] {
+    const { x, v, h } = f;
+    if (v === 0) return [K('steel', 3), 0];
+    if (v === 1) return [K('ink', 2), 0];
+    if (f.feat?.kind === 'buttress') {
+      const u = x - f.feat.x0, w = f.feat.x1 - f.feat.x0;
+      if (u === 0) return [K('steel', 2), 0];
+      if (u === w - 1) return [K('ink', 2), 0];
+      return [v % 10 === 4 ? K('steel', 0) : K('steel', 1), 0];
+    }
+    if (f.feat?.kind === 'screen') {
+      const u = x - f.feat.x0, w = f.feat.x1 - f.feat.x0;
+      if (v >= 5 && v < 18 && u >= 1 && u < w - 1) {
+        if (u === 1 || u === w - 2 || v === 5 || v === 17) return [K('steel', 0), 0];
+        const line = (v - 7) % 3 === 0 && u > 3 && u < w - 4 - ((f.feat.seed * 97 + v) % 9);
+        return line ? [K('cyan', 2), K('cyan', 1)] : [K('cyan', 0), 0];
+      }
+    }
+    // light strip across the face
+    if (v === 4) return [K('steel', 4), K('steel', 2)];
+    if (v === 3 || v === 5) return [K('steel', 1), 0];
+    // padded panels
+    const u = ((x % 16) + 16) % 16;
+    if (u === 0) return [K('ink', 2), 0];
+    if (u === 1) return [K('ink', 5), 0];
+    if (v >= h - 5) return [((x >> 2) + (v)) % 2 === 0 ? K('ember', 2) : K('ink', 2), 0]; // hazard kick plate
+    if (v === h - 6) return [K('ink', 2), 0];
+    const pad = (v - 7) % 8;
+    if (pad === 0) return [K('ink', 3), 0];
+    return [pad === 1 ? K('steel', 0) : K('ink', 4), 0];
+  },
+  features(tx0, tx1, row) {
+    return layFeatures(tx0, tx1, row, 12, 6, [{ kind: 'screen', w: 20, weight: 2 }, { kind: 'none', w: 0, weight: 1 }]);
+  },
+  featureLight(f) {
+    if (f.kind === 'screen') return { dx: 0, dy: 10, radius: 44, color: 0x1fa3c2, intensity: 0.45 };
+    if (f.kind === 'buttress') return { dx: 0, dy: 12, radius: 70, color: 0xc7d4e6, intensity: 0.5 };
+    return null;
+  },
+});
+
+// ================================================================== HUB
+const hub = make({
+  id: 'hub', ambient: 0x4c4862, fill: { color: 0xffb45c, intensity: 0.28 }, outline: OUT,
+  topBase: (x, y) => {
+    const s = plates(x, y, 16, 32, 8, 5);
+    const b = bevel(s, x, y);
+    if (b === -1) return K('steel', 0);
+    return grain(x, y, K('steel', 1), K('steel', 0), 6, 0.25);
+  },
+  topHi: K('steel', 2), topFront: K('steel', 3), topLo: K('ink', 4),
+  lowBase: K('bone', 2), lowFace: K('ink', 4),
+  bankA: K('steel', 0), bankB: K('ink', 2), pitDeep: K('ink', 0), pitGlow: K('ember', 0),
+  doorFrame: { a: K('steel', 0), b: K('steel', 1), c: K('steel', 2), glow: K('ember', 4) },
+  decals: [{ kind: 'scuff', weight: 4, where: 'any' }, { kind: 'cable', weight: 4, where: 'wall' }, { kind: 'stripes', weight: 1, where: 'wall' }, { kind: 'oil', weight: 2, where: 'any' }, { kind: 'bolt', weight: 2, where: 'any' }, { kind: 'rubble', weight: 1, where: 'wall' }],
+  bridgeA: K('steel', 1), bridgeB: K('ink', 4),
+}, {
+  floor(x, y) {
+    const s = plates(x, y, 32, 16, 16, 31);
+    const e = { l: x - s.x, r: s.x + 31 - x, t: y - s.y, b: s.y + 15 - y };
+    if (e.r === 0 || e.b === 0) return K('ink', 2);
+    if (e.t === 0 || e.l === 0) return K('ink', 5);
+    if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2)) return K('steel', 0);
+    if (s.id < 0.12) { // grating plate: slots over a warm under-deck
+      if (e.l > 2 && e.r > 2 && e.t > 2 && e.b > 2) return (x & 1) ? K('ink', 1) : K('ink', 4);
+    }
+    const tone = s.id > 0.6 ? K('ink', 4) : s.id > 0.3 ? K('ink', 4) : K('ink', 3);
+    let c = grain(x, y, tone, shade(tone, 1), 7, 0.3);
+    const wear = fbm(x, y, 48, 3);
+    if (wear > 0.64) c = dith(x, y, c, K('bone', 1), (wear - 0.64) * 2.5);
+    return c;
+  },
+  floorEm(x, y) {
+    const s = plates(x, y, 32, 16, 16, 31);
+    if (s.id < 0.12) { const lx = x - s.x, ly = y - s.y; if (lx > 2 && lx < 29 && ly > 2 && ly < 13 && (x & 1)) return K('ember', 0); }
+    return 0;
+  },
+  motif(room, x, y) {
+    if (room.kind !== 'hub' && room.kind !== 'start') return 0;
+    const q = roomPolar(room, x, y);
+    const R = q.R * 0.6;
+    if (q.r < R && q.r > R - 10) { // warm hearth rug ring
+      const k = Math.floor(q.r / 2) + Math.floor((q.a + 3.2) * 6);
+      if (q.r > R - 1.5 || q.r < R - 8.5) return K('ember', 1);
+      return (k & 1) ? K('bone', 1) : K('ember', 1);
+    }
+    return 0;
+  },
+  voidPx(x, y) { return stars(x, y, 17, 0.02) || (fbm(x, y, 80, 2) > 0.7 ? dith(x, y, K('ink', 0), K('ink', 1), 0.4) : K('ink', 0)); },
+  hazard: plasma,
+  outer(x, v) { return (x % 24 === 0 || v % 10 === 0) ? K('ink', 1) : K('ink', 2); },
+  face(f) {
+    const { x, v, h } = f;
+    if (v === 0) return [K('steel', 2), 0];
+    if (v === 1 || v === 2) return [K('ink', 2), 0];
+    const k = f.feat?.kind;
+    if (k) {
+      const u = x - f.feat!.x0, w = f.feat!.x1 - f.feat!.x0;
+      if (k === 'buttress') {
+        if (u === 0) return [K('steel', 2), 0];
+        if (u >= w - 2) return [K('ink', 2), 0];
+        if (v % 7 === 3 && (u === 2 || u === w - 4)) return [K('steel', 3), 0];
+        return [K('steel', 0), 0];
+      }
+      if (k === 'window') {
+        if (v >= 4 && v < h - 7 && u >= 0 && u < w) {
+          if (u < 2 || u >= w - 2 || v < 6 || v >= h - 9) return [u === 0 || v === 4 ? K('steel', 2) : K('steel', 0), 0];
+          const sx = stars(x * 3, v * 5, 4, 0.05);
+          return [sx || (u + v) % 11 === 0 && v < 10 ? K('steel', 3) : K('ink', 0), sx ? K('ink', 3) : 0];
+        }
+      }
+      if (k === 'lamp') {
+        if (v >= 5 && v <= 9 && u >= w / 2 - 3 && u <= w / 2 + 2) {
+          if (v === 5 || v === 9) return [K('steel', 0), 0];
+          return [K('ember', 6), K('ember', 5)];
+        }
+      }
+      if (k === 'pipes') {
+        const pu = u % 5;
+        return [pu === 0 ? K('steel', 2) : pu === 4 ? K('ink', 2) : K('steel', 1), 0];
+      }
+    }
+    // horizontal pipe run
+    if (v === 8) return [K('steel', 2), 0];
+    if (v === 9 || v === 10) return [K('steel', 0), 0];
+    if (v === 11) return [K('ink', 2), 0];
+    const u = ((x % 24) + 24) % 24;
+    if (u === 0) return [K('ink', 2), 0];
+    if (u === 1) return [K('ink', 5), 0];
+    if (v >= h - 4) return [v === h - 4 ? K('steel', 0) : K('ink', 3), 0];
+    if (v > 14 && v < h - 6 && u > 6 && u < 18 && (v & 1) === 0) return [K('ink', 2), 0]; // vent slits
+    return [grain(x, v, K('ink', 4), K('ink', 5), 9, 0.15), 0];
+  },
+  features(tx0, tx1, row) {
+    return layFeatures(tx0, tx1, row, 33, 5, [{ kind: 'window', w: 28, weight: 2 }, { kind: 'lamp', w: 12, weight: 3 }, { kind: 'pipes', w: 15, weight: 1 }]);
+  },
+  featureLight(f) {
+    if (f.kind === 'lamp') return { dx: 0, dy: 10, radius: 72, color: 0xffb45c, intensity: 0.85, flicker: 0.06 };
+    if (f.kind === 'window') return { dx: 0, dy: 10, radius: 48, color: 0x97abc6, intensity: 0.35 };
+    return null;
+  },
+});
+
+// ================================================================== ASHKAR
+const ashkar = make({
+  id: 'ashkar', ambient: 0x564048, fill: { color: 0xb9aa8f, intensity: 0.32 }, outline: OUT,
+  topBase: (x, y) => {
+    const v = voronoi(x, y, 7, 13);
+    if (v.d2 - v.d1 < 1.1) return K('ink', 3);
+    const tone = v.id > 0.66 ? K('steel', 0) : v.id > 0.2 ? K('ink', 5) : K('bone', 2);
+    // lit upper-left side of each hex column end
+    if ((x - v.cx) + (y - v.cy) < -3.5) return shade(tone, 1);
+    return grain(x, y, tone, darken(tone, 1), 2, 0.25);
+  },
+  topHi: K('steel', 1), topFront: K('steel', 2), topLo: K('ink', 2),
+  lowBase: K('bone', 2), lowFace: K('ink', 3),
+  bankA: K('ink', 4), bankB: K('ink', 2), pitDeep: K('ink', 0), pitGlow: K('ember', 1),
+  doorFrame: { a: K('ink', 4), b: K('steel', 0), c: K('steel', 1), glow: K('ember', 4) },
+  decals: [{ kind: 'crack', weight: 3, where: 'any' }, { kind: 'ash', weight: 4, where: 'any' }, { kind: 'rubble', weight: 3, where: 'wall' }, { kind: 'scorch', weight: 2, where: 'open' }, { kind: 'slag', weight: 4, where: 'liquid' }, { kind: 'chain', weight: 1, where: 'any' }, { kind: 'bones', weight: 1, where: 'any' }, { kind: 'glyph', weight: 1, where: 'open' }],
+  bridgeA: K('steel', 0), bridgeB: K('ink', 3),
+}, {
+  floor(x, y) {
+    const s = flagstone(x, y, 16, 101);
+    let tones = [K('ink', 3), K('ink', 4), K('bone', 1), K('ink', 3)];
+    if (s.id < 0.05) tones = [K('teal', 1)];
+    let c = slabFloor(x, y, s, tones, K('ink', 1), 3, 0.3);
+    if (s.id > 0.8 && crackAt(x, y, 9, Math.floor(s.id * 100))) c = K('ink', 1);
+    const ash = fbm(x, y, 36, 77);
+    if (ash > 0.63) c = dith(x, y, c, K('bone', 2), (ash - 0.63) * 2.2);
+    return c;
+  },
+  floorEm(x, y) {
+    const s = flagstone(x, y, 16, 101);
+    if (s.id > 0.93 && crackAt(x, y, 9, Math.floor(s.id * 100))) return K('ember', 2);
+    return 0;
+  },
+  motif(room, x, y) {
+    if (!combatRoom(room)) return 0;
+    const q = roomPolar(room, x, y);
+    const R = q.R * 0.62;
+    if (Math.abs(q.r - R) < 1) return K('teal', 2);
+    if (Math.abs(q.r - (R - 4)) < 0.6) return K('teal', 1);
+    if (q.r < R - 4 && q.r > R * 0.4) {
+      const sp = ((q.a / (Math.PI / 4)) % 1 + 1) % 1;
+      if (sp < 0.04 || sp > 0.96) return K('teal', 1);
+    }
+    if (Math.abs(q.r - R * 0.4) < 0.7) return K('ember', 1);
+    return 0;
+  },
+  motifEm(room, x, y) {
+    if (!combatRoom(room)) return 0;
+    const q = roomPolar(room, x, y);
+    const R = q.R * 0.62;
+    if (Math.abs(q.r - R * 0.4) < 0.7 && ((Math.floor(q.a * 12) & 1) === 0)) return K('ember', 2);
+    return 0;
+  },
+  voidPx(x, y) { const h = hash2(x, y, 5); return h < 0.002 ? K('ember', 2) : K('ink', 0); },
+  hazard: lava,
+  outer(x, v) {
+    const col = Math.floor((x + Math.floor(hash2(Math.floor(x / 6), 0, 3) * 3)) / 6);
+    const u = x - col * 6;
+    return u === 0 ? K('ink', 1) : u === 1 ? K('ink', 3) : K('ink', 2);
+  },
+  face(f) {
+    const { x, v, h } = f;
+    if (v === 0) return [K('steel', 1), 0];
+    if (v === 1) return [K('ink', 4), 0];
+    if (v === 2) return [K('ink', 1), 0];
+    const k = f.feat?.kind;
+    const u = f.feat ? x - f.feat.x0 : 0, w = f.feat ? f.feat.x1 - f.feat.x0 : 0;
+    if (k === 'buttress') {
+      // stepped ziggurat pilaster
+      const step = v < 10 ? 2 : v < 20 ? 1 : 0;
+      if (u < step || u >= w - step) return [K('ink', 1), 0];
+      if (u === step) return [K('steel', 1), 0];
+      if (u === w - step - 1) return [K('ink', 2), 0];
+      if (v === 10 || v === 20) return [K('steel', 0), 0];
+      return [grain(x, v, K('ink', 5), K('steel', 0), 5, 0.3), 0];
+    }
+    if (k === 'alcove') {
+      if (inArch(u - 2, v - 5, w - 4, h - 9)) {
+        const iv = v - 5;
+        if (iv > h - 18) { // crucible glow bowl
+          const g = (u + iv) % 3 === 0;
+          return [g ? K('ember', 6) : K('ember', 4), g ? K('ember', 5) : K('ember', 3)];
+        }
+        return [iv < 4 ? K('ink', 0) : dith(x, v, K('ink', 1), K('ember', 1), iv / (h - 9)), 0];
+      }
+      if (inArch(u - 1, v - 4, w - 2, h - 7)) return [u < w / 2 ? K('steel', 0) : K('ink', 2), 0];
+    }
+    if (k === 'chain') {
+      const cx = w >> 1;
+      if ((u === cx || u === cx + 1) && v < h - 6) return [(v & 3) < 2 ? (u === cx ? K('steel', 2) : K('steel', 0)) : (u === cx ? K('ink', 1) : K('steel', 1)), 0];
+    }
+    if (k === 'glyph' && v > 8 && v < 22) {
+      const gx = Math.floor(u / 4), gy = Math.floor((v - 9) / 4);
+      const on = hash2(gx, gy, Math.floor(f.feat!.seed * 1000)) > 0.55 && (u % 4) !== 3 && ((v - 9) % 4) !== 3;
+      if (on) return [K('ember', 2), K('ember', 2)];
+    }
+    // columnar basalt
+    const ci = Math.floor((x + Math.floor(hash2(Math.floor(x / 6), 1, 3) * 3)) / 6);
+    const cu = x - ci * 6 + (Math.floor(hash2(Math.floor(x / 6), 1, 3) * 3));
+    const joint = Math.floor(hash2(ci, 7, 9) * (h - 8)) + 4;
+    let c: Col;
+    if (cu <= 0) c = K('ink', 1);
+    else if (cu === 1) c = K('ink', 5);
+    else if (cu >= 5) c = K('ink', 2);
+    else c = hash2(ci, 3, 3) > 0.5 ? K('ink', 3) : K('ink', 4);
+    if (v === joint) c = K('ink', 1);
+    if (v === joint + 1 && cu > 0) c = shade(c, 1);
+    // band of ziggurat step
+    if (v === 13) c = K('ink', 1); else if (v === 14) c = K('steel', 0);
+    let e: Col = 0;
+    if (v >= h - 3) { c = v === h - 3 ? K('ember', 1) : K('ink', 1); if (v === h - 3 && hash2(x, 3, 1) > 0.5) e = K('ember', 1); }
+    else if (v > h - 9) c = dith(x, v, c, K('ink', 2), (v - (h - 9)) / 6);
+    return [c, e];
+  },
+  features(tx0, tx1, row) {
+    return layFeatures(tx0, tx1, row, 51, 6, [{ kind: 'alcove', w: 14, weight: 3 }, { kind: 'chain', w: 6, weight: 2 }, { kind: 'glyph', w: 16, weight: 2 }, { kind: 'none', w: 0, weight: 1 }], 14);
+  },
+  featureLight(f) {
+    if (f.kind === 'alcove') return { dx: 0, dy: 12, radius: 80, color: 0xf5822a, intensity: 1.0, flicker: 0.25 };
+    if (f.kind === 'glyph') return { dx: 0, dy: 6, radius: 36, color: 0x93300d, intensity: 0.5, flicker: 0.1 };
+    return null;
+  },
+});
+ashkar.hazardFrameMs = 160;
+
+// ================================================================== ULUN
+const ulun = make({
+  id: 'ulun', ambient: 0x3e5a66, fill: { color: 0x78bfa9, intensity: 0.3 }, outline: OUT,
+  topBase: (x, y) => {
+    const s = flagstone(x, y, 8, 41);
+    const b = bevel(s, x, y);
+    if (b === -1) return K('teal', 2);
+    const pat = fbm(x, y, 10, 3);
+    return pat > 0.62 ? dith(x, y, K('teal', 4), K('teal', 5), (pat - 0.62) * 4) : K('teal', 3);
+  },
+  topHi: K('teal', 5), topFront: K('teal', 6), topLo: K('teal', 1),
+  lowBase: K('bone', 2), lowFace: K('teal', 1),
+  bankA: K('teal', 2), bankB: K('teal', 1), pitDeep: K('ink', 0), pitGlow: 0,
+  doorFrame: { a: K('teal', 2), b: K('teal', 3), c: K('teal', 4), glow: K('cyan', 2) },
+  decals: [{ kind: 'puddle', weight: 5, where: 'any' }, { kind: 'coral', weight: 3, where: 'wall' }, { kind: 'crack', weight: 2, where: 'any' }, { kind: 'pages', weight: 2, where: 'open' }, { kind: 'rubble', weight: 2, where: 'wall' }, { kind: 'glyph', weight: 1, where: 'open' }],
+  bridgeA: K('teal', 3), bridgeB: K('bone', 1),
+}, {
+  floor(x, y) {
+    // rotated-checker diamonds with borders
+    const u = x + y, v = x - y;
+    const du = ((u % 16) + 16) % 16, dv = ((v % 16) + 16) % 16;
+    const cellc = ((Math.floor(u / 16) + Math.floor(v / 16)) & 1) === 0;
+    let c: Col = du === 0 || dv === 0 ? K('ink', 2) : cellc ? K('teal', 1) : K('ink', 4);
+    if (du === 1 || dv === 1) c = shade(c, 1);
+    const wet = fbm(x, y, 40, 9);
+    if (wet > 0.6) c = dith(x, y, c, K('teal', 2), (wet - 0.6) * 2);
+    if (wet > 0.7 && hash2(x, y, 3) > 0.97) c = K('cyan', 0);
+    const verd = fbm(x, y, 22, 31);
+    if (verd > 0.7) c = dith(x, y, c, K('teal', 3), (verd - 0.7) * 2.5);
+    return c;
+  },
+  motif(room, x, y) {
+    if (room.kind === 'corridor') return 0;
+    const horiz = room.w >= room.h;
+    const q = roomPolar(room, x, y);
+    const off = Math.abs(horiz ? q.dy : q.dx);
+    const along = horiz ? q.dx : q.dy;
+    const L = (horiz ? room.w : room.h) * 8 - 32;
+    if (Math.abs(along) > L) return 0;
+    if (off < 20 && off > 18.5) return K('teal', 3);
+    if (off < 17 && off > 16) return K('ink', 2);
+    if (off < 16) {
+      const a = ((Math.abs(along) + off) % 12), b = ((Math.abs(along) - off + 120) % 12);
+      if (a < 1 || b < 1) return K('teal', 2);
+      return K('ink', 3);
+    }
+    return 0;
+  },
+  motifEm(room, x, y) {
+    if (room.kind === 'corridor') return 0;
+    const horiz = room.w >= room.h;
+    const q = roomPolar(room, x, y);
+    const off = Math.abs(horiz ? q.dy : q.dx), along = horiz ? q.dx : q.dy;
+    if (off < 1 && Math.abs(along) < (horiz ? room.w : room.h) * 8 - 32 && ((Math.floor(along) % 8) + 8) % 8 === 0) return K('cyan', 1);
+    return 0;
+  },
+  voidPx(x, y) { const r = Math.sin(x * 0.08 + Math.sin(y * 0.15) * 2); return r > 0.97 ? K('teal', 0) : K('ink', 0); },
+  hazard: (x, y, ph, s) => water(x, y, ph, s, true),
+  outer(x, v) { const u = ((x % 32) + 32) % 32; return inRoundArch(u - 6, v - 4, 20, 40) ? K('ink', 1) : K('teal', 1); },
+  face(f) {
+    const { x, v, h } = f;
+    if (v === 0) return [K('teal', 5), 0];
+    if (v === 1) return [K('teal', 2), 0];
+    const k = f.feat?.kind;
+    const u = f.feat ? x - f.feat.x0 : 0, w = f.feat ? f.feat.x1 - f.feat.x0 : 0;
+    if (k === 'buttress') {
+      if (u === 0) return [K('teal', 4), 0];
+      if (u >= w - 1) return [K('teal', 1), 0];
+      if (v > h - 7) return [hash2(x, v, 2) > 0.5 ? K('bone', 3) : K('teal', 5), 0]; // coral crust
+      return [(v % 8 === 0) ? K('teal', 2) : K('teal', 3), 0];
+    }
+    if (k === 'coral') {
+      const cx = w / 2, d = Math.hypot(u - cx, (v - h + 8) * 1.2);
+      if (d < 7) { const b = hash2(x, v, 7); return b > 0.6 ? [K('cyan', 3), K('cyan', 2)] : b > 0.3 ? [K('teal', 5), K('cyan', 0)] : [K('teal', 3), 0]; }
+    }
+    if (k === 'rose') {
+      const d = Math.hypot(u - w / 2 + 0.5, v - 13);
+      if (d < 9) {
+        if (d > 7.6) return [K('teal', 4), 0];
+        const a = Math.atan2(v - 13, u - w / 2 + 0.5);
+        const spoke = Math.abs(Math.sin(a * 4)) < 0.25 || Math.abs(d - 4) < 0.6;
+        return spoke ? [K('teal', 3), 0] : [K('cyan', 1), K('cyan', 1)];
+      }
+    }
+    // arched data-stack niches every 16px
+    const au = ((x % 16) + 16) % 16;
+    if (inArch(au - 3, v - 4, 10, h - 8)) {
+      const iv = v - 4;
+      if (iv < 6) return [K('ink', 1), 0];
+      const shelf = (iv - 6) % 5;
+      if (shelf === 0) return [K('steel', 0), 0];
+      const book = hash2(x, Math.floor((iv - 6) / 5), 13);
+      if (book > 0.9) return [K('cyan', 1), K('cyan', 0)];
+      return [book > 0.5 ? K('bone', 1) : book > 0.2 ? K('teal', 1) : K('ink', 2), 0];
+    }
+    if (inArch(au - 2, v - 3, 12, h - 6)) return [au < 8 ? K('teal', 4) : K('teal', 1), 0];
+    let c = (v % 9 === 5) ? K('teal', 1) : K('teal', 2);
+    const streak = hash2(x, 0, 21) > 0.82 && v < h * 0.7;
+    if (streak) c = K('teal', 1);
+    if (v > h - 9) c = dith(x, v, c, K('teal', 1), 0.6); // water line
+    if (v > h - 5 && hash2(x, v, 3) > 0.55) c = hash2(x, v, 4) > 0.5 ? K('bone', 2) : K('teal', 4);
+    return [c, 0];
+  },
+  features(tx0, tx1, row) {
+    return layFeatures(tx0, tx1, row, 61, 6, [{ kind: 'coral', w: 16, weight: 3 }, { kind: 'rose', w: 20, weight: 1 }, { kind: 'none', w: 0, weight: 2 }], 10);
+  },
+  featureLight(f) {
+    if (f.kind === 'coral') return { dx: 0, dy: 4, radius: 60, color: 0x1fa3c2, intensity: 0.75, flicker: 0.08 };
+    if (f.kind === 'rose') return { dx: 0, dy: 12, radius: 64, color: 0x4f9e8f, intensity: 0.5 };
+    return null;
+  },
+});
+
+// ================================================================== VERGE
+const verge = make({
+  id: 'verge', ambient: 0x463a5e, fill: { color: 0xb9aa8f, intensity: 0.3 }, outline: OUT,
+  topBase: (x, y) => {
+    const s = plates(x, y, 16, 16, 8, 71);
+    const b = bevel(s, x, y);
+    if (b === -1) return K('bone', 2);
+    let c = grain(x, y, K('bone', 3), K('bone', 4), 4, 0.25);
+    if (crackAt(x, y, 13, 5, 0.03)) c = K('void', 2);
+    return c;
+  },
+  topHi: K('bone', 5), topFront: K('bone', 5), topLo: K('bone', 1),
+  lowBase: K('bone', 3), lowFace: K('bone', 1),
+  bankA: K('bone', 2), bankB: K('ink', 3), pitDeep: K('void', 0), pitGlow: 0,
+  doorFrame: { a: K('bone', 1), b: K('bone', 2), c: K('bone', 4), glow: K('crimson', 3) },
+  decals: [{ kind: 'crack', weight: 3, where: 'any' }, { kind: 'bones', weight: 2, where: 'any' }, { kind: 'rubble', weight: 3, where: 'wall' }, { kind: 'glyph', weight: 2, where: 'open' }, { kind: 'shard', weight: 2, where: 'any' }],
+  bridgeA: K('bone', 3), bridgeB: K('bone', 1),
+}, {
+  floor(x, y) {
+    const s = plates(x, y, 32, 16, 16, 81);
+    let c = slabFloor(x, y, s, [K('bone', 1), K('ink', 4), K('bone', 1)], K('void', 0), 6, 0.3);
+    const e = { l: x - s.x, t: y - s.y };
+    if (s.id > 0.78 && e.t > 4 && e.t < 12 && e.l > 4 && e.l < 27 && (e.t % 3 === 0) && hash2(x >> 1, y, 3) > 0.35) c = K('ink', 3); // inscription
+    if (crackAt(x, y, 20, 9, 0.025)) c = K('void', 2);
+    return c;
+  },
+  floorEm(x, y) { return crackAt(x, y, 20, 9, 0.012) ? K('void', 1) : 0; },
+  motif(room, x, y) {
+    if (!combatRoom(room)) return 0;
+    const q = roomPolar(room, x, y);
+    const R = q.R * 0.6;
+    if (Math.abs(q.r - R) < 1.2 || Math.abs(q.r - R + 6) < 0.6) return K('bone', 2);
+    if (q.r < R - 6 && q.r > R - 11 && ((Math.floor(q.a * 10) & 1) === 0)) return K('void', 1);
+    return 0;
+  },
+  voidPx(x, y) {
+    const s = stars(x, y, 9, 0.015);
+    if (s) return s;
+    const n = fbm(x, y, 70, 4);
+    if (n > 0.66) return dith(x, y, K('void', 0), K('void', 1), (n - 0.66) * 3);
+    return n > 0.5 ? dith(x, y, K('ink', 0), K('void', 0), (n - 0.5) * 5) : K('ink', 0);
+  },
+  voidEm(x, y) { return hash2(x, y, 9) < 0.0015 ? K('void', 3) : 0; },
+  pit(x, y, d) {
+    const s = stars(x, y, 9, 0.015);
+    if (d < 4) return [K('void', 3), K('void', 2)];
+    if (d < 9) return [dith(x, y, K('void', 2), K('void', 0), (d - 4) / 5), K('void', 0)];
+    return [s || K('ink', 0), 0];
+  },
+  hazard: rift,
+  outer(x, v) { const n = hash2(Math.floor(x / 5), Math.floor(v / 6), 3); return n > 0.7 ? K('bone', 1) : n > 0.3 ? K('ink', 3) : K('ink', 2); },
+  face(f) {
+    const { x, v, h } = f;
+    if (v === 0) return [K('bone', 4), 0];
+    if (v === 1) return [K('bone', 1), 0];
+    const k = f.feat?.kind;
+    const u = f.feat ? x - f.feat.x0 : 0, w = f.feat ? f.feat.x1 - f.feat.x0 : 0;
+    if (k === 'buttress') {
+      if (u === 0) return [K('bone', 4), 0];
+      if (u >= w - 1) return [K('bone', 1), 0];
+      const d = Math.hypot(u - w / 2 + 0.5, v - 9);
+      if (Math.abs(d - 4) < 0.8) return [K('bone', 4), 0]; // halo ornament
+      return [K('bone', 2), 0];
+    }
+    if (k === 'reliquary') {
+      if (inRoundArch(u - 2, v - 5, w - 4, h - 10)) {
+        const iv = v - 5;
+        if (Math.hypot(u - w / 2 + 0.5, iv - 8) < 3) return [K('crimson', 4), K('crimson', 3)];
+        return [iv < 3 ? K('ink', 0) : dith(x, v, K('ink', 1), K('crimson', 0), 0.4), 0];
+      }
+    }
+    // burial niche rows
+    const nu = ((x % 16) + 16) % 16;
+    const row2 = v >= 18;
+    const nv = row2 ? v - 18 : v - 5;
+    if (nu >= 3 && nu <= 12 && nv >= 0 && nv < 9 && v < h - 4) {
+      if (nv === 0 || nu === 3) return [K('ink', 1), 0];
+      const occupied = hash2(Math.floor(x / 16), row2 ? 1 : 0, 5) > 0.4;
+      if (occupied && nv > 2 && nu > 4 && nu < 12) return [nv === 3 ? K('bone', 4) : K('bone', 3), 0];
+      return [K('ink', 2), 0];
+    }
+    let c = (v === 15 || v === 16) ? (v === 15 ? K('bone', 3) : K('bone', 1)) : K('bone', 2);
+    if (crackAt(x, v + f.y, 11, 4, 0.03)) c = K('void', 2);
+    if (v >= h - 4) c = v === h - 4 ? K('bone', 3) : K('bone', 1);
+    return [c, 0];
+  },
+  features(tx0, tx1, row) {
+    return layFeatures(tx0, tx1, row, 71, 6, [{ kind: 'reliquary', w: 14, weight: 2 }, { kind: 'none', w: 0, weight: 1 }], 12);
+  },
+  featureLight(f) {
+    if (f.kind === 'reliquary') return { dx: 0, dy: 10, radius: 56, color: 0xb7243a, intensity: 0.6, flicker: 0.2 };
+    if (f.kind === 'buttress') return { dx: 0, dy: 14, radius: 40, color: 0x9a6ad0, intensity: 0.25 };
+    return null;
+  },
+});
+verge.bankPitH = 6;
+
+const STYLES: Record<BiomeId, Style> = { lab, hub, ashkar, ulun, verge };
+export function getStyle(b: BiomeId): Style { return STYLES[b] ?? lab; }
+export type { TopEdge, Feature };

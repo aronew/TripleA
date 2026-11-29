@@ -1,0 +1,375 @@
+/**
+ * Prop sprite library. All props: 1px ink[0] outline, upper-left light, origin = south-centre of the
+ * footprint (feet point). Tall props y-sort; flat props bake into the ground.
+ */
+import type { BiomeId, LightDef } from '@/shared/types';
+import { Buf } from './buf';
+import { pc, shade, darken, dith, type Col } from './pal';
+import { hash2 } from './noise';
+
+export interface RawPropAnim { x: number; y: number; w: number; h: number; frames: Buf[]; em: Array<Buf | null>; frameMs: number }
+export interface RawProp {
+  buf: Buf; em: Buf | null; ox: number; oy: number;
+  footprint: { w: number; h: number }; tall: boolean;
+  lights: LightDef[]; anims: RawPropAnim[];
+  shadow?: { dx: number; dy: number; rx: number; ry: number };
+  sortInset?: number;
+}
+
+const K = pc;
+const OUT = K('ink', 0);
+
+interface Mat { top: Col; hi: Col; face: Col; dark: Col; acc: Col; glow: Col; glowL: number }
+function mat(b: BiomeId): Mat {
+  switch (b) {
+    case 'ashkar': return { top: K('steel', 0), hi: K('steel', 1), face: K('ink', 4), dark: K('ink', 2), acc: K('teal', 2), glow: K('ember', 5), glowL: 0xf5822a };
+    case 'ulun': return { top: K('teal', 4), hi: K('teal', 5), face: K('teal', 2), dark: K('teal', 1), acc: K('bone', 3), glow: K('cyan', 3), glowL: 0x1fa3c2 };
+    case 'verge': return { top: K('bone', 4), hi: K('bone', 5), face: K('bone', 2), dark: K('bone', 1), acc: K('void', 3), glow: K('crimson', 4), glowL: 0xb7243a };
+    case 'hub': return { top: K('steel', 1), hi: K('steel', 2), face: K('ink', 5), dark: K('ink', 3), acc: K('ember', 2), glow: K('ember', 5), glowL: 0xffb45c };
+    default: return { top: K('steel', 2), hi: K('steel', 3), face: K('steel', 0), dark: K('ink', 4), acc: K('ember', 2), glow: K('cyan', 2), glowL: 0x4fd2e6 };
+  }
+}
+
+/** 3/4 box: top (th tall) over face (fh tall), at x,y top-left. Lit from the upper left. */
+function box(g: Buf, x: number, y: number, w: number, th: number, fh: number, m: Mat) {
+  for (let j = 0; j < th; j++) for (let i = 0; i < w; i++) g.set(x + i, y + j, j === 0 || i === 0 ? m.hi : i === w - 1 ? darken(m.top, 1) : m.top);
+  for (let j = 0; j < fh; j++) for (let i = 0; i < w; i++) {
+    let c = i === 0 ? shade(m.face, 1) : i === w - 1 ? m.dark : m.face;
+    if (j === 0) c = m.dark;
+    if (j > fh * 0.6) c = dith(i, j, c, m.dark, (j - fh * 0.6) / (fh * 0.4) * 0.6);
+    g.set(x + i, y + th + j, c);
+  }
+}
+
+function flame(w: number, h: number, frames: number, warm = true): { frames: Buf[]; em: Buf[] } {
+  const fr: Buf[] = [], em: Buf[] = [];
+  const ramp = warm ? 'ember' : 'cyan';
+  for (let f = 0; f < frames; f++) {
+    const g = new Buf(w, h), e = new Buf(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const t = 1 - y / h; // 1 at bottom? y=0 top
+      const wob = Math.sin(y * 0.7 + f * 1.6) * 1.2;
+      const half = (w / 2 - 0.5) * Math.pow(y / h, 0.7);
+      const d = Math.abs(x - w / 2 + 0.5 - wob * t);
+      if (d > half) continue;
+      if (hash2(x, y, f + 3) > 0.92 && y < h / 2) continue;
+      const core = d < half * 0.45 && y > h * 0.45;
+      const c = core ? K(ramp, warm ? 7 : 5) : y > h * 0.5 ? K(ramp, warm ? 5 : 3) : K(ramp, warm ? 4 : 2);
+      g.set(x, y, c); e.set(x, y, c);
+    }
+    fr.push(g); em.push(e);
+  }
+  return { frames: fr, em };
+}
+
+function finish(g: Buf, em: Buf | null, ox: number, oy: number, fw: number, fh: number, tall: boolean, extra: Partial<RawProp> = {}): RawProp {
+  if (tall) g.outline(OUT);
+  return { buf: g, em: em && !em.isEmpty() ? em : null, ox, oy, footprint: { w: fw, h: fh }, tall, lights: [], anims: [], ...extra };
+}
+
+const L = (x: number, y: number, radius: number, color: number, intensity: number, flicker = 0): LightDef => ({ x, y, radius, color, intensity, flicker });
+
+type Maker = (v: number, b: BiomeId, m: Mat) => RawProp;
+
+const MAKERS: Record<string, Maker> = {
+  pillar(v, b, m) {
+    const g = new Buf(18, 52), e = new Buf(18, 52);
+    box(g, 1, 1, 16, 6, 4, m); // capital
+    for (let y = 11; y < 46; y++) for (let x = 3; x < 15; x++) {
+      const u = x - 3;
+      let c = u < 2 ? m.hi : u < 5 ? m.top : u < 9 ? m.face : m.dark;
+      if ((y - 11) % 9 === 0) c = darken(c, 1);
+      if (b === 'ulun' && hash2(x, y, 4) > 0.8 && y > 34) c = K('teal', 5);
+      if (b === 'verge' && (y === 20 || y === 21) ) c = u < 6 ? m.acc : darken(m.acc, 1);
+      if (b === 'ashkar' && y > 38 && x === 8 + ((y >> 1) & 1)) { c = K('ember', 3); e.set(x, y, K('ember', 2)); }
+      if (b === 'lab' && y === 24 && u > 1 && u < 10) { c = K('steel', 4); e.set(x, y, K('steel', 2)); }
+      g.set(x, y, c);
+    }
+    box(g, 1, 45, 16, 3, 4, m); // plinth
+    if (v & 1) for (let i = 0; i < 6; i++) g.set(3 + Math.floor(hash2(i, v, 2) * 12), 12 + Math.floor(hash2(v, i, 3) * 30), darken(m.face, 2));
+    return finish(g, e, 9, 51, 1, 1, true, { shadow: { dx: 5, dy: -3, rx: 9, ry: 4 }, sortInset: 2 });
+  },
+  monolith(v, b, m) {
+    const w = 30, h = 70;
+    const g = new Buf(w + 2, h + 2), e = new Buf(w + 2, h + 2);
+    const pts: Array<[number, number]> = [[4, 6], [12, 1], [24, 3], [28, 12], [28, h - 2], [2, h - 2], [2, 14]];
+    g.poly(pts.map(([x, y]) => [x + 1, y + 1]), m.face);
+    for (let y = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++) {
+      if (!g.get(x, y)) continue;
+      let c = x < 8 ? m.top : x < 18 ? m.face : m.dark;
+      if (y < 12 && x < 22) c = m.hi;
+      if (y > h - 12) c = dith(x, y, c, m.dark, 0.5);
+      if (Math.abs(x - 15) < 5 && y > 18 && y < 50 && ((y >> 2) & 1) && x % 3 === 0) { // carved glyph column
+        c = b === 'ulun' ? K('cyan', 1) : b === 'verge' ? K('void', 3) : K('ember', 3);
+        e.set(x, y, b === 'verge' ? K('void', 2) : b === 'ulun' ? K('cyan', 1) : K('ember', 2));
+      }
+      g.set(x, y, c);
+    }
+    if (b === 'ashkar') for (let y = 8; y < h - 4; y++) { const x = 24 + Math.round(Math.sin(y * 0.3) * 1.5); g.set(x, y, K('ember', 3)); e.set(x, y, K('ember', 2)); }
+    return finish(g, e, 16, h, 2, 1, true, { shadow: { dx: 8, dy: -3, rx: 18, ry: 6 }, sortInset: 3, lights: [L(0, -30, 56, m.glowL, 0.45, 0.1)] });
+  },
+  statue(v, b, m) {
+    const g = new Buf(30, 58), e = new Buf(30, 58);
+    box(g, 2, 42, 26, 5, 9, m); // pedestal
+    // hooded robed figure, hands clasped around an orb
+    g.poly([[15, 4], [21, 10], [23, 40], [7, 40], [9, 10]], m.face);
+    g.poly([[15, 4], [19, 9], [19, 40], [9, 40], [10, 10]], m.top);
+    g.ellipse(15, 9, 5, 5, m.hi); g.ellipse(15, 10, 3, 3, m.dark);
+    g.ellipse(15, 26, 4, 4, m.glow); e.ellipse(15, 26, 2.5, 2.5, m.glow);
+    g.line(9, 18, 15, 24, m.dark); g.line(21, 18, 15, 24, m.dark);
+    if (v & 1) g.line(20, 6, 23, 18, darken(m.face, 2));
+    return finish(g, e, 15, 57, 2, 1, true, { shadow: { dx: 7, dy: -3, rx: 15, ry: 5 }, sortInset: 3, lights: [L(0, -30, 48, m.glowL, 0.5, 0.08)] });
+  },
+  brazier(v, b, m) {
+    const g = new Buf(18, 22);
+    // bowl on tripod
+    g.line(4, 21, 7, 11, m.dark); g.line(14, 21, 11, 11, m.dark); g.line(9, 21, 9, 12, m.face);
+    g.ellipse(9, 9, 8, 3.5, m.face); g.hline(2, 16, 9, m.hi); g.ellipse(9, 8, 6, 2, K('ink', 1));
+    for (let x = 4; x < 15; x++) g.set(x, 8, K('ember', 4));
+    const em = new Buf(18, 22); for (let x = 4; x < 15; x++) em.set(x, 8, K('ember', 4));
+    const f = flame(10, 14, 4, b !== 'ulun');
+    const p = finish(g, em, 9, 21, 1, 1, true, { shadow: { dx: 4, dy: -2, rx: 7, ry: 3 } });
+    p.anims.push({ x: -5, y: -21 - 6, w: 10, h: 14, frames: f.frames, em: f.em, frameMs: 90 });
+    p.lights.push(L(0, -14, 84, b === 'ulun' ? 0x4fd2e6 : 0xf5822a, 1.1, 0.3));
+    return p;
+  },
+  console(v, b, m) {
+    const g = new Buf(20, 24), e = new Buf(20, 24);
+    box(g, 2, 8, 16, 4, 11, m);
+    g.poly([[3, 9], [17, 9], [15, 2], [5, 2]], m.dark); // slanted screen
+    for (let y = 3; y < 9; y++) for (let x = 6; x < 15; x++) { const c = (y + x * (v + 1)) % 4 === 0 ? K('cyan', 3) : K('cyan', 1); g.set(x, y, c); e.set(x, y, c); }
+    g.set(5, 13, K('ember', 4)); e.set(5, 13, K('ember', 4)); g.set(8, 13, K('cyan', 2)); e.set(8, 13, K('cyan', 1));
+    return finish(g, e, 10, 23, 1, 1, true, { shadow: { dx: 4, dy: -2, rx: 8, ry: 3 }, lights: [L(0, -14, 44, 0x1fa3c2, 0.55, 0.05)] });
+  },
+  crate(v, b, m) {
+    const g = new Buf(16, 18);
+    const wood: Mat = { ...m, top: K('bone', 3), hi: K('bone', 4), face: K('bone', 2), dark: K('bone', 1) };
+    box(g, 1, 1, 14, 5, 11, b === 'hub' || b === 'lab' ? m : wood);
+    const band = b === 'hub' || b === 'lab' ? K('ember', 2) : K('steel', 0);
+    g.vline(3, 6, 16, band); g.vline(12, 6, 16, band); g.line(4, 7, 11, 15, darken(wood.face, 1));
+    return finish(g, null, 8, 17, 1, 1, true, { shadow: { dx: 3, dy: -2, rx: 8, ry: 3 } });
+  },
+  debris(v, b, m) {
+    const g = new Buf(28, 16);
+    for (let i = 0; i < 7; i++) { const x = 3 + Math.floor(hash2(i, v, 1) * 22), y = 3 + Math.floor(hash2(v, i, 2) * 10), r = 1 + hash2(i, i, v) * 2.5; g.ellipse(x + 1, y + 1, r, r * 0.7, 2); g.ellipse(x, y, r, r * 0.7, m.top); g.set(x - 1, y - 1, m.hi); }
+    g.line(2, 12, 18, 9, m.dark);
+    return finish(g, null, 14, 12, 0, 0, false);
+  },
+  vent(v, b, m) {
+    const g = new Buf(16, 16);
+    g.rect(1, 2, 14, 12, K('ink', 1)); for (let x = 1; x < 15; x++) { g.set(x, 2, m.hi); g.set(x, 13, m.dark); }
+    for (let y = 4; y < 13; y += 2) for (let x = 2; x < 14; x++) g.set(x, y, m.face);
+    const em = new Buf(16, 16); for (let y = 5; y < 13; y += 2) for (let x = 3; x < 13; x++) em.set(x, y, b === 'ashkar' ? K('ember', 1) : 0);
+    const p = finish(g, em, 8, 15, 1, 1, false);
+    const f = flame(10, 20, 4, b === 'ashkar');
+    if (b === 'ashkar') p.lights.push(L(0, -8, 48, 0xcf5114, 0.6, 0.35));
+    return { ...p, tall: false, anims: [], plume: f } as RawProp;
+  },
+  cables(v, b, m) {
+    const g = new Buf(40, 14);
+    for (let k = 0; k < 3; k++) { let y = 4 + k * 3; for (let x = 0; x < 40; x++) { y += Math.round(Math.sin((x + k * 9 + v * 5) * 0.2) * 0.5); y = Math.max(1, Math.min(12, y)); g.set(x, y + 1, 1); g.set(x, y, k === 1 ? K('ember', 1) : K('ink', 1)); } }
+    return finish(g, null, 20, 8, 0, 0, false);
+  },
+  banner(v, b, m) {
+    const g = new Buf(16, 48), e = new Buf(16, 48);
+    g.vline(2, 2, 46, m.dark); g.hline(1, 14, 3, m.hi); g.set(2, 1, m.hi);
+    const cloth = b === 'ulun' ? K('teal', 2) : b === 'verge' ? K('void', 2) : b === 'ashkar' ? K('ember', 1) : K('bone', 2);
+    for (let y = 4; y < 34; y++) for (let x = 4; x < 14; x++) { if (y > 28 && (x + (y - 28)) % 5 < (y - 28) / 2) continue; g.set(x, y, x === 4 ? shade(cloth, 1) : x > 11 ? darken(cloth, 1) : cloth); }
+    g.ellipse(9, 14, 2.5, 2.5, m.acc); g.vline(9, 18, 24, m.acc);
+    return finish(g, e, 3, 47, 1, 1, true);
+  },
+  crystal(v, b, m) {
+    const g = new Buf(20, 28), e = new Buf(20, 28);
+    const ramp = b === 'verge' ? 'void' : b === 'ashkar' ? 'ember' : 'cyan';
+    const shard = (x: number, h: number, w: number) => {
+      g.poly([[x - w, 26], [x - w + 1, 26 - h + 4], [x, 26 - h], [x + w - 1, 26 - h + 4], [x + w, 26]], K(ramp, 2));
+      for (let y = 26 - h; y < 26; y++) { g.over(x - 1, y, K(ramp, 4)); g.over(x, y, K(ramp, 3)); e.set(x - 1, y, K(ramp, 2)); }
+    };
+    shard(10, 22, 4); shard(5, 12 + (v % 3) * 2, 3); shard(15, 15, 3);
+    g.ellipse(10, 26, 8, 2, m.dark);
+    return finish(g, e, 10, 27, 1, 1, true, { lights: [L(0, -12, 56, ramp === 'cyan' ? 0x4fd2e6 : ramp === 'void' ? 0x9a6ad0 : 0xf5822a, 0.7, 0.05)] });
+  },
+  coral(v, b, m) { const p = MAKERS.crystal(v, 'ulun', m); return p; },
+  sarcophagus(v, b, m) {
+    const g = new Buf(34, 24), e = new Buf(34, 24);
+    box(g, 1, 2, 32, 10, 10, m);
+    g.ellipse(17, 7, 9, 3, m.hi); g.ellipse(17, 7, 7, 2, m.top); g.ellipse(9, 7, 2.5, 2, m.hi);
+    if (b === 'verge') { g.set(25, 17, K('crimson', 4)); e.set(25, 17, K('crimson', 3)); }
+    return finish(g, e, 17, 23, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 17, ry: 4 }, lights: b === 'verge' ? [L(8, -6, 32, 0xb7243a, 0.4, 0.2)] : [] });
+  },
+  chest_base(v, b, m) {
+    const g = new Buf(26, 16);
+    g.rect(1, 3, 24, 11, m.dark); for (let x = 1; x < 25; x++) { g.set(x, 3, m.hi); g.set(x, 4, m.top); g.set(x, 13, OUT); }
+    for (let x = 3; x < 23; x += 4) g.set(x, 8, m.acc);
+    return finish(g, null, 13, 12, 0, 0, false);
+  },
+  shrine(v, b, m) {
+    const g = new Buf(34, 46), e = new Buf(34, 46);
+    box(g, 1, 30, 32, 5, 9, m);
+    g.poly([[6, 30], [6, 12], [17, 3], [28, 12], [28, 30]], m.face);
+    g.poly([[6, 30], [6, 12], [17, 3], [17, 30]], m.top);
+    g.poly([[11, 30], [11, 16], [17, 11], [23, 16], [23, 30]], K('ink', 1));
+    g.ellipse(17, 22, 3, 4, K('teal', 6)); e.ellipse(17, 22, 2, 3, K('teal', 5));
+    return finish(g, e, 17, 45, 2, 1, true, { shadow: { dx: 6, dy: -3, rx: 16, ry: 4 }, lights: [L(0, -22, 80, 0x78bfa9, 0.8, 0.08)] });
+  },
+  crucible(v, b, m) {
+    const g = new Buf(34, 50), e = new Buf(34, 50);
+    g.vline(8, 0, 22, K('steel', 1)); g.vline(26, 0, 22, K('steel', 1));
+    for (let y = 0; y < 22; y += 3) { g.set(7, y, K('steel', 0)); g.set(25, y, K('steel', 0)); }
+    g.ellipse(17, 32, 13, 10, m.face); g.ellipse(14, 29, 6, 5, m.top);
+    g.ellipse(17, 23, 12, 4, m.hi); g.ellipse(17, 23, 10, 3, K('ember', 5)); e.ellipse(17, 23, 10, 3, K('ember', 5));
+    g.ellipse(17, 23, 5, 1.5, K('ember', 7)); e.ellipse(17, 23, 5, 1.5, K('ember', 7));
+    g.line(28, 25, 31, 36, K('ember', 5)); e.line(28, 25, 31, 36, K('ember', 4));
+    box(g, 6, 41, 22, 3, 5, m);
+    return finish(g, e, 17, 49, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 14, ry: 4 }, lights: [L(0, -26, 96, 0xf5822a, 1.2, 0.2)] });
+  },
+  data_stack(v, b, m) {
+    const g = new Buf(20, 46), e = new Buf(20, 46);
+    box(g, 1, 1, 18, 4, 40, m);
+    for (let y = 8; y < 42; y += 5) for (let x = 3; x < 17; x++) { const h = hash2(x, y, v); g.set(x, y, m.dark); if (h > 0.85) { g.set(x, y + 2, K('cyan', 2)); e.set(x, y + 2, K('cyan', 1)); } else g.set(x, y + 2, h > 0.4 ? K('bone', 2) : K('teal', 1)); }
+    for (let i = 0; i < 9; i++) { const x = 2 + Math.floor(hash2(i, v, 3) * 16), y = 28 + Math.floor(hash2(v, i, 4) * 16); g.ellipse(x, y, 2, 1.5, K('bone', 3)); g.set(x, y - 1, K('teal', 5)); }
+    return finish(g, e, 10, 45, 1, 1, true, { shadow: { dx: 5, dy: -2, rx: 10, ry: 3 }, lights: [L(0, -20, 36, 0x1fa3c2, 0.35)] });
+  },
+  halo_fragment(v, b, m) {
+    const g = new Buf(44, 40), e = new Buf(44, 40);
+    for (let a = -0.3; a < 2.4; a += 0.01) {
+      const x = 22 + Math.cos(a + Math.PI) * 18, y = 22 - Math.sin(a) * 16;
+      g.ellipse(x, y, 2.6, 2.6, m.top); g.set(x - 1, y - 1, m.hi);
+    }
+    for (let a = 0; a < 2.2; a += 0.35) { const x = 22 + Math.cos(a + Math.PI) * 18, y = 22 - Math.sin(a) * 16; g.set(x, y, K('void', 4)); e.set(x, y, K('void', 3)); }
+    g.ellipse(6, 36, 5, 2, m.dark);
+    return finish(g, e, 22, 39, 2, 1, true, { lights: [L(0, -18, 50, 0x9a6ad0, 0.4, 0.1)] });
+  },
+  tomb(v, b, m) {
+    const g = new Buf(34, 40), e = new Buf(34, 40);
+    box(g, 1, 14, 32, 8, 16, m);
+    g.poly([[4, 14], [17, 2], [30, 14]], m.top); g.line(4, 14, 17, 2, m.hi);
+    g.rect(13, 25, 8, 8, K('ink', 1)); g.ellipse(17, 29, 2, 2, K('crimson', 4)); e.ellipse(17, 29, 1.5, 1.5, K('crimson', 3));
+    return finish(g, e, 17, 39, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 }, lights: [L(0, -10, 44, 0xb7243a, 0.5, 0.2)] });
+  },
+  // ---------------------------------------------------------------- hub specials
+  hearth_reactor(v, b, m) {
+    const W = 66, H = 100;
+    const g = new Buf(W, H), e = new Buf(W, H);
+    box(g, 1, 70, 64, 8, 20, { ...m, top: K('steel', 1), face: K('ink', 4) }); // base ring
+    // cylindrical core cage
+    for (let y = 14; y < 76; y++) for (let x = 13; x < 53; x++) {
+      const u = (x - 13) / 40;
+      const rib = (x - 13) % 8 === 0;
+      let c: Col;
+      const inner = u > 0.15 && u < 0.85 && y > 20 && y < 70;
+      if (inner && !rib) {
+        const hot = 1 - Math.abs(u - 0.5) * 2;
+        const pul = Math.sin(y * 0.35) * 0.15;
+        c = hot + pul > 0.75 ? K('ember', 7) : hot + pul > 0.45 ? K('ember', 6) : K('ember', 4);
+        e.set(x, y, c);
+      } else c = rib ? (u < 0.5 ? K('steel', 2) : K('steel', 0)) : u < 0.3 ? K('steel', 1) : K('ink', 4);
+      g.set(x, y, c);
+    }
+    g.ellipse(33, 14, 22, 6, K('steel', 2)); g.ellipse(33, 14, 18, 4, K('ink', 2)); g.ellipse(33, 13, 10, 2, K('ember', 5)); e.ellipse(33, 13, 10, 2, K('ember', 5));
+    for (const x of [5, 59]) { g.rect(x, 30, 3, 42, K('steel', 0)); g.vline(x, 30, 72, K('steel', 2)); } // gantry legs
+    g.hline(5, 61, 30, K('steel', 2)); g.hline(5, 61, 31, K('ink', 2));
+    const p = finish(g, e, 33, 99, 4, 2, true, { shadow: { dx: 10, dy: -4, rx: 34, ry: 9 }, sortInset: 6 });
+    p.lights.push(L(0, -50, 190, 0xf5822a, 1.35, 0.12), L(0, -12, 90, 0xffb45c, 0.6, 0.05));
+    const fr = flame(14, 18, 4);
+    p.anims.push({ x: -7, y: -99 + 0, w: 14, h: 18, frames: fr.frames, em: fr.em, frameMs: 110 });
+    return p;
+  },
+  shop_counter(v, b, m) {
+    const g = new Buf(50, 28), e = new Buf(50, 28);
+    box(g, 1, 8, 48, 6, 13, { ...m, top: K('bone', 3), hi: K('bone', 4), face: K('bone', 1), dark: K('ink', 3) });
+    for (let i = 0; i < 5; i++) { const x = 6 + i * 9; g.rect(x, 3, 5, 6, i & 1 ? K('steel', 1) : K('teal', 3)); g.set(x, 3, K('steel', 3)); }
+    g.ellipse(40, 6, 3, 3, K('ember', 5)); e.ellipse(40, 6, 2, 2, K('ember', 5));
+    return finish(g, e, 25, 27, 3, 1, true, { shadow: { dx: 6, dy: -2, rx: 25, ry: 4 }, lights: [L(15, -18, 60, 0xffb45c, 0.6, 0.1)] });
+  },
+  forge(v, b, m) {
+    const g = new Buf(34, 46), e = new Buf(34, 46);
+    box(g, 1, 18, 32, 6, 20, { ...m, top: K('ink', 5), face: K('ink', 3) });
+    g.poly([[8, 18], [10, 2], [24, 2], [26, 18]], K('ink', 4)); g.vline(10, 2, 18, K('steel', 0));
+    g.rect(9, 27, 16, 8, K('ember', 4)); e.rect(9, 27, 16, 8, K('ember', 4));
+    for (let x = 10; x < 24; x += 3) { g.set(x, 30, K('ember', 6)); e.set(x, 30, K('ember', 6)); }
+    return finish(g, e, 17, 45, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 }, lights: [L(0, -12, 100, 0xf5822a, 1.1, 0.3)] });
+  },
+  anvil(v, b, m) {
+    const g = new Buf(20, 16);
+    g.poly([[2, 3], [18, 3], [15, 7], [5, 7]], K('steel', 2)); g.hline(2, 18, 3, K('steel', 4));
+    g.rect(7, 7, 6, 4, K('steel', 0)); box(g, 4, 11, 12, 2, 3, { ...m, top: K('bone', 2), face: K('bone', 1), hi: K('bone', 3), dark: K('ink', 3) });
+    return finish(g, null, 10, 15, 1, 1, true, { shadow: { dx: 3, dy: -2, rx: 8, ry: 2 } });
+  },
+  star_chart(v, b, m) {
+    const g = new Buf(52, 46), e = new Buf(52, 46);
+    box(g, 1, 28, 50, 6, 10, { ...m, top: K('steel', 1), face: K('ink', 4) });
+    for (let x = 4; x < 48; x++) { g.set(x, 30, K('cyan', 1)); e.set(x, 30, K('cyan', 0)); }
+    // holographic orbit display
+    const put = (x: number, y: number, c: Col) => { g.set(x, y, c); e.set(x, y, c); };
+    for (let a = 0; a < 6.283; a += 0.02) { put(26 + Math.cos(a) * 20, 18 + Math.sin(a) * 6, K('cyan', 1)); put(26 + Math.cos(a) * 12, 18 + Math.sin(a) * 3.5, K('cyan', 2)); }
+    put(26, 18, K('cyan', 5)); for (const [x, y] of [[26, 16], [25, 17], [27, 17], [26, 19]]) put(x, y, K('cyan', 4));
+    put(7, 19, K('ember', 5)); put(8, 19, K('ember', 4)); put(37, 20, K('teal', 6)); put(31, 15, K('void', 4));
+    for (let y = 21; y < 29; y++) if (y & 1) put(26, y, K('cyan', 0));
+    return finish(g, e, 26, 45, 3, 2, true, { shadow: { dx: 6, dy: -2, rx: 25, ry: 5 }, lights: [L(0, -26, 80, 0x4fd2e6, 0.75, 0.08)] });
+  },
+  ring_post(v, b, m) {
+    const g = new Buf(10, 30), e = new Buf(10, 30);
+    g.rect(3, 4, 4, 22, K('steel', 1)); g.vline(3, 4, 25, K('steel', 3)); g.vline(6, 4, 25, K('ink', 3));
+    g.rect(2, 1, 6, 4, K('ember', 3)); g.hline(2, 7, 1, K('ember', 5)); e.rect(3, 2, 4, 2, K('ember', 3));
+    box(g, 1, 25, 8, 1, 3, m);
+    return finish(g, e, 5, 29, 1, 1, true, { lights: [L(0, -26, 30, 0xf5822a, 0.35, 0.05)] });
+  },
+  ring_rope(v, b, m) {
+    // horizontal rope segment (flat-ish low barrier), 3 tiles long
+    const g = new Buf(48, 14);
+    for (let x = 0; x < 48; x++) { const y = 4 + Math.round(Math.sin(x / 47 * Math.PI) * 3); g.set(x, y, K('bone', 4)); g.set(x, y + 1, K('bone', 2)); g.set(x + 2, y + 6, 1); }
+    return finish(g, null, 24, 10, 0, 0, false);
+  },
+  training_dummy_post(v, b, m) { return MAKERS.ring_post(v, b, m); },
+  bulkhead_door(v, b, m) {
+    const g = new Buf(34, 48), e = new Buf(34, 48);
+    box(g, 0, 0, 34, 4, 44, { ...m, top: K('steel', 1), face: K('steel', 0) });
+    g.rect(5, 8, 24, 36, K('ink', 4)); g.vline(17, 8, 43, K('ink', 1));
+    for (let y = 10; y < 44; y += 6) { g.hline(6, 15, y, K('ink', 3)); g.hline(19, 28, y, K('ink', 3)); }
+    for (let y = 8; y < 44; y++) if (((y >> 2) & 1) === 0) { g.set(5, y, K('ember', 3)); g.set(28, y, K('ember', 3)); }
+    g.rect(15, 22, 5, 4, K('ember', 4)); e.rect(16, 23, 3, 2, K('ember', 4));
+    return finish(g, e, 17, 47, 2, 1, true, { lights: [L(0, -22, 36, 0xf5822a, 0.4)] });
+  },
+  window(v, b, m) {
+    const g = new Buf(34, 28), e = new Buf(34, 28);
+    g.rect(0, 0, 34, 28, K('steel', 0)); g.hline(0, 33, 0, K('steel', 2));
+    for (let y = 3; y < 25; y++) for (let x = 3; x < 31; x++) {
+      const s = hash2(x, y, v + 4);
+      const planet = Math.hypot(x - 24, y - 20) < 7 && v % 2 === 0;
+      const c = planet ? (Math.hypot(x - 22, y - 18) < 6 ? K('ember', 3) : K('ember', 1)) : s > 0.97 ? K('steel', 4) : s > 0.94 ? K('steel', 1) : K('ink', 0);
+      g.set(x, y, c); if (c !== K('ink', 0)) e.set(x, y, darken(c, 1));
+    }
+    g.vline(17, 3, 24, K('steel', 1));
+    return finish(g, e, 17, 27, 2, 0, true, { lights: [L(0, 4, 48, 0x97abc6, 0.35)] });
+  },
+};
+
+const ALIASES: Record<string, string> = { reliquary: 'tomb', obelisk: 'monolith', terminal: 'console', chest: 'chest_base', rubble: 'debris', pylon: 'ring_post', pod: 'crystal' };
+
+const COMMON = ['pillar', 'monolith', 'statue', 'brazier', 'console', 'crate', 'debris', 'vent', 'cables', 'banner', 'crystal', 'sarcophagus', 'chest_base', 'shrine'];
+const BIOME_EXTRA: Record<BiomeId, string[]> = {
+  lab: ['ring_post', 'ring_rope', 'window', 'bulkhead_door'],
+  hub: ['hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
+  ashkar: ['crucible'],
+  ulun: ['coral', 'data_stack'],
+  verge: ['tomb', 'halo_fragment'],
+};
+
+export function propKinds(b: BiomeId): string[] { return [...COMMON, ...(BIOME_EXTRA[b] ?? [])]; }
+
+const cache = new Map<string, RawProp | null>();
+export function getRawProp(kind: string, variant: number, b: BiomeId): RawProp | null {
+  const k = ALIASES[kind] ?? kind;
+  const key = `${b}:${k}:${variant & 3}`;
+  if (cache.has(key)) return cache.get(key)!;
+  const mk = MAKERS[k];
+  let p: RawProp | null = null;
+  if (mk) {
+    p = mk(variant & 3, b, mat(b));
+    const plume = (p as RawProp & { plume?: { frames: Buf[]; em: Buf[] } }).plume;
+    if (plume && b === 'ashkar') p.anims.push({ x: -5, y: -26, w: 10, h: 20, frames: plume.frames, em: plume.em, frameMs: 90 });
+  }
+  cache.set(key, p);
+  return p;
+}

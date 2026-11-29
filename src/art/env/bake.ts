@@ -13,6 +13,8 @@ import { getDecal, type DecalStamp } from './decals';
 import { getRawProp, type RawProp } from './props';
 
 export const CHUNK = 256;
+/** max width of a merged wall-strip upper sprite (engine asked for few, large sprites) */
+export const UPPER_MAX_W = 1024;
 
 export interface RawChunk { x: number; y: number; buf: Buf }
 export interface RawSprite { x: number; y: number; sortY: number; buf: Buf; em: Buf | null; propIndex?: number }
@@ -65,8 +67,8 @@ export function bakeMap(map: LogicalMap): RawLayers {
     if (p.tall) {
       uppers.push({ x: wx - p.ox, y: wy - p.oy, sortY: wy - (p.sortInset ?? 0), buf: p.buf, em: p.em, propIndex: i });
       if (p.shadow) propShadows.push({ wx: wx + p.shadow.dx, wy: wy + p.shadow.dy, rx: p.shadow.rx, ry: p.shadow.ry });
-      for (const a of p.anims) animated.push({ ...a, x: wx + a.x, y: wy + a.y, sortY: wy + 1, layer: 'upper' });
     } else flatProps.push({ p, wx, wy });
+    for (const a of p.anims) animated.push({ ...a, x: wx + a.x, y: wy + a.y, sortY: wy + 1, layer: 'upper' });
   });
 
   // ---- decals
@@ -256,7 +258,7 @@ function paintGround(ctx: Ctx, g: Buf, e: Buf, cx: number, cy: number) {
       g.set(ox + lx, oy + ly, col);
       if (em) e.set(ox + lx, oy + ly, em);
     }
-    if (isFloorish(c) || c === Cell.Door) groundShadows(ctx, g, tx, ty, ox, oy);
+    if (isFloorish(c)) groundShadows(ctx, g, tx, ty, ox, oy);
   }
 }
 
@@ -268,6 +270,8 @@ function groundShadows(ctx: Ctx, g: Buf, tx: number, ty: number, ox: number, oy:
   const tall = (c: Cell) => c === Cell.Wall;
   const low = (c: Cell) => c === Cell.Low;
   const self = cellAt(map, tx, ty);
+  const any = (c: Cell) => c === Cell.Wall || c === Cell.Low || c === Cell.Pit || c === Cell.Hazard;
+  if (!any(N) && !any(S) && !any(Wc) && !any(E) && !any(NW) && !any(NE)) return;
   for (let ly = 0; ly < TILE; ly++) for (let lx = 0; lx < TILE; lx++) {
     let s = 0;
     const X = ox + lx, Y = oy + ly;
@@ -293,7 +297,7 @@ function shadowEllipse(g: Buf, cx: number, cy: number, rx: number, ry: number, c
     const d = nx * nx + ny * ny;
     if (d > 1 || !g.inside(x, y)) continue;
     const c = cellAt(ctx.map, (x + wx0) >> 4, (y + wy0) >> 4);
-    if (!isFloorish(c) && c !== Cell.Door) continue;
+    if (!isFloorish(c)) continue;
     if (d < 0.55 || ((x + y) & 1) === 0) g.darkenAt(x, y, d < 0.3 ? 2 : 1);
   }
 }
@@ -432,7 +436,8 @@ function bakeWallStrips(ctx: Ctx, out: RawSprite[]) {
     const cols: number[] = [];
     for (let x = 0; x < map.w; x++) if (ctx.runAt[r * map.w + x] >= 0) cols.push(x);
     if (!cols.length) continue;
-    strip.data.fill(0); emStrip.data.fill(0);
+    { const fx0 = Math.max(0, cols[0] * TILE), fx1 = Math.min(W, (cols[cols.length - 1] + 1) * TILE);
+      for (let y = 0; y < SH; y++) { strip.data.fill(0, y * W + fx0, y * W + fx1); emStrip.data.fill(0, y * W + fx0, y * W + fx1); } }
     const sy0 = r * TILE - UP;
     for (const tx of cols) {
       const run = lay.runs[ctx.runAt[r * map.w + tx]];
@@ -454,7 +459,7 @@ function bakeWallStrips(ctx: Ctx, out: RawSprite[]) {
     let i = 0;
     while (i < cols.length) {
       let j = i;
-      while (j + 1 < cols.length && cols[j + 1] === cols[j] + 1 && (cols[j + 1] - cols[i] + 1) * TILE <= CHUNK) j++;
+      while (j + 1 < cols.length && cols[j + 1] - cols[j] <= 16 && (cols[j + 1] - cols[i] + 1) * TILE <= UPPER_MAX_W) j++;
       const x0 = cols[i] * TILE, wpx = (cols[j] - cols[i] + 1) * TILE;
       // vertical extent
       let top = SH, bot = -1;
@@ -601,6 +606,16 @@ function bakeLights(ctx: Ctx): LightDef[] {
     for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) if (isFloorish(cellAt(map, x, y))) open++;
     if (open < 12) continue;
     out.push({ x: (room.x + room.w / 2) * TILE, y: (room.y + room.h / 2) * TILE, radius: Math.max(room.w, room.h) * TILE * 0.62, color: st.fill.color, intensity: st.fill.intensity });
+  }
+  // maps without room info (e.g. the combat lab): a coarse grid of fill lights over open floor
+  if (!map.rooms.some((r) => r.kind !== 'corridor')) {
+    const B = 10;
+    for (let by = 0; by < map.h; by += B) for (let bx = 0; bx < map.w; bx += B) {
+      let n = 0;
+      for (let y = by; y < by + B; y++) for (let x = bx; x < bx + B; x++) if (isFloorish(cellAt(map, x, y))) n++;
+      if (n < 30) continue;
+      out.push({ x: (bx + B / 2) * TILE, y: (by + B / 2) * TILE, radius: B * TILE * 0.85, color: st.fill.color, intensity: st.fill.intensity });
+    }
   }
   // liquids glow: one light per ~3x3 block of hazard cells
   const lc = liquidLight(st);

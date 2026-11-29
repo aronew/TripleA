@@ -75,7 +75,15 @@ export interface Slab { x: number; y: number; w: number; h: number; id: number }
  * Irregular flagstones: 2u x 2u super cells, staggered by u per row, split into one of 6 patterns.
  * Returns the slab rectangle containing (x, y).
  */
+let fsLast: Slab | null = null, fsU = 0, fsSeed = 0;
 export function flagstone(x: number, y: number, u: number, seed: number): Slab {
+  const L = fsLast;
+  if (L && fsU === u && fsSeed === seed && x >= L.x && y >= L.y && x < L.x + L.w && y < L.y + L.h) return L;
+  const r0 = flagstone0(x, y, u, seed);
+  fsLast = r0; fsU = u; fsSeed = seed;
+  return r0;
+}
+function flagstone0(x: number, y: number, u: number, seed: number): Slab {
   const S = u * 2;
   const row = Math.floor(y / S);
   const off = (((row * 7) % 3 + 3) % 3) * (u / 2);
@@ -132,7 +140,7 @@ export function crackAt(x: number, y: number, scale: number, seed: number, width
 
 /** ordered-dither texture between colours a (dark) and b (light) by noise */
 export function grain(x: number, y: number, a: Col, b: Col, seed: number, amt = 0.5, s = 3): Col {
-  const n = vnoise(x, y, s, seed) * 0.6 + hash2(x, y, seed + 9) * 0.4;
+  const n = hash2(x >> 1, y >> 1, seed) * 0.5 + hash2(x, y, seed + 9) * 0.5;
   return dith(x, y, a, b, n * amt);
 }
 
