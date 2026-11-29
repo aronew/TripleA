@@ -23,6 +23,8 @@ window.addEventListener('keydown', unlock, { once: true });
 //   default: 640x360 canvas composited directly, upscaled by CSS image-rendering:pixelated (cheap; holds 60 on software GL)
 //   ?perf=high: integer-scaled full-res backing store with sub-pixel camera offset (sharper scrolling, ~2x GPU cost)
 renderer.setLowResOutput(params.get('perf') !== 'high');
+// default cheap path also drops the bloom pass (lights already halo emissive sources); ?perf=high keeps it
+if (params.get('perf') !== 'high') renderer.passes.glow = false;
 const id = params.get('scene') ?? 'lab';
 scenes.go(scenes.has(id) ? id : 'lab').then(() => loop.start());
 (window as any).__engine = { renderer, input, loop, scenes };

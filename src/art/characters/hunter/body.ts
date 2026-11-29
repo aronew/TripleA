@@ -207,7 +207,7 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
     const lp: V3 = [anchor[0] + pose.lantern[0], anchor[1] + 0.6 + pose.lantern[1], anchor[2] - 3.1];
     rig.line3(anchor, add(lp, [0, 0, 1.6]), c('bone', 1), M.leather, PART.lantern, 0, 0.2);
     const [sx, sy, d] = rig.project(lp);
-    rig.stamp(LANTERN_MAP, lanternLegend(pose.lanternGlow), Math.round(sx) - 1, Math.round(sy) - 2, d + 1.2, M.lantern, PART.lantern);
+    rig.stamp(LANTERN_MAP, lanternLegend(pose.lanternGlow), Math.round(sx) - 1, Math.round(sy) - 2, d + 6, M.lantern, PART.lantern); // hangs outside the cloak: always over it
   }
 
   // weapon

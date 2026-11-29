@@ -14,7 +14,7 @@ export interface HoodMap { rows: string[]; ax: number; ay: number }
 const E = 1 | 2; // emissive + locked
 
 export const HOOD_LEGEND: Record<string, string | [string, number]> = {
-  '1': c('ink', 3), '2': c('ink', 4), '3': c('ink', 5), '4': c('steel', 0),
+  '1': c('ink', 3), '2': c('ink', 4), '3': c('ink', 5), '4': c('steel', 1), // 4 = cool rim light
   v: [c('ink', 1), 2], w: [c('ink', 2), 2], l: [c('bone', 1), 2], L: [c('bone', 2), 2],
   g: [c('cyan', 5), E], c: [c('cyan', 3), E],
 };

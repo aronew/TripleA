@@ -206,7 +206,7 @@ export class World {
     if (t.statuses.rend && i.weight === 'heavy' && fromPlayer) { t.hp -= 8; res.dealt += 8; }
     if (fromPlayer) { this.stats.dealt += res.dealt; this.stats.log.push({ t: this.time, d: res.dealt }); (t as any).onDamageLog?.(res.dealt, this.time); }
     if (t.team === 0) this.stats.taken += res.dealt;
-    if (i.weight !== 'tick' || amount > 0) t.flash = i.weight === 'tick' ? 1 : settings.get().reduceFlashes ? 1 : 2;
+    if (i.weight !== 'tick' || amount > 0) t.flash = 1; // 1-frame flash (hit-stop holds it visually); smears draw above it
     // direction
     let dx = i.dirX ?? 0, dy = i.dirY ?? 0;
     if (!dx && !dy && i.source) { dx = t.x - i.source.x; dy = t.y - i.source.y; }

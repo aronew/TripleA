@@ -353,7 +353,7 @@ export class Player extends Actor {
       const ai = angIndex(this.moveAim), pal = s.pal ?? this.weapon.smearPal;
       frames = [0, 1, 2].map((f) => (s.type === 'thrust' ? thrustSmear(s.fwd0 ?? 0, s.fwd1 ?? 40, s.w ?? 6, ai, f, pal) : arcSmear(s.r, s.r0 ?? s.r * 0.4, s.type === 'ring' ? 360 : s.arc ?? 150, s.dir ?? 1, ai, f, pal)));
     }
-    w.fx.push({ b: frames, x: this.x, y: this.y - oy, t: 0, frameMs: fm, layer: Layer.World, glow: true, sortY: this.y + 2 } as any);
+    w.fx.push({ b: frames, x: this.x, y: this.y - oy, t: 0, frameMs: fm, layer: Layer.Over, glow: true, sortY: this.y + 2 } as any); // above actors so a target's hit flash never hides the arc
   }
 
   override statusTick(id: 'burn' | 'shock' | 'rend' | 'slow', dmg: number) { this.worldRef?.damage(this, { amount: dmg, team: 1, weight: 'tick', canCrit: false }); void id; }

@@ -63,7 +63,7 @@ function smearAnim(d: SmearDef, aim: number, dir: number, key: string): BakedAni
         const tailT = t - fade * 0.9;
         if (!d.ring && tailT < 0.3 && hash2(Math.round(r), 0, f + 7) * 0.85 > tailT / 0.3) continue;
         const edge = (r - (mid - half)) / (2 * half + 0.01); // outer edge brightest
-        const v = edge > 0.82 && t > 0.25 ? 3 - Math.min(1, f) : Math.min(3, Math.floor((edge * 0.7 + t * 0.5) * 3.4 + 0.4) - f);
+        const v = edge > 0.82 && t > 0.25 ? 3 - Math.min(1, f) : Math.min(2, Math.floor((edge * 0.7 + t * 0.5) * 3.0) - f);
         if (v < 0) { if (hash2(x, y, f) > 0.5) continue; }
         p.px(x, y, d.ramp[Math.max(0, v)]);
       } else p.px(x, y, d.ramp[Math.max(0, Math.min(3, Math.floor(t * 3.5) - f))]);
