@@ -121,7 +121,7 @@ export class Renderer {
   readonly uiCtx: CanvasRenderingContext2D;
   private uiTex: THREE.CanvasTexture;
 
-  private rtAlb = rt(RW, RH); private rtEm = rt(RW, RH); private rtLight = rt(RW, RH); private rtComp = rt(RW, RH);
+  private rtAlb = rt(RW, RH); private rtEm = rt(RW, RH, true); /* linear: composite samples exact texel centres, glow-down gets free 2x2 averaging */ private rtLight = rt(Math.ceil(RW / 2), Math.ceil(RH / 2)); private rtComp = rt(RW, RH);
   private rtGlowA = rt(Math.ceil(RW / 4), Math.ceil(RH / 4), true); private rtGlowB = rt(Math.ceil(RW / 4), Math.ceil(RH / 4), true);
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private quadGeo = new THREE.BufferGeometry();
@@ -151,6 +151,13 @@ export class Renderer {
   flash = 0;
   time = 0;
   lightBands = 5;
+  /** perf toggles (probes) */
+  passes = { lights: true, glow: true, emissive: true };
+  /** when true, gl.finish() after each pass and record ms (probe only; slows rendering) */
+  profile = false;
+  passMs: Record<string, number> = {};
+  private pt = 0;
+  private mark(name: string) { if (!this.profile) return; const g = this.gl.getContext(); g.finish(); const n = performance.now(); this.passMs[name] = +(n - this.pt).toFixed(2); this.pt = n; }
 
   /** letterbox */
   scale = 2; offX = 0; offY = 0;
@@ -165,7 +172,7 @@ export class Renderer {
     this.atlas = new Atlas();
     this.uiCanvas = document.createElement('canvas');
     this.uiCanvas.width = LOGICAL_W; this.uiCanvas.height = LOGICAL_H;
-    this.uiCtx = this.uiCanvas.getContext('2d')!;
+    this.uiCtx = this.uiCanvas.getContext('2d', { willReadFrequently: true })!; // CPU-backed: avoids a GPU readback stall on every texture upload
     this.uiCtx.imageSmoothingEnabled = false;
     this.uiTex = new THREE.CanvasTexture(this.uiCanvas);
     this.uiTex.magFilter = THREE.NearestFilter; this.uiTex.minFilter = THREE.NearestFilter; this.uiTex.generateMipmaps = false;
@@ -230,8 +237,20 @@ export class Renderer {
     window.addEventListener('resize', () => this.resize());
   }
 
+  /** low-res output: canvas backing store = 640x360 and the browser upscales with image-rendering:pixelated
+   *  (used automatically when software GL cannot hold 60 fps; loses sub-pixel camera smoothing). */
+  lowResOutput = false;
+  setLowResOutput(v: boolean) { this.lowResOutput = v; this.resize(); }
+
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (this.lowResOutput) {
+      const s = Math.max(1, Math.floor(Math.min(window.innerWidth / LOGICAL_W, window.innerHeight / LOGICAL_H)));
+      this.gl.setPixelRatio(1); this.gl.setSize(LOGICAL_W, LOGICAL_H, false);
+      this.canvas.style.width = LOGICAL_W * s + 'px'; this.canvas.style.height = LOGICAL_H * s + 'px';
+      this.scale = 1; this.offX = 0; this.offY = 0;
+      return;
+    }
     const w = Math.max(1, Math.floor(window.innerWidth * dpr)), h = Math.max(1, Math.floor(window.innerHeight * dpr));
     this.gl.setPixelRatio(1);
     this.gl.setSize(w, h, false);
@@ -343,12 +362,17 @@ export class Renderer {
     this.stats = { sprites: list.length, decals: this.decalsTele.length + this.decalsShadow.length, lights: this.lightList.length, chunks: this.ground.count, drawCalls: 0 };
 
     gl.setViewport(0, 0, RW, RH);
+    if (this.profile) { this.gl.getContext().finish(); this.pt = performance.now(); }
     gl.setRenderTarget(this.rtAlb); gl.setClearColor(0x04060b, 1); gl.clear(); gl.render(this.sceneAlb, this.cam);
-    gl.setRenderTarget(this.rtEm); gl.setClearColor(0x000000, 1); gl.clear(); gl.render(this.sceneEm, this.cam);
+    this.mark('albedo');
+    gl.setRenderTarget(this.rtEm); gl.setClearColor(0x000000, 1); gl.clear(); if (this.passes.emissive) gl.render(this.sceneEm, this.cam);
+    this.mark('emissive');
     const [ar, ag, ab] = this.ambient;
-    gl.setRenderTarget(this.rtLight); gl.setClearColor(new THREE.Color(ar / 2, ag / 2, ab / 2), 1); gl.clear(); gl.render(this.sceneLight, this.cam);
+    gl.setRenderTarget(this.rtLight); gl.setClearColor(new THREE.Color(ar / 2, ag / 2, ab / 2), 1); gl.clear(); if (this.passes.lights) gl.render(this.sceneLight, this.cam);
+    this.mark('lights');
     // glow
     const gw = this.rtGlowA.width, gh = this.rtGlowA.height;
+    if (this.passes.glow) {
     this.fsQuad.material = this.matGlowDown;
     gl.setRenderTarget(this.rtGlowA); gl.render(this.sceneFs, this.cam);
     this.fsQuad.material = this.matBlur;
@@ -356,11 +380,14 @@ export class Renderer {
     gl.setRenderTarget(this.rtGlowB); gl.render(this.sceneFs, this.cam);
     this.matBlur.uniforms.tSrc.value = this.rtGlowB.texture; (this.matBlur.uniforms.uDir.value as THREE.Vector2).set(0, 1 / gh);
     gl.setRenderTarget(this.rtGlowA); gl.render(this.sceneFs, this.cam);
+    }
+    this.mark('glow');
     // composite
     const u = this.matComp.uniforms;
     u.uGlow.value = this.glow; u.uVig.value = this.vignette; u.uLowHp.value = this.lowHp; u.uSlow.value = this.slow; u.uTime.value = this.time; u.uFlash.value = this.flash;
     this.fsQuad.material = this.matComp;
     gl.setRenderTarget(this.rtComp); gl.render(this.sceneFs, this.cam);
+    this.mark('composite');
     // final upscale + UI
     this.uiTex.needsUpdate = true;
     (this.matFinal.uniforms.uOff.value as THREE.Vector2).set(PAD + (viewX - fx), PAD + (viewY - fy));
@@ -371,6 +398,7 @@ export class Renderer {
     gl.setClearColor(0x000000, 1); gl.clear();
     gl.setViewport(this.offX, this.canvas.height - this.offY - LOGICAL_H * this.scale, LOGICAL_W * this.scale, LOGICAL_H * this.scale);
     gl.render(this.sceneFs, this.cam);
+    this.mark('final+ui');
     this.stats.drawCalls = gl.info.render.calls;
 
     // reset per-frame lists

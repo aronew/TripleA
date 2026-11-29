@@ -1,11 +1,12 @@
 /** GLSL (WebGL2 / GLSL 3.00 es) for the pixel renderer. World px -> clip via uCam (int top-left) / uRes. */
 
 const BAYER = /* glsl */ `
+// 4x4 ordered dither, branch/array-free (arrays are slow on software GL)
 float bayer4(vec2 p) {
   int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0));
-  int i = y * 4 + x;
-  int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-  return (float(m[i]) + 0.5) / 16.0;
+  int a = x & 1, b = y & 1, c = (x >> 1) & 1, d = (y >> 1) & 1;
+  int v = 4 * (2 * (a ^ b) + b) + (2 * (c ^ d) + d);
+  return (float(v) + 0.5) / 16.0;
 }`;
 
 const WORLD_VS_HEAD = /* glsl */ `
@@ -227,8 +228,12 @@ in vec2 vUv;
 out vec4 outColor;
 void main() {
   vec3 c = vec3(0.0);
-  for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) c += texture(tSrc, vUv + vec2(float(x) - 0.5, float(y) - 0.5) * uTexel).rgb;
-  c /= 16.0;
+  // 4 bilinear taps = 4x4 box
+  c += texture(tSrc, vUv + vec2(-1.0, -1.0) * uTexel).rgb;
+  c += texture(tSrc, vUv + vec2(1.0, -1.0) * uTexel).rgb;
+  c += texture(tSrc, vUv + vec2(-1.0, 1.0) * uTexel).rgb;
+  c += texture(tSrc, vUv + vec2(1.0, 1.0) * uTexel).rgb;
+  c /= 4.0;
   // only bright emissive contributes
   c = max(c - 0.12, 0.0) * 1.3;
   outColor = vec4(c, 1.0);

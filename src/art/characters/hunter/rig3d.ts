@@ -53,6 +53,7 @@ export interface SkirtOpts {
   bulge?: number;                   // radius bulge in the middle
   mat: number; part: number;
   curve?: number;                   // trail falloff exponent
+  trimMat?: number; trimH?: number;  // hem trim band material + height (px)
 }
 
 export class Rig3D {
@@ -257,7 +258,8 @@ export class Rig3D {
         const slope = (o.hemR - o.topR) / Math.max(1, height);
         // fold perturbation rotates the normal around the ring
         const fc = Math.cos(phi + fold), fs = Math.sin(phi + fold);
-        this.surf(p, [fc, fs, slope], o.mat, o.part, 0);
+        const inTrim = o.trimMat !== undefined && (u - hu) < (o.trimH ?? 1);
+        this.surf(p, [fc, fs, slope], inTrim ? o.trimMat! : o.mat, o.part, 0);
       }
     }
   }

@@ -7,8 +7,9 @@ import * as THREE from 'three';
 export interface AtlasEntry { layer: number; x: number; y: number; w: number; h: number }
 export type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
 
-const SIZE = 2048;
-const MAX_LAYERS = 8;
+// 1024² layers keep the full-layer re-upload on a new sprite small (4 MB) to avoid hitches
+const SIZE = 1024;
+const MAX_LAYERS = 32;
 
 export class Atlas {
   readonly size = SIZE;

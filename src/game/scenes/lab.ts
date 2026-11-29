@@ -128,7 +128,7 @@ export class LabScene implements Scene {
     w.camera.update(realDt);
     R.time += realDt;
     const v = w.camera.view();
-    for (const u of this.uppers) if (u.x < v.x + LOGICAL_W + 32 && u.x + u.canvas.width > v.x - 32 && u.y < v.y + LOGICAL_H + 64 && u.y + u.canvas.height > v.y - 32) R.drawSprite(u.canvas, u.emissive ?? null, u.x, u.y, { sortY: u.sortY });
+    for (const u of this.uppers) if (u.x < v.x + LOGICAL_W + 32 && u.x + u.canvas.width > v.x - 32 && u.y < v.y + LOGICAL_H + 64 && u.y + u.canvas.height > v.y - 32) R.drawSprite(u.canvas, u.emissive ?? null, u.x, u.y, { sortY: u.sortY, noOcclude: !u.emissive });
     for (const L of this.mapLights) R.light(L.x, L.y, L.radius, L.color, L.intensity * (1 - (L.flicker ?? 0) * (0.5 + 0.5 * Math.sin(R.time * 9 + L.x))));
     w.render(alpha);
     const p = this.player;

@@ -35,6 +35,8 @@ export interface Pose {
   dissolve: number;            // 0..1 death dissolve (top-down to ash)
   materialize: number;         // 0..1 spawn (1 = fully formed)
   showWeapon: boolean;
+  cloakOpen?: number;          // front opening half-angle (rad)
+  hemRaise?: number;           // lifts the whole hem (legs read in motion)
   /** draw an extra glow trail ghost of the weapon at these directions (subtle in-sprite motion arc) */
   wepTrail?: V3[];
 }
@@ -82,7 +84,7 @@ export function ik(a: V3, t: V3, l1: number, l2: number, pole: V3): [V3, V3] {
 export function hunterMats(rig: Rig3D) {
   const m = (x: Mat) => rig.addMat(x);
   return {
-    cloak: m({ tones: [c('ink', 3), c('ink', 4), c('ink', 5)], th: [0.16, 0.44, 2], inner: [c('bone', 1), c('bone', 2), c('bone', 2)], line: c('ink', 2), fold: 5 }),
+    cloak: m({ tones: [c('ink', 3), c('ink', 4), c('ink', 5), c('steel', 0)], th: [0.16, 0.44, 0.68], inner: [c('bone', 1), c('bone', 2), c('bone', 2)], line: c('ink', 2), fold: 5 }),
     cape: m({ tones: [c('ink', 3), c('ink', 4), c('ink', 5), c('steel', 0)], th: [-0.05, 0.38, 0.72], inner: [c('bone', 1), c('bone', 2), c('bone', 3)], line: c('ink', 2), fold: 5 }),
     armour: m({ tones: [c('ink', 2), c('steel', 0), c('steel', 1)], th: [0.1, 0.55, 2], line: c('ink', 1) }),
     pants: m({ tones: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('ink', 1) }),
@@ -90,6 +92,7 @@ export function hunterMats(rig: Rig3D) {
     sleeve: m({ tones: [c('ink', 3), c('ink', 4), c('ink', 5)], th: [0.05, 0.5, 2], line: c('ink', 2) }),
     glove: m({ tones: [c('steel', 0), c('steel', 1), c('steel', 2)], th: [0.05, 0.5, 2], line: c('ink', 2) }),
     leather: m({ tones: [c('bone', 1), c('bone', 2), c('bone', 3)], line: c('bone', 0) }),
+    trim: m({ tones: [c('ink', 5), c('steel', 0), c('steel', 1)], th: [0.0, 0.5, 2], inner: [c('bone', 1), c('bone', 2), c('bone', 2)], line: c('bone', 0) }),
     hood: m({ tones: [c('ink', 3), c('ink', 4), c('ink', 5)], line: c('ink', 2) }),
     metal: m({ tones: [c('steel', 1), c('steel', 2), c('steel', 3), c('steel', 4)], th: [0.0, 0.45, 0.85], line: c('steel', 0) }),
     darkmetal: m({ tones: [c('ink', 3), c('steel', 0), c('steel', 1), c('steel', 2)], th: [0.0, 0.45, 0.85], line: c('ink', 2) }),
@@ -160,10 +163,10 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
     hemR: 7.0 + flare,
     hemU: (phi) => {
       const back = 0.5 - 0.5 * Math.cos(phi); // 0 front .. 1 back
-      return 9.4 - 7.4 * Math.pow(back, 0.7) + pose.bob * 0.4 - tatter(phi, 11, 3.2, pose.hemPhase, 7) * (0.3 + 0.7 * back);
+      return 9.4 - 7.4 * Math.pow(back, 0.7) + pose.bob * 0.4 - tatter(phi, 11, 4.0, pose.hemPhase, 7) * (0.3 + 0.7 * back);
     },
-    lift: (phi) => pose.cloakLift * Math.max(0, -Math.cos(phi)),
-    trail: pose.cloakTrail, open: 0.85, curve: 1.7, bulge: -0.2,
+    lift: (phi) => pose.cloakLift * Math.max(0, -Math.cos(phi)) + (pose.hemRaise ?? 0) * (1 - 0.45 * Math.max(0, -Math.cos(phi))),
+    trail: pose.cloakTrail, open: pose.cloakOpen ?? 0.85, trimMat: M.trim, trimH: 1.1, curve: 1.7, bulge: -0.2,
     mat: M.cloak, part: PART.cloak,
   });
 
@@ -216,6 +219,15 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
   // death / spawn masks
   if (pose.dissolve > 0) applyDissolve(rig, pose.dissolve, 'death');
   if (pose.materialize < 1) applyDissolve(rig, 1 - pose.materialize, 'spawn');
+  if (pose.dissolve >= 1) {
+    // held final frame: ash mound + fallen lantern guttering
+    for (let x = -6; x <= 6; x++) {
+      const hgt = Math.round(2.6 * (1 - (x / 6.5) ** 2));
+      for (let y = 0; y < hgt; y++) rig.splat(ORIGIN_X + x, ORIGIN_Y - y, 0, y === hgt - 1 ? c('bone', 2) : hash2(x, y, 4) > 0.8 ? c('ember', 2) : c('bone', 1), M.leather, PART.fx);
+    }
+    rig.splat(ORIGIN_X - 2, ORIGIN_Y - 2, 1, c('ember', 3), M.lantern, PART.fx, 3);
+    rig.stamp(['ksk', 'oYo'], lanternLegend(pose.lanternGlow), ORIGIN_X + 5, ORIGIN_Y - 1, 2, M.lantern, PART.lantern);
+  }
 
   const shadowScale = pose.dissolve > 0 ? Math.max(0.35, 1 - pose.dissolve * 0.6) : pose.materialize < 1 ? Math.max(0.3, pose.materialize) : 1;
   return rig.toPixelCanvases({ shadow: opts.shadow === false ? null : { cx: ORIGIN_X + pose.root[0] * 0, cy: ORIGIN_Y + 0.5, rx: 7.5 * shadowScale, ry: 2.6 * shadowScale } });
@@ -228,23 +240,24 @@ function applyDissolve(rig: Rig3D, t: number, mode: 'death' | 'spawn') {
   const span = bot - top;
   rig.dissolve((x, y) => {
     const n = hash2(x, y, 99) * 5.5;
-    const h = mode === 'death' ? (y - top) / span : (bot - y) / span; // death: erase from top; spawn: build from bottom
+    const h = (y - top) / span; // both erase from the top: death burns away downward, spawn (reversed t) builds upward from the feet
     const front = t * (1 + 5.5 / span) * span;
     const v = h * span + n;
     if (v < front - 1.6) return 1;
-    if (v < front) return mode === 'death' ? 2 + (hash2(x, y, 5) > 0.5 ? 1 : 0) : 2 + 2;
+    if (v < front) return 2 + (hash2(x, y, 5) > 0.5 ? 1 : 0);
     return 0;
-  }, mode === 'death' ? [c('ember', 3), c('ember', 5)] : [c('cyan', 3), c('cyan', 4), c('cyan', 5)]);
+  }, mode === 'death' ? [c('ember', 3), c('ember', 5)] : [c('cyan', 3), c('cyan', 4)]);
 }
 
 // ------------------------------------------------------------------ weapons
-const WT = 1.2; // weapon depth tolerance
+let WT = 1.2; // weapon depth tolerance (raised on full-heat impact frames so the blade always reads)
 function perpOf(d: V3): V3 {
   const p = cross(d, [0, 0, 1]);
   return len(p) < 0.15 ? [1, 0, 0] : nrm(p);
 }
 
 function drawWeapon(rig: Rig3D, M: HunterMats, w: WeaponArchetype, pose: Pose) {
+  WT = pose.wepGlow >= 1 ? 99 : 1.2;
   const H = pose.handR, D = nrm(pose.wepDir);
   const glow = pose.wepGlow;
   const W = PART.weapon;

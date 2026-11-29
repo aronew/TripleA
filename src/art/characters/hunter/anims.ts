@@ -64,7 +64,7 @@ export function runFrames(extra: (i: number, t: number) => Partial<Pose> = () =>
         handR: [0.8 - 2.2 * Math.cos(TAU * t), 4.4, 11.6], handL: [0.8 + 2.2 * Math.cos(TAU * t), -4.4, 11.6],
         cloakTrail: [-3.4 - 0.7 * Math.sin(TAU * lt * 2), 0.6 * Math.sin(TAU * lt)],
         cloakLift: 1.6 + 0.9 * Math.sin(TAU * lt * 2),
-        cloakFlare: 0.4,
+        cloakFlare: 0.4, cloakOpen: 1.25, hemRaise: 3.4,
         capeTrail: [-1.2, 0.3 * Math.sin(TAU * lt)],
         hemPhase: i * 0.9,
         lantern: [-1.1 - 0.5 * Math.sin(TAU * lt * 2), 0.4 * Math.sin(TAU * lt)],
@@ -82,8 +82,8 @@ export function dashFrames(extra: (i: number) => Partial<Pose> = () => ({})): An
     // anticipation: compress
     [{ crouch: 1.6, lean: 1.5, footR: [1.2, 1.9, 1], footL: [-1.6, -1.9, 1], cloakTrail: [-1.5, 0], cloakLift: 0.5, head: [0.4, 0, -0.4] }, 40],
     // launch: long stretched lean, back leg extended
-    [{ crouch: 2.2, lean: 4.2, root: [1, 0], footR: [3.6, 1.8, 1.6], footL: [-4.6, -1.8, 2.2], handR: [-2.6, 4.6, 12], handL: [-2.8, -4.6, 12], cloakTrail: [-5.8, 0.4], cloakLift: 3.2, cloakFlare: 1.2, capeTrail: [-2.4, 0], head: [1.2, 0, -0.6], lantern: [-2.4, 0], hemPhase: 1 }, 60],
-    [{ crouch: 2.0, lean: 4.0, root: [1, 0], footR: [3.2, 1.8, 1.0], footL: [-4.2, -1.8, 1.6], handR: [-2.4, 4.6, 12.2], handL: [-2.6, -4.6, 12.2], cloakTrail: [-6.2, -0.4], cloakLift: 3.8, cloakFlare: 1.4, capeTrail: [-2.6, 0], head: [1.0, 0, -0.5], lantern: [-2.8, 0], hemPhase: 2 }, 60],
+    [{ crouch: 2.2, lean: 4.2, root: [1, 0], footR: [3.6, 1.8, 1.6], footL: [-4.6, -1.8, 2.2], handR: [-2.6, 4.6, 12], handL: [-2.8, -4.6, 12], cloakTrail: [-5.8, 0.4], cloakLift: 3.2, cloakFlare: 1.2, cloakOpen: 1.3, hemRaise: 2.5, capeTrail: [-2.4, 0], head: [1.2, 0, -0.6], lantern: [-2.4, 0], hemPhase: 1 }, 60],
+    [{ crouch: 2.0, lean: 4.0, root: [1, 0], footR: [3.2, 1.8, 1.0], footL: [-4.2, -1.8, 1.6], handR: [-2.4, 4.6, 12.2], handL: [-2.6, -4.6, 12.2], cloakTrail: [-6.2, -0.4], cloakLift: 3.8, cloakFlare: 1.4, cloakOpen: 1.3, hemRaise: 2.5, capeTrail: [-2.6, 0], head: [1.0, 0, -0.5], lantern: [-2.8, 0], hemPhase: 2 }, 60],
     // brake / settle
     [{ crouch: 1.0, lean: 1.2, footR: [1.8, 1.9, 1], footL: [-1.8, -1.9, 1], cloakTrail: [-2.4, 0.3], cloakLift: 1.4, cloakFlare: 0.6, capeTrail: [-0.8, 0], head: [-0.2, 0, 0], lantern: [-1.2, 0], hemPhase: 3 }, 80],
   ];
@@ -93,8 +93,8 @@ export function dashFrames(extra: (i: number) => Partial<Pose> = () => ({})): An
 // ------------------------------------------------------------------ hit
 export function hitFrames(extra: (i: number) => Partial<Pose> = () => ({})): AnimDef {
   const poses: Array<[Partial<Pose>, number]> = [
-    [{ lean: -2.4, crouch: 0.6, head: [-1.3, 0, 0.3], cloakTrail: [2.2, 0], cloakLift: 0.8, capeTrail: [1.0, 0], footR: [-0.4, 2.1, 1], footL: [-1.8, -2.1, 1], handR: [1.6, 4.8, 13.5], handL: [1.6, -4.8, 13.5], lantern: [1.4, 0], lanternGlow: 1 }, 60],
-    [{ lean: -1.6, crouch: 0.8, head: [-0.8, 0, 0], cloakTrail: [1.6, 0], cloakLift: 0.4, capeTrail: [0.6, 0], footR: [-0.4, 2.1, 1], footL: [-1.8, -2.1, 1], handR: [1.0, 4.6, 12.5], handL: [1.0, -4.6, 12.5], lantern: [0.9, 0], hemPhase: 1 }, 90],
+    [{ lean: -3.6, root: [-1.2, 0], crouch: 0.9, head: [-1.8, 0, 0.6], cloakTrail: [2.2, 0], cloakLift: 0.8, capeTrail: [1.0, 0], footR: [-0.4, 2.1, 1], footL: [-1.8, -2.1, 1], handR: [1.6, 4.8, 13.5], handL: [1.6, -4.8, 13.5], lantern: [1.4, 0], lanternGlow: 1 }, 60],
+    [{ lean: -2.2, root: [-0.8, 0], crouch: 1.0, head: [-1.0, 0, 0], cloakTrail: [1.6, 0], cloakLift: 0.4, capeTrail: [0.6, 0], footR: [-0.4, 2.1, 1], footL: [-1.8, -2.1, 1], handR: [1.0, 4.6, 12.5], handL: [1.0, -4.6, 12.5], lantern: [0.9, 0], hemPhase: 1 }, 90],
     [{ lean: -0.4, crouch: 0.3, cloakTrail: [0.4, 0], footR: [-0.2, 2.0, 1], footL: [-1.0, -2.0, 1], lantern: [0.3, 0], hemPhase: 2 }, 110],
   ];
   return { loop: false, frames: poses.map(([p, ms], i) => ({ ms, pose: P({ ...p, ...extra(i) }) })) };

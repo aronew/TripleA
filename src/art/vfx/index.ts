@@ -48,6 +48,9 @@ function smearAnim(d: SmearDef, aim: number, dir: number, key: string): BakedAni
         const mid = (d.r0 + d.r1) / 2 + fade * 3, half = ((d.r1 - d.r0) / 2) * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1)) * (1 - fade * 0.7);
         if (Math.abs(r - mid) > half) continue;
         if (t < fade * 0.9) continue;
+        // frayed, wispy tail: break the trailing 30% into streaks along the arc
+        const tailT = t - fade * 0.9;
+        if (!d.ring && tailT < 0.3 && hash2(Math.round(r), 0, f + 7) * 0.85 > tailT / 0.3) continue;
         const edge = (r - (mid - half)) / (2 * half + 0.01); // outer edge brightest
         const v = Math.min(3, Math.floor((edge * 0.6 + t * 0.6) * 3.2) - f);
         if (v < 0) { if (hash2(x, y, f) > 0.5) continue; }
@@ -102,9 +105,12 @@ function dust(name: string, R: number, frames: number): BakedSheet {
   const S = R * 2 + 6, o = S / 2;
   return one(name, anim(S, S, o, o + 2, Array(frames).fill(70), (p, f) => {
     for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.3, r = R * (0.3 + 0.7 * (f + 1) / frames);
-      const rad = Math.max(0.6, 2.4 - f * 0.6);
-      p.disc(o + Math.cos(a) * r, o + Math.sin(a) * r * 0.45 - f * 0.6, rad, f < 2 ? c('steel', 1) : c('steel', 0));
+      const a = (k / 6) * Math.PI * 2 + 0.3, r = R * (0.5 + 0.5 * (f + 1) / frames) + 1;
+      const rad = Math.max(0.7, 1.7 - f * 0.35);
+      const x = o + Math.cos(a) * r, y = o + Math.sin(a) * r * 0.45 - f * 0.7;
+      if (f >= frames - 1 && k % 2) continue;
+      p.disc(x, y, rad, f < 2 ? c('steel', 1) : c('steel', 0));
+      if (f < 2) p.px(x - 0.5, y - 0.8, c('steel', 2)); // upper-left highlight per puff
     }
   }, false, false));
 }

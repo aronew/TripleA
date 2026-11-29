@@ -54,3 +54,24 @@ VFX (`getVfxSheet`, anim 'play'/'side', never mirror): spark_normal 4f, spark_cr
 Smears: blade_light1, blade_light2, blade_light3 (thrust), blade_heavy, blade_ring (360). Each is pre-baked at 16 angles: anims a0..a15, plus m0..m15 for a mirrored sprite. Use `getSmearAnim(name, aimRad, mirrored)`. The origin is the hunter's feet, the arc sits at chest height (-10 px), radii run 10→26 for lights, 34 for heavy and 38 for the ring, and 'active' is on f0, so spawn the smear on the hunter's 'active' event.
 Emissive: the lantern, visor and the hot blade edge are in hunter emissive; all VFX are fully emissive except dust. `HUNTER_LANTERN_OFFSET[facing]` gives the LightDef position.
 Ground shadow is baked into hunter frames, so the engine must not draw another.
+
+### Round 3 (all shipped anims captured: run, dash, hit, death, spawn, blade.light2/light3/heavyCharge/heavy/special) — captures r2_* … r7_*
+- Run/dash side+up read as a sliding blob because the legs were hidden. Added per-pose `cloakOpen`/`hemRaise`: run 1.25/3.4, dash 1.3/2.5, lunge/step attack poses 1.0–1.2. Boots now peek out under the hem in the side run.
+- The ragged hem was invisible in side and up views. Tatters were deepened to 4 px and a hem trim band was added. The trim first used bone, but it merged with the lifted lining into a tan block, so it was switched to an ink[5]/steel[0] trim. The up facing now has a defined hem edge.
+- Impact frames in the up facing hid the blade behind the body (light3, heavy, special). Full-heat frames (`wepGlow >= 1`) now draw the weapon over the body, the readability cheat top ARPGs use. The down-facing thrust was angled 20° to the weapon side so it is not a foreshortened stub.
+- The spawn built top-down with a near-white rim. It now rises from the feet with a cyan[3/4] rim.
+- The death's held frame was empty. It now holds on an ash mound with the guttering fallen lantern.
+- The hit recoil was too subtle. Lean went from −2.4 to −3.6, with a 1.2 px root push-back and the head thrown back.
+- Gameplay mock at 2×: the cloak value sat too close to the floor. A steel[0] 4th tone was added on the cloak's upper-left planes (threshold 0.68).
+### VFX round 2
+- dust f0 was one merged blob. It is now 6 separate puffs, each with an upper-left steel[2] highlight, thinning out on the last frame.
+- Smear tails were rounded. A first fix used a per-pixel hash and produced noise, which breaks the recipe. Concentric streaks were used instead, with each radius band ending at a different point, so the trailing 30 % now reads as clean speed lines.
+
+### Honest comparison vs Hades / Dead Cells / HLD (remaining weaknesses)
+- The cloak is still a fairly uniform dark mass. HLD-level work would hand-place 2–3 bold fold clusters per facing, and here the folds come from shading.
+- There is no squash/stretch on the hood and no smear frames inside the sprite; the separate VFX carries the impact. The arc is clear but less elastic than Hades.
+- The down thrust (light3) and the up-facing attacks are still the weakest reads. The ash pile is small at 1×. The idle is only 4 frames, which is functional but not characterful.
+- dust_step at 1× is a 4-px smudge. That is fine for its job but plain.
+
+## Final report (wave 1, after 3 hunter rounds + 2 VFX rounds)
+The API, anim keys, frame counts, active frames and integration notes are unchanged from the wave-1 report above.

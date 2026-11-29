@@ -15,9 +15,9 @@ function seq(keys: K[], loop = false, common: Partial<Pose> = {}): AnimDef {
 }
 
 const STANCE: Partial<Pose> = { footR: [0.9, 2.1, 1], footL: [-0.9, -2.0, 1] };
-const LUNGE_R: Partial<Pose> = { footR: [3.6, 2.0, 1], footL: [-2.8, -1.9, 1] };
-const STEP_R: Partial<Pose> = { footR: [2.2, 2.0, 1], footL: [-1.6, -2.0, 1] };
-const STEP_L: Partial<Pose> = { footR: [-1.4, 2.0, 1], footL: [2.2, -2.0, 1] };
+const LUNGE_R: Partial<Pose> = { cloakOpen: 1.2, hemRaise: 1.8, footR: [3.6, 2.0, 1], footL: [-2.8, -1.9, 1] };
+const STEP_R: Partial<Pose> = { cloakOpen: 1.0, hemRaise: 0.8, footR: [2.2, 2.0, 1], footL: [-1.6, -2.0, 1] };
+const STEP_L: Partial<Pose> = { cloakOpen: 1.0, hemRaise: 0.8, footR: [-1.4, 2.0, 1], footL: [2.2, -2.0, 1] };
 
 // ------------------------------------------------------------------ BLADE — Ember Sabre
 const BLADE_GUARD: Partial<Pose> = { handR: [2.2, 4.1, 10.6], wepDir: [0.72, 0.34, -0.6], handL: [0.8, -4.0, 11.3] };
@@ -46,7 +46,7 @@ function blade(): Record<string, AnimDef> {
     light3: seq([
       [{ ...STANCE, twist: 0.75, crouch: 1.3, lean: -0.6, handR: [-2.0, 3.4, 13.2], wepDir: [0.98, 0.1, 0.1], handL: [2.6, -2.6, 13.6], head: [-0.3, 0, -0.3], cloakTrail: [0.8, 0], wepGlow: 0.3 }, 60],
       [{ ...STANCE, twist: 0.85, crouch: 1.7, lean: -0.8, handR: [-2.6, 3.2, 12.8], wepDir: [0.99, 0.06, 0.12], handL: [3.0, -2.4, 13.8], head: [-0.4, 0, -0.5], cloakTrail: [1.0, 0], wepGlow: 0.6 }, 50],
-      [{ ...LUNGE_R, twist: -0.35, crouch: 2.0, lean: 3.6, root: [2.4, 0], handR: [7.2, 1.0, 13.0], wepDir: [1, -0.04, 0.02], handL: [-2.6, -4.6, 13.2], head: [1.2, 0, -0.6], cloakTrail: [-5.2, 0.4], cloakLift: 2.8, cloakFlare: 1, capeTrail: [-2.0, 0], wepGlow: 1, lantern: [-2.2, 0] }, 50, 'active'],
+      [{ ...LUNGE_R, twist: -0.35, crouch: 2.0, lean: 3.6, root: [2.4, 0], handR: [7.2, 1.6, 13.0], wepDir: [0.92, 0.34, -0.1], handL: [-2.6, -4.6, 13.2], head: [1.2, 0, -0.6], cloakTrail: [-5.2, 0.4], cloakLift: 2.8, cloakFlare: 1, capeTrail: [-2.0, 0], wepGlow: 1, lantern: [-2.2, 0] }, 50, 'active'],
       [{ ...LUNGE_R, twist: -0.3, crouch: 1.9, lean: 3.3, root: [2.4, 0], handR: [7.0, 1.0, 12.8], wepDir: [1, -0.04, 0.0], handL: [-2.6, -4.6, 12.8], head: [1.0, 0, -0.5], cloakTrail: [-3.6, -0.4], cloakLift: 1.6, cloakFlare: 0.8, capeTrail: [-1.2, 0], wepGlow: 0.7, lantern: [-1.0, 0] }, 70],
       [{ ...STEP_R, twist: 0.1, crouch: 1.0, lean: 1.6, root: [1.2, 0], handR: [3.4, 3.0, 11.6], wepDir: [0.85, 0.2, -0.45], cloakTrail: [-1.2, 0], wepGlow: 0.3, lantern: [0.4, 0] }, 90],
       [{ ...STANCE, twist: 0, lean: 0.4, crouch: 0.3, ...BLADE_GUARD, cloakTrail: [0.2, 0] }, 130],
