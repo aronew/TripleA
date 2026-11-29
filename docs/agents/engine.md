@@ -50,8 +50,15 @@ Hunter `blade.*` anims with facing fallback; attack anims time-warped so the `'a
 - R2 (frames_r2): telegraphs (lane/circle/sector/expanding shockwave ring) readable with moving hatch; fx "ring" bursts drew as filled discs → hollow fading ring. Perf: emissive black occluders for static uppers removed (+~10 fps); bayer array → bit math; half-res light buffer; 4-tap glow; 1024² atlas layers (smaller re-uploads); auto low-res output.
 - R3 (sheet_r3): stacked damage numbers overlapped → vertical stacking; full-white flash erased brute silhouette → heavies flash at 65 %; hunter overlapped brute art → brute body r 14.
 
+## Critic fixes (G-001..G-008)
+MRT single scene pass, baked static lights, 1-pass glow, auto low-res (<56 fps/2 s) → default 60 fps median with 20 enemies (perf=high 42–44).
+Slam telegraphs full ring travel (thin 5 px band, 0.3 s); sweep = high-contrast sector; spitter aim line + muzzle glow; clear() removes lobs/puddles/hitboxes/statuses;
+perfect dodge requires the attack to activate after the dash began; accel 67 ms / stop 50 ms (engine log); aim verified player-relative.
+Probes: tools/engine-dodge.mjs (frame-exact dodge table → captures/engine/dodge_probe.jsonl), tools/engine-perf.mjs (per-pass GPU ms), tools/engine-critic-rerun*.mjs.
+Enemies get a cool rim light for silhouette separation (G-009 support; env owns the floor fix).
+
 ## Known defects
-- S2: full-res output (perf=high) is 40 fps on SwiftShader with 20 enemies; 60 fps only via auto low-res output (52–60). Env stub's per-tile uppers are the main sprite cost.
+- S3: full-res output (perf=high) is 42–44 fps on SwiftShader with 20 enemies (final 1280×720 blit ~8 ms); default auto mode drops to 640×360 CSS-upscaled output and holds 60 median.
 - S3: perfect-dodge probe/fight bot is crude; the scripted fight bot takes damage (AI is not a skill measure).
 - S3: hurtboxes sit at the feet plane (hitboxes too) — consistent, but hits on tall sprites' heads don't count.
 - S3: atlas growth re-uploads a whole 4 MB layer when a new frame is first drawn (possible 1-frame hitch on first use of an anim).

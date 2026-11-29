@@ -1,0 +1,2 @@
+{"mode":"auto","lowRes":false,"fpsMedian":56.2,"fpsMin":50,"fpsMax":60,"enemiesEnd":15,"passMs":{"scene(mrt)":5.34,"lights":0.98,"glow":1.01,"composite":2.94,"final+ui":5.99},"loadavg":"2.69 2.15 1.14 7/235 2671"}
+{"mode":"auto","lowRes":true,"fpsMedian":60,"fpsMin":48,"fpsMax":60,"enemiesEnd":15,"passMs":{"scene(mrt)":5.38,"lights":1,"glow":1.02,"composite":2.8,"final+ui":2.62},"loadavg":"2.89 2.21 1.17 1/236 2691"}

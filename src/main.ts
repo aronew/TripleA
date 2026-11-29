@@ -19,10 +19,10 @@ scenes.register('lab', () => new LabScene());
 const unlock = () => { try { audio.unlock(); } catch { /* */ } };
 window.addEventListener('pointerdown', unlock, { once: true });
 window.addEventListener('keydown', unlock, { once: true });
-// perf: ?perf=high (always full-res output) | low | auto (default: drop to low-res output if <50 fps for 2 s)
+// perf: ?perf=high (always full-res output) | low | auto (default: drop to low-res output if <56 fps for 2 s)
 const perf = params.get('perf') ?? 'auto';
 if (perf === 'low') renderer.setLowResOutput(true);
-if (perf === 'auto') { let bad = 0; setInterval(() => { if (renderer.lowResOutput) return; bad = loop.fps < 50 ? bad + 1 : 0; if (bad >= 4) { renderer.setLowResOutput(true); console.info('[engine] perf auto: low-res output'); } }, 500); }
+if (perf === 'auto') { let bad = 0; setInterval(() => { if (renderer.lowResOutput) return; bad = loop.fps < 56 ? bad + 1 : 0; if (bad >= 4) { renderer.setLowResOutput(true); console.info('[engine] perf auto: low-res output'); } }, 500); }
 const id = params.get('scene') ?? 'lab';
 scenes.go(scenes.has(id) ? id : 'lab').then(() => loop.start());
 (window as any).__engine = { renderer, input, loop, scenes };

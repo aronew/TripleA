@@ -1,0 +1,25 @@
+{"id":"cinder_husk","dist":50,"atk":"lunge","lead":150,"hpLoss":0,"perfect":0,"log":"dash"}
+{"id":"cinder_husk","dist":50,"atk":"lunge","lead":80,"hpLoss":0,"perfect":1,"log":"dash perfect@67"}
+{"id":"cinder_husk","dist":50,"atk":"lunge","lead":30,"hpLoss":0,"perfect":1,"log":"dash perfect@33"}
+{"id":"cinder_husk","dist":50,"atk":"lunge","lead":0,"hpLoss":36,"perfect":0,"log":""}
+{"id":"cinder_husk","dist":50,"atk":"lunge","lead":-40,"hpLoss":12,"perfect":0,"log":"dash"}
+{"id":"forge_brute","dist":40,"atk":"sweep","lead":150,"hpLoss":0,"perfect":0,"log":"dash"}
+{"id":"forge_brute","dist":40,"atk":"sweep","lead":80,"hpLoss":0,"perfect":1,"log":"dash perfect@50"}
+{"id":"forge_brute","dist":40,"atk":"sweep","lead":30,"hpLoss":18,"perfect":0,"log":"dash"}
+{"id":"forge_brute","dist":40,"atk":"slam","lead":0,"hpLoss":40,"perfect":0,"log":""}
+{"id":"forge_brute","dist":40,"atk":"sweep","lead":-40,"hpLoss":18,"perfect":0,"log":""}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":150,"hpLoss":14,"perfect":0,"log":"dash"}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":80,"hpLoss":0,"perfect":1,"log":"dash perfect@67"}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":30,"hpLoss":22,"perfect":0,"log":"dash"}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":0,"hpLoss":36,"perfect":0,"log":""}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":-40,"hpLoss":22,"perfect":0,"log":""}
+{"id":"ember_mite","dist":40,"atk":"boom","lead":150,"hpLoss":0,"perfect":0,"log":"dash"}
+{"id":"ember_mite","dist":40,"atk":"boom","lead":80,"hpLoss":0,"perfect":1,"log":"dash perfect@67"}
+{"id":"ember_mite","dist":40,"atk":"boom","lead":30,"hpLoss":14,"perfect":0,"log":"dash"}
+{"id":"ember_mite","dist":40,"atk":"boom","lead":0,"hpLoss":14,"perfect":0,"log":""}
+{"id":"ember_mite","dist":40,"atk":"boom","lead":-40,"hpLoss":14,"perfect":0,"log":""}
+{"id":"slag_spitter","dist":150,"atk":"spit","lead":150,"hpLoss":10,"perfect":0,"log":"dash"}
+{"id":"slag_spitter","dist":150,"atk":"spit","lead":80,"hpLoss":0,"perfect":0,"log":"dash"}
+{"id":"slag_spitter","dist":150,"atk":"spit","lead":30,"hpLoss":54,"perfect":0,"log":"dash"}
+{"id":"slag_spitter","dist":150,"atk":"spit","lead":0,"hpLoss":66,"perfect":0,"log":""}
+{"id":"slag_spitter","dist":150,"atk":"spit","lead":-40,"hpLoss":0,"perfect":0,"log":"dash"}

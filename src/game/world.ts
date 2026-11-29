@@ -125,6 +125,7 @@ export class World {
     this.hitboxes = this.hitboxes.filter((h) => h.team === 0);
     this.telegraphs = [];
     this.tokens.used.clear();
+    if (this.player) for (const id of ['burn', 'shock', 'rend', 'slow'] as StatusId[]) this.player.statuses.clear(id);
   }
   requestTokenPeek(a: Actor, cost = 1): boolean { if (this.tokens.used.has(a.id)) return true; let u = 0; for (const v of this.tokens.used.values()) u += v; return u + cost <= this.tokens.cap; }
   releaseToken(a: Actor) { this.tokens.used.delete(a.id); }
