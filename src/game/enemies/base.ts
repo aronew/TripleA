@@ -180,7 +180,7 @@ export abstract class Enemy extends Actor {
     let dy = 0;
     if (this.falling > 0) { alphaV = this.falling / 0.45; dy = (1 - alphaV) * 12; }
     const shake = this.state === 'stagger' ? (Math.floor(w.time * 30) % 2 ? 1 : -1) : 0;
-    w.renderer.drawSprite(an.frames[fi] as HTMLCanvasElement, (an.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - an.ox + shake, y - an.oy + dy, { flip: r.flip, flash: this.flash > 0 ? (this.heavy ? 0.45 : 0.85) : 0, alpha: alphaV, sortY: y });
+    w.renderer.drawSprite(an.frames[fi] as HTMLCanvasElement, (an.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - an.ox + shake, y - an.oy + dy, { flip: r.flip, flash: this.flash > 0 ? (this.heavy ? 0.45 : 0.85) : 0, alpha: alphaV, sortY: y, tint: this.heavy && this.id % 2 ? 0xe4e8f0 : 0xffffff });
     if (this.state === 'windup' && !this.dead) w.renderer.light(x, y - this.hurtY, 30, this.atk?.windupLight ?? 0xe5484d, 0.4 + 0.5 * (this.stateMs / (this.atk?.windup ?? 1)));
     // cool rim light so dark enemy sprites separate from the dark floor (G-009)
     if (!this.dead) w.renderer.light(x - 4, y - this.hurtY - 6, Math.max(20, this.hurtR * 2.6), 0x97abc6, 0.45);
@@ -197,10 +197,19 @@ export abstract class Enemy extends Actor {
     if (s.rend) { R.drawRect(ox, top + 2, 1, 1, 0xe5484d, { layer: 2, glow: true }); R.drawRect(ox + 1, top + 1, 1, 1, 0xe5484d, { layer: 2, glow: true }); R.drawRect(ox + 2, top, 1, 1, 0xe5484d, { layer: 2, glow: true }); ox += 5; }
     if (s.slowT > 0) { R.drawRect(ox, top, 1, 1, 0x9a6ad0, { layer: 2, glow: true }); R.drawRect(ox + 1, top + 1, 1, 1, 0x9a6ad0, { layer: 2, glow: true }); R.drawRect(ox + 2, top, 1, 1, 0x9a6ad0, { layer: 2, glow: true }); }
     // health pip bar when damaged
-    if (this.hp < this.maxHp && this.def.id !== 'training_dummy') {
+    // HP bar (V-013): only while recently damaged (2 s, dithered fade over the last 0.6 s) or the player's aim target;
+    // bars take free slots so crowded bars step up instead of stacking over each other.
+    const since = w.time - this.lastHitT;
+    const p = w.player!;
+    const aimed = Math.abs(Math.atan2(this.y - p.y, this.x - p.x) - p.aim) < 0.25 && Math.hypot(this.x - p.x, this.y - p.y) < 90;
+    if (this.hp < this.maxHp && this.def.id !== 'training_dummy' && (since < 2 || aimed)) {
+      const a = aimed ? 1 : since < 1.4 ? 1 : Math.max(0, 1 - (since - 1.4) / 0.6);
       const bw = Math.max(10, Math.round(this.r * 2.2)), f = this.hp / this.maxHp;
-      R.drawRect(x - bw / 2 - 1, top + 4, bw + 2, 3, 0x04060b, { layer: 2 });
-      R.drawRect(x - bw / 2, top + 5, Math.max(1, Math.round(bw * f)), 1, this.staggered ? 0xffe1a0 : 0xb7243a, { layer: 2, glow: true });
+      let by = Math.round(top + 4);
+      for (let k = 0; k < 6 && w.barSlots.some(([sx, sy]) => Math.abs(sx - x) < bw && Math.abs(sy - by) < 4); k++) by -= 4;
+      w.barSlots.push([x, by]);
+      R.drawRect(x - bw / 2 - 1, by, bw + 2, 3, 0x04060b, { layer: 2, alpha: a });
+      R.drawRect(x - bw / 2, by + 1, Math.max(1, Math.round(bw * f)), 1, this.staggered ? 0xffe1a0 : 0xb7243a, { layer: 2, glow: true, alpha: a });
     }
   }
 }

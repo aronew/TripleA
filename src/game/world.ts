@@ -202,7 +202,7 @@ export class World {
     if (t === (this.player as unknown as Actor)) amount = this.player!.absorb(amount);
     if (i.kind === 'fall') amount = t.team === 0 ? 8 : t.hp;
     t.hp -= amount;
-    res.dealt = amount; res.crit = out.crit;
+    res.dealt = amount; res.crit = out.crit; t.lastHitT = this.time;
     if (t.statuses.rend && i.weight === 'heavy' && fromPlayer) { t.hp -= 8; res.dealt += 8; }
     if (fromPlayer) { this.stats.dealt += res.dealt; this.stats.log.push({ t: this.time, d: res.dealt }); (t as any).onDamageLog?.(res.dealt, this.time); }
     if (t.team === 0) this.stats.taken += res.dealt;
@@ -306,6 +306,8 @@ export class World {
     const f = r.anim.frames[frameAt(r.anim, 0)] as HTMLCanvasElement;
     this.ghosts.push({ c: f, x: p.x - r.anim.ox, y: p.y - r.anim.oy, flip: r.flip, t: 0, sortY: p.y - 0.5 });
   }
+  /** per-frame overhead bar slots (x, y) used to offset HP bars so they never stack (V-013) */
+  barSlots: Array<[number, number]> = [];
   ghosts: Array<{ c: HTMLCanvasElement; x: number; y: number; flip: boolean; t: number; sortY: number }> = [];
   deathBurst(a: Actor) {
     const db = this.vfx('death_burst');
@@ -359,7 +361,9 @@ export class World {
       for (let j = i + 1; j < as.length; j++) {
         const a = as[i], b = as[j];
         if ((a === pl && (this.player!.dashing || a.team === b.team)) || (b === pl && this.player!.dashing)) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r;
+        // heavies keep a visible gap (≥ smaller body radius) so big sprites never fuse into one mass (V-007)
+        const gap = a.team === 1 && b.team === 1 && (a.heavy || b.heavy) ? Math.min(a.r, b.r) : 0;
+        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r + gap;
         const d2 = dx * dx + dy * dy;
         if (d2 >= rr * rr || d2 < 1e-6) continue;
         const d = Math.sqrt(d2), pen = (rr - d) * 0.5;
@@ -470,6 +474,7 @@ export class World {
   // ------------------------------------------------------------ render
   render(alpha: number) {
     const R = this.renderer;
+    this.barSlots.length = 0;
     for (const ar of this.areas) R.decal({ kind: 'circle', x: ar.x, y: ar.y, r: ar.r, scheme: ar.scheme, progress: 0, alpha: Math.min(1, ar.life * 3) * 0.9 });
     for (const t of this.telegraphs) R.decal(t);
     for (const a of this.actors) if (!a.remove) a.draw(this, alpha);

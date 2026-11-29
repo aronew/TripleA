@@ -27,6 +27,8 @@ export abstract class Actor {
   walkMode: MoveMode = 'walk';
   falling = 0; // s remaining in a pit fall
   solidBody = true;
+  /** world time of the last damage taken (HP bar visibility) */
+  lastHitT = -99;
 
   constructor(x: number, y: number) { this.x = this.px = x; this.y = this.py = y; }
   ix(a: number) { return this.px + (this.x - this.px) * a; }

@@ -356,6 +356,18 @@ export class Player extends Actor {
     w.fx.push({ b: frames, x: this.x, y: this.y - oy, t: 0, frameMs: fm, layer: Layer.Over, glow: true, sortY: this.y + 2 } as any); // above actors so a target's hit flash never hides the arc
   }
 
+  /** True when an actor or wall sprite drawn in front (larger feet y) overlaps the hunter's body. */
+  isOccluded(w: World): boolean {
+    for (const e of w.actors) {
+      if (e === this || e.dead || e.y <= this.y + 1) continue;
+      const hw = Math.max(8, e.hurtR * 1.4), top = e.y - Math.max(16, e.hurtY * 2.6);
+      if (Math.abs(e.x - this.x) < hw + 4 && this.y - 6 > top && this.y - 20 < e.y) return true;
+    }
+    const uppers = (w as any).occluders as Array<{ x: number; y: number; sortY: number; canvas: HTMLCanvasElement }> | undefined;
+    if (uppers) for (const u of uppers) if (u.sortY > this.y && this.x > u.x + 2 && this.x < u.x + u.canvas.width - 2 && this.y - 6 > u.y && this.y - 20 < u.y + u.canvas.height) return true;
+    return false;
+  }
+
   override statusTick(id: 'burn' | 'shock' | 'rend' | 'slow', dmg: number) { this.worldRef?.damage(this, { amount: dmg, team: 1, weight: 'tick', canCrit: false }); void id; }
   statusProc() {}
 
@@ -385,6 +397,12 @@ export class Player extends Actor {
     R.drawSprite(a.frames[fi] as HTMLCanvasElement, (a.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - a.ox, y - a.oy + (1 - fall) * 10, {
       flip: res.flip, flash: this.flash > 0 ? 1 : this.state === 'charge' && this.chargeLevel === 2 && Math.floor(w.time * 12) % 2 ? 0.35 : 0, alpha: (blink ? 0.45 : 1) * fall, sortY: y,
     });
+    // occlusion silhouette (V-011): when a taller sprite in front covers the hunter, redraw the hunter on top as a
+    // crisp cyan outline + sparse dither fill (player accent), rasterised in the 640x360 target like any sprite.
+    if (!this.dead && this.isOccluded(w)) {
+      const sil = silhouette(a.frames[fi] as HTMLCanvasElement);
+      R.drawSprite(sil, sil, x - a.ox, y - a.oy, { flip: res.flip, layer: Layer.Top, glow: true, sortY: y });
+    }
     // lantern light + player light
     R.light(x, y - 8, 96, 0xffb45c, 0.75); // ember lantern: the player's own warm pool
     R.light(x, y - 8, 26, 0x4fd2e6, 0.25);
@@ -392,3 +410,25 @@ export class Player extends Actor {
 
   }
 }
+
+const silCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+/** Cyan occlusion silhouette of a frame: 1 px outline (cyan[3]) + 1-in-4 dither fill (cyan[1]). Cached per frame. */
+function silhouette(src: HTMLCanvasElement): HTMLCanvasElement {
+  const hit = silCache.get(src);
+  if (hit) return hit;
+  const w = src.width, h = src.height;
+  const d = src.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data;
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 128 && !isShadow(d, (y * w + x) * 4);
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const g = out.getContext('2d')!;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!on(x, y)) continue;
+    const edge = !on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1);
+    if (edge) { g.fillStyle = '#4fd2e6'; g.fillRect(x, y, 1, 1); }
+    else if ((x + y * 2) % 4 === 0) { g.fillStyle = '#126c8c'; g.fillRect(x, y, 1, 1); }
+  }
+  silCache.set(src, out);
+  return out;
+}
+/** baked ground shadow pixels (ink[0] at partial alpha) are not part of the body */
+function isShadow(d: Uint8ClampedArray, i: number) { return d[i + 3] < 250 && d[i] < 12 && d[i + 1] < 14 && d[i + 2] < 20; }

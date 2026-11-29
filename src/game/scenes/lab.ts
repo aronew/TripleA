@@ -56,6 +56,7 @@ export class LabScene implements Scene {
     const layers = renderMapLayers(map);
     ctx.renderer.setGround(layers.ground, layers.groundEmissive);
     this.uppers = layers.uppers as any;
+    (this.world as any).occluders = this.uppers.filter((u) => u.canvas.height > 20);
     this.mapLights = layers.lights.length ? layers.lights : [
       { x: 6 * TILE, y: 4 * TILE, radius: 150, color: 0xf5822a, intensity: 0.6, flicker: 0.15 },
       { x: 34 * TILE, y: 4 * TILE, radius: 150, color: 0xf5822a, intensity: 0.6, flicker: 0.15 },

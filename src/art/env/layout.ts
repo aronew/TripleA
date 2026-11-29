@@ -119,7 +119,8 @@ export function buildLayout(map: LogicalMap): Layout {
       let faceTop = faceBot, outerBot = faceBot, hasFace = false;
       if (isOpen(south)) {
         const total = faceBot - topStart;
-        const topH = Math.max(8, total - WALL_H);
+        // free-standing blocks: foreshortened top, taller face, so they read as standing masses in 3/4
+        const topH = obst ? Math.max(12, Math.min(total - 40, 24)) : Math.max(8, total - WALL_H);
         faceTop = topStart + topH;
         hasFace = faceTop < faceBot;
       } else if (south === Cell.Void) {

@@ -1,6 +1,6 @@
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright'); import fs from 'fs';
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const ctx=await b.newContext({viewport:{width:1280,height:720},recordVideo:{dir:'captures/critic-gameplay/r3/props',size:{width:1280,height:720}}}); const pg=await ctx.newPage();
+const ctx=await b.newContext({viewport:{width:1280,height:720},recordVideo:{dir:'captures/critic-gameplay/r3/props',size:{width:1280,height:720}}}); const pg=await ctx.newPage(); pg.on('pageerror',e=>console.log('PAGEERR',e.message)); pg.on('framenavigated',f=>console.log('NAV',f.url()));
 await pg.goto('http://localhost:5120/?scene=lab'); await pg.waitForFunction(()=>window.__game?.player); await pg.waitForTimeout(1200);
 const out={reach:[],snag:[]};
 for(const d of [30,40,46,52,58,64]) for(const ang of [0,0.6]){ // ang: enemy off-axis (rad) from aim

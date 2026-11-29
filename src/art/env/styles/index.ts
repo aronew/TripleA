@@ -151,11 +151,14 @@ const lab = make({
   topBase: (x, y) => {
     const s = plates(x, y, 16, 16, 0, 9);
     const b = bevel(s, x, y);
-    return b === -1 ? K('steel', 0) : (s.id > 0.5 ? K('steel', 1) : grain(x, y, K('steel', 1), K('steel', 2), 4, 0.15));
+    if (b === -1) return K('steel', 1);
+    const e = { l: x - s.x, t: y - s.y };
+    if ((e.l === 3 || e.l === 12) && (e.t === 3 || e.t === 12)) return K('steel', 3);
+    return s.id > 0.5 ? K('steel', 2) : K('steel', 2);
   },
-  topHi: K('steel', 3), topFront: K('steel', 4), topLo: K('steel', 0),
+  topHi: K('steel', 4), topFront: K('steel', 4), topLo: K('steel', 0),
   lowBase: K('steel', 1), lowFace: K('ink', 4),
-  bankA: K('steel', 0), bankB: K('ink', 3), pitDeep: K('ink', 0), pitGlow: 0,
+  bankA: K('steel', 0), bankB: K('ink', 3), pitDeep: K('ember', 0), pitGlow: K('ember', 3),
   doorFrame: { a: K('steel', 1), b: K('steel', 2), c: K('steel', 3), glow: K('cyan', 2) },
   decals: [{ kind: 'scuff', weight: 5, where: 'any' }, { kind: 'stripes', weight: 2, where: 'wall' }, { kind: 'bolt', weight: 2, where: 'any' }, { kind: 'cable', weight: 2, where: 'wall' }, { kind: 'crack', weight: 1, where: 'open' }],
   bridgeA: K('steel', 1), bridgeB: K('ink', 4),

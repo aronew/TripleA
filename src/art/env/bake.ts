@@ -100,6 +100,29 @@ export function bakeMap(map: LogicalMap): RawLayers {
   // ---- uppers (wall strips per owner row)
   bakeWallStrips(ctx, uppers);
 
+  // ---- dark foreground framing for arena maps (near-camera struts in the bottom corners, always in front)
+  const ar = ctx.rooms[0];
+  if (ar && ar.templateId === 'implicit') for (const side of [0, 1]) {
+    const fw = 64, fh = 150, f = new Buf(fw, fh);
+    const px = side ? 4 : fw - 24; // strut column
+    for (let y = 0; y < fh; y++) for (let x = px; x < px + 20; x++) {
+      const inner = side ? x === px : x === px + 19; // rim facing the lit arena
+      const inner2 = side ? x === px + 1 : x === px + 18;
+      f.set(x, y, inner ? ((y >> 3) & 1 ? pc('steel', 1) : pc('ember', 2)) : inner2 ? pc('ink', 3) : (x - px) % 7 === 3 ? pc('ink', 1) : pc('ink', 0));
+    }
+    for (let y = 20; y < fh; y += 34) for (let x = px + 3; x < px + 17; x++) { f.set(x, y, pc('steel', 0)); f.set(x, y + 1, pc('ink', 2)); }
+    for (let y = 6; y < fh; y += 14) f.hline(px, px + 19, y, pc('ink', 2));
+    for (let k = 0; k < 3; k++) { // sagging cables from the strut
+      const span = 40 - k * 8;
+      for (let i = 0; i <= span; i++) {
+        const x = side ? px - i : px + 20 + i, y = 8 + k * 5 + Math.round(Math.sin((i / span) * Math.PI) * (10 + k * 3));
+        f.set(x, y, pc('ink', 0)); f.set(x, y + 1, pc('ink', 0));
+      }
+    }
+    const wx = side ? (ar.x + ar.w) * TILE - fw + 22 : ar.x * TILE - 22;
+    uppers.push({ x: wx, y: (ar.y + ar.h) * TILE + 16 - fh, sortY: 1e6, buf: f, em: null });
+  }
+
   // ---- lights
   lights.push(...bakeLights(ctx));
 
@@ -293,6 +316,9 @@ function groundShadows(ctx: Ctx, g: Buf, tx: number, ty: number, ox: number, oy:
     let s = 0;
     const X = ox + lx, Y = oy + ly;
     if (tall(N)) s = Math.max(s, ly < 2 ? 2 : ly < 6 ? (ly < 4 || ((X + Y) & 1) === 0 ? 1 : 0) : 0);
+    // free-standing blocks cast a long drop shadow down-right (light from the upper left)
+    const ob = (dx: number, dy: number) => ctx.lay.obstacle[(ty + dy) * map.w + (tx + dx)] === 1 && cellAt(map, tx + dx, ty + dy) === Cell.Wall;
+    if ((ob(0, -1) && lx > 3) || (ob(-1, 0) && ly > 3 - 0 && lx < 12) || (ob(-1, -1) && lx < 10 && ly < 10)) s = Math.max(s, lx < 6 && ly < 10 ? 2 : 1);
     if (low(N) && self !== Cell.Low) s = Math.max(s, ly < 2 ? 1 : 0);
     if (tall(Wc)) s = Math.max(s, lx < 2 ? 2 : lx < 6 ? (lx < 4 || ((X + Y) & 1) === 0 ? 1 : 0) : 0);
     if (low(Wc) && self !== Cell.Low) s = Math.max(s, lx < 3 ? 1 : 0);
@@ -698,7 +724,7 @@ function bakeLights(ctx: Ctx): LightDef[] {
       let n = 0, sx = 0, sy = 0;
       for (let y = by; y < by + B; y++) for (let x = bx; x < bx + B; x++) if (cellAt(map, x, y) === Cell.Pit) { n++; sx += x; sy += y; }
       if (n < 3) continue;
-      out.push({ x: (sx / n + 0.5) * TILE, y: (sy / n + 0.5) * TILE, radius: 40, color: pg.color, intensity: pg.intensity, flicker: 0.1 });
+      out.push({ x: (sx / n + 0.5) * TILE, y: (sy / n + 0.5) * TILE, radius: st.id === 'lab' ? 64 : 40, color: pg.color, intensity: pg.intensity, flicker: 0.1 });
     }
   }
   return out;
@@ -715,6 +741,7 @@ function liquidLight(st: Style): { color: number; intensity: number; flicker: nu
 }
 function pitLight(st: Style): { color: number; intensity: number } | null {
   if (st.id === 'ashkar') return { color: 0x93300d, intensity: 0.45 };
+  if (st.id === 'lab') return { color: 0xcf5114, intensity: 0.7 };
   if (st.id === 'verge') return { color: 0x3f2466, intensity: 0.5 };
   return null;
 }
