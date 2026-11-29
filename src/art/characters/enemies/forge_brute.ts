@@ -17,13 +17,13 @@ import {
 } from './lib';
 
 const W = 64, OX = 32, OY = 58;
-const IRON = R(['ink', 2], ['steel', 0], ['steel', 1]);       // dark armour plate
+const IRON = R(['ink', 2], ['bone', 1], ['steel', 1]);        // foundry iron: warm mid, cold lit edge       // dark armour plate
 const IRON_D = R(['ink', 1], ['ink', 3], ['steel', 0]);       // far-side / shadowed iron
-const BELLY = R(['ink', 2], ['ink', 4], ['steel', 0]);        // furnace barrel
+const BELLY = R(['ink', 2], ['bone', 0], ['bone', 1]);        // furnace barrel
 const HELM = R(['ink', 2], ['steel', 1], ['steel', 2]);
 const STACK = R(['ink', 1], ['ink', 3], ['ink', 5]);
 const SPEC = K('steel', 3);
-const RUST = K('ember', 1);
+const RUST = K('ember', 2);
 
 type Pt = [number, number];
 interface Pose {
@@ -146,9 +146,7 @@ function drawBrute(p: Pose): Frame {
     const [hx, hy] = T(11, -9);
     f.part((L) => sPoly(L, [[hx, hy - 1], [hx + 4, hy - 3], [hx + 4.5, hy + 4], [hx, hy + 6]], IRON, { bias: 0.1 }));
     const [cx, cy] = T(6, -6);
-    f.glow(Math.round(cx), Math.round(cy), K('ember', 7));
-    f.glow(Math.round(cx) + 1, Math.round(cy), K('ember', 7));
-    f.glow(Math.round(cx), Math.round(cy) + 1, K('ember', 7));
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy <= 5) f.glow(Math.round(cx) + dx, Math.round(cy) + dy, dx * dx + dy * dy <= 1 ? K('ember', 7) : K('ember', 6));
   }
   // --- front leg
   f.part((L) => {
@@ -271,9 +269,9 @@ export function bakeForgeBrute(): BakedSheet {
   const wSlam = [
     P({ pitch: -0.05, crouch: 0.3, a1: -0.2, a2: -0.9, b1: 0.2, b2: -0.6, visor: 0.4, fistGlow: 0.2, furnace: 0.5 }),
     P({ pitch: -0.15, crouch: 0.1, by: -1, a1: -1.4, a2: -1.7, b1: -1.0, b2: -1.5, visor: 0.55, fistGlow: 0.4, furnace: 0.6 }),
-    P({ pitch: -0.22, by: -2, a1: -1.85, a2: -1.35, b1: -1.6, b2: -1.15, visor: 0.75, fistGlow: 0.6, furnace: 0.7 }),
-    P({ pitch: -0.25, by: -2, a1: -1.95, a2: -1.3, b1: -1.7, b2: -1.1, visor: 0.9, fistGlow: 0.8, furnace: 0.8, shake: 1 }),
-    P({ pitch: -0.26, by: -2, a1: -1.97, a2: -1.28, b1: -1.72, b2: -1.08, visor: 1, fistGlow: 1, furnace: 0.9, shake: -1 }),
+    P({ pitch: -0.22, by: -2, a1: -1.45, a2: -1.0, b1: -1.6, b2: -1.15, visor: 0.75, fistGlow: 0.6, furnace: 0.7 }),
+    P({ pitch: -0.25, by: -2, a1: -1.45, a2: -1.0, b1: -1.7, b2: -1.1, visor: 0.9, fistGlow: 0.8, furnace: 0.8, shake: 1 }),
+    P({ pitch: -0.26, by: -2, a1: -1.45, a2: -1.0, b1: -1.72, b2: -1.08, visor: 1, fistGlow: 1, furnace: 0.9, shake: -1 }),
   ];
   const windup_slam: AnimDef = { frames: wSlam.map(drawBrute), dur: [120, 150, 150, 150, 150], loop: false };
   const attack_slam: AnimDef = {

@@ -34,3 +34,11 @@ Sheets (side facing only; the engine mirrors):
 Every death ends on an empty frame. Emissive uses the same colours as the albedo (hunter recipe). Baked shadow at the origin.
 TEMP: all Tier 2–4 enemies and all bosses (palette blobs, every key present).
 Gallery: /gallery/enemies.html (?strip=1&s=4&id=..., ?section=sil|lineup). Captures are in captures/enemies-art/.
+
+### Wave 1 round 2/3 (after lead correction)
+- forge_brute R2: iron ramp now warm (ink2/bone1/steel1) with a brown furnace barrel and brighter rust; overhead slam fists moved forward of the helm (no overlap); vented weak point enlarged to a 5×5 white-hot core. Remaining: the plate still reads somewhat blue on the lit side (intentional cold edge); the sweep windup fist hides partly behind the torso.
+- training_dummy R2: added a scrap-nail crown and a hanging chain tag, so the silhouette has a crown/arms/post read. Remaining: no idle personality beyond the sway.
+- cinder_husk R3: higher contrast on the torso (k 1.6), an ash spec on the hump, a brighter head so it separates from the body.
+- ember_mite R3: the core is shaded in two tones (rim/bright) rather than flat.
+- slag_spitter R3: smoke is smaller and darker (ink ramp), and no longer looks like blue pixel noise.
+- Silhouette test captured (captures/enemies-art/sil_r1.png): dummy = upright cross/post; husk = forward wedge + claw; spitter = round sac + tube; brute = tall top-heavy block with stacks/fists; mite = tiny flat dome (round ball + ring in fuse). All five roles are distinguishable in black on grey. Weakest pair: husk idle vs spitter idle at 1× (similar mass), but they are separated by the tube vs the claw.

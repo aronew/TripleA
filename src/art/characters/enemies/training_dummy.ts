@@ -26,6 +26,10 @@ function drawDummy(lean: number, rag = 0): Frame {
   const cx = Math.round(tx(26)) + 1;
   for (const [dx, dy] of [[0, -2], [2, 0], [0, 2], [-2, 0], [0, 0]]) f.a.px(cx + dx, 26 + dy, K('bone', 4));
   f.part((L) => sPoly(L, [[tx(22) - 8, 23], [tx(22) - 6, 23], [tx(22) - 7 - rag, 31], [tx(22) - 9 - rag, 30]], RAG));
+  // scrap crown of bent nails + hanging chain tag: gives the effigy character
+  for (const dx of [-3, 0, 3]) f.part((L) => sCapsule(L, tx(11) + dx, 11, tx(8) + dx * 1.4, 7, 0.8, 0.5, IRON));
+  f.part((L) => sCapsule(L, tx(22) + 8, 22, tx(22) + 8.5 + rag * 0.5, 29, 0.6, 0.6, POST));
+  f.part((L) => sPoly(L, [[tx(22) + 7, 29], [tx(22) + 10, 29], [tx(22) + 10, 32], [tx(22) + 7, 32]], RAG));
   finish(f, { shadow: { cx: OX, cy: OY, rx: 8, ry: 2.5 } });
   return f;
 }

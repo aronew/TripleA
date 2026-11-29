@@ -140,7 +140,7 @@ function drawSpitter(p: Pose): Frame {
     for (let i = 0; i < 3; i++) {
       const t = (p.smoke + i * 0.33) % 1;
       const sx = mx + i - 1 + t * 2, sy = my - 2 - t * 7;
-      sEllipse(f.a, sx, sy, 1.6 + t, 1.3 + t * 0.8, R(['ink', 2], ['ink', 3], ['steel', 0]), { mask: (x, y) => !f.a.isSet(x, y) || y < my - 2 });
+      sEllipse(f.a, sx, sy, 1.2 + t * 0.8, 1.0 + t * 0.6, R(['ink', 2], ['ink', 3], ['ink', 4]), { mask: (x, y) => !f.a.isSet(x, y) || y < my - 2 });
     }
   }
   return f;

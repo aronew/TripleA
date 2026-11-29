@@ -75,7 +75,8 @@ function drawHusk(p: Pose): Frame {
   });
   // torso
   const torso = f.part((L) => {
-    sPoly(L, TORSO.map(([x, y]) => T(x, y)), CRUST, { bias: 0.1, k: 1.2 });
+    sPoly(L, TORSO.map(([x, y]) => T(x, y)), CRUST, { bias: 0.1, k: 1.6 });
+    { const [sx, sy] = T(-2, -9); L.px(Math.round(sx), Math.round(sy), K('bone', 3)); L.px(Math.round(sx) + 1, Math.round(sy), K('bone', 3)); }
     for (const [dx, dy, h] of SPIKES) {
       const b0 = T(dx - 1.4, dy + 1.2), b1 = T(dx + 1.4, dy + 1.2), tip = T(dx - 1.3, dy - h);
       sPoly(L, [b0, b1, tip], CRUST, { bias: 0.12 });
@@ -93,7 +94,7 @@ function drawHusk(p: Pose): Frame {
   });
   // head: low-slung skull with a forward brow beak
   const head = f.part((L) => {
-    sEllipse(L, hx, hy, 3.2, 2.6, CRUST, { bias: 0.12 });
+    sEllipse(L, hx, hy, 3.2, 2.6, CRUST, { bias: 0.22, k: 1.4 });
     sPoly(L, [[hx - 1.5, hy - 2.6], [hx + 4.5, hy - 0.8], [hx + 3.4, hy + 0.6], [hx + 0.5, hy + 0.2]], CRUST, { bias: 0.2 });
     // lower jaw, darker
     sPoly(L, [[hx - 0.5, hy + 1], [hx + 3.5, hy + 1], [hx + 2.5, hy + 2.8], [hx - 0.5, hy + 2.6]], LIMB, { bias: -0.1 });

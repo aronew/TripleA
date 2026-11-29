@@ -60,7 +60,7 @@ function drawMite(p: Pose): Frame {
   // molten abdomen core
   const [mb, me] = p.fuse > 0 ? intent(p.fuse) : heat(p.glow);
   const core = f.part((L) => {
-    sEllipse(L, ax, ay, arx, ary, [mb, mb, me]);
+    sEllipse(L, ax, ay, arx, ary, [mb, me, me], { k: 1.4 });
   });
   // crust plates: two cooling shells on the upper back; they part as it swells, exposing the core
   const gap = p.swell * 1.8;
