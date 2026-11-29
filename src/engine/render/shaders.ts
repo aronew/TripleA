@@ -240,10 +240,10 @@ out vec4 outColor;
 void main() {
   vec3 c = vec3(0.0);
   for (int i = 0; i < 6; i++) {
-    float a = float(i) * 1.0472;
-    vec2 d = vec2(cos(a), sin(a));
-    vec4 a = texture(tSrc, vUv + d * 2.0 * uTexel), b = texture(tSrc, vUv + vec2(d.y, -d.x) * 5.0 * uTexel);
-    c += a.rgb * a.a * 0.11 + b.rgb * b.a * 0.055;
+    float ang = float(i) * 1.0472;
+    vec2 d = vec2(cos(ang), sin(ang));
+    vec4 s0 = texture(tSrc, vUv + d * 2.0 * uTexel), s1 = texture(tSrc, vUv + vec2(d.y, -d.x) * 5.0 * uTexel);
+    c += s0.rgb * s0.a * 0.11 + s1.rgb * s1.a * 0.055;
   }
   c = max(c - 0.12, 0.0) * 1.3;
   outColor = vec4(c, 1.0);
