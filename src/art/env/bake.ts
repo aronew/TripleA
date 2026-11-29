@@ -11,6 +11,7 @@ import type { Style, TopEdge, Feature } from './style';
 import { getStyle } from './styles';
 import { getDecal, type DecalStamp } from './decals';
 import { getRawProp, type RawProp } from './props';
+import { dressMap } from './dress';
 
 export const CHUNK = 256;
 /** max width of a merged wall-strip upper sprite (engine asked for few, large sprites) */
@@ -59,7 +60,8 @@ export function bakeMap(map: LogicalMap): RawLayers {
   // ---- props (flat decals into ground; tall into uppers)
   const flatProps: Array<{ p: RawProp; wx: number; wy: number }> = [];
   const propShadows: Array<{ wx: number; wy: number; rx: number; ry: number }> = [];
-  map.props.forEach((pl, i) => {
+  const allProps = map.props.length ? map.props : dressMap(map);
+  allProps.forEach((pl, i) => {
     const p = getRawProp(pl.kind, pl.variant, map.biome);
     if (!p) return;
     const wx = Math.round(pl.x * TILE + p.footprint.w * TILE / 2);
@@ -621,7 +623,7 @@ function bakeLights(ctx: Ctx): LightDef[] {
     if (room.kind === 'corridor') continue;
     if (room.templateId === 'implicit') {
       // arena: warm key light at centre + cool fill grid
-      out.push({ x: (room.x + room.w / 2) * TILE, y: (room.y + room.h / 2) * TILE, radius: Math.min(room.w, room.h) * TILE * 0.55, color: 0xffb45c, intensity: 0.4, flicker: 0.03 });
+      out.push({ x: (room.x + room.w / 2) * TILE, y: (room.y + room.h / 2) * TILE, radius: Math.min(room.w, room.h) * TILE * 0.5, color: 0x97abc6, intensity: 0.25 });
       continue;
     }
     let open = 0;

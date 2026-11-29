@@ -247,6 +247,14 @@ const MAKERS: Record<string, Maker> = {
     g.rect(13, 25, 8, 8, K('ink', 1)); g.ellipse(17, 29, 2, 2, K('crimson', 4)); e.ellipse(17, 29, 1.5, 1.5, K('crimson', 3));
     return finish(g, e, 17, 39, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 }, lights: [L(0, -10, 44, 0xb7243a, 0.5, 0.2)] });
   },
+  floor_lamp(v, b, m) {
+    // station work lamp: tripod, hooded warm lamp head
+    const g = new Buf(16, 40), e = new Buf(16, 40);
+    g.line(3, 39, 7, 30, K('steel', 0)); g.line(12, 39, 8, 30, K('ink', 4)); g.vline(8, 8, 37, K('steel', 1)); g.vline(7, 10, 36, K('steel', 2));
+    g.poly([[2, 9], [13, 9], [11, 3], [4, 3]], K('steel', 1)); g.hline(4, 11, 3, K('steel', 3));
+    for (let x = 3; x < 13; x++) { g.set(x, 9, K('ember', 6)); e.set(x, 9, K('ember', 5)); g.set(x, 10, K('ember', 4)); e.set(x, 10, K('ember', 3)); }
+    return finish(g, e, 8, 39, 1, 1, true, { shadow: { dx: 5, dy: -2, rx: 7, ry: 3 }, lights: [L(0, -6, 120, 0xffb45c, 1.0, 0.04)] });
+  },
   // ---------------------------------------------------------------- hub specials
   hearth_reactor(v, b, m) {
     const W = 66, H = 100;
@@ -357,8 +365,8 @@ const ALIASES: Record<string, string> = { reliquary: 'tomb', obelisk: 'monolith'
 
 const COMMON = ['pillar', 'monolith', 'statue', 'brazier', 'console', 'crate', 'debris', 'vent', 'cables', 'banner', 'crystal', 'sarcophagus', 'chest_base', 'shrine'];
 const BIOME_EXTRA: Record<BiomeId, string[]> = {
-  lab: ['ring_post', 'ring_rope', 'window', 'bulkhead_door'],
-  hub: ['hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
+  lab: ['ring_post', 'ring_rope', 'window', 'bulkhead_door', 'floor_lamp'],
+  hub: ['floor_lamp', 'hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
   ashkar: ['crucible'],
   ulun: ['coral', 'data_stack'],
   verge: ['tomb', 'halo_fragment'],

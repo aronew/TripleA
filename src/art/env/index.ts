@@ -10,6 +10,7 @@ import { getStyle } from './styles';
 import { pc, darken, shade } from './pal';
 export type * from './types';
 export { bakeMap } from './bake';
+export { dressMap } from './dress';
 
 export function toCanvas(b: Buf): HTMLCanvasElement {
   const cv = document.createElement('canvas');

@@ -12,5 +12,5 @@ await p.evaluate(() => { const G = window.__game; G.clear?.(); G.godmode?.(true)
 await p.mouse.move(760, 360);
 await p.waitForTimeout(400);
 await p.screenshot({ path: `${out}_crowd.png` });
-for (let k = 0; k < 3; k++) { await p.mouse.down(); await p.waitForTimeout(40); await p.mouse.up(); for (let j = 0; j < 3; j++) { await p.waitForTimeout(45); await p.screenshot({ path: `${out}_swing${k}${j}.png` }); } await p.waitForTimeout(120); }
+for (let k = 0; k < 3; k++) { await p.mouse.down(); await p.waitForTimeout(40); await p.mouse.up(); for (let j = 0; j < 6; j++) { await p.waitForTimeout(25); await p.screenshot({ path: `${out}_swing${k}${j}.png` }); } await p.waitForTimeout(120); }
 await b.close();
