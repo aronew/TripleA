@@ -7,7 +7,6 @@ import type { World, Projectile } from '../world';
 import type { Player } from '../player';
 import type { Input } from '../../engine/input';
 import type { FireDef, GunDef } from './types';
-import { Layer } from '../../engine/render/renderer';
 import { shapeHitsCircle } from '../../engine/shapes';
 
 const DEG = Math.PI / 180;
@@ -313,4 +312,3 @@ export class GunRuntime {
 }
 
 export type { Projectile };
-void Layer;
