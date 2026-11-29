@@ -276,15 +276,20 @@ uniform float uTime;
 uniform float uFlash;
 uniform vec2 uRes;
 uniform float uPad;
+uniform float uDirect; // 1 = draw straight into the 640x360 canvas (default cheap path): sample at pad + camera fraction, overlay UI
+uniform vec2 uOff;
+uniform sampler2D tUi;
 in vec2 vUv;
 out vec4 outColor;
 void main() {
-  vec3 a = texture(tAlb, vUv).rgb;
-  vec3 l = texture(tLight, vUv).rgb * 2.0;
-  vec3 e = texture(tEm, vUv).rgb;
-  vec3 g = texture(tGlow, vUv).rgb;
+  vec2 uv = vUv;
+  if (uDirect > 0.5) { vec2 tp = vec2(vUv.x, 1.0 - vUv.y) * (uRes - 2.0 * uPad) + uOff; uv = vec2(tp.x / uRes.x, 1.0 - tp.y / uRes.y); }
+  vec3 a = texture(tAlb, uv).rgb;
+  vec3 l = texture(tLight, uv).rgb * 2.0;
+  vec3 e = texture(tEm, uv).rgb;
+  vec3 g = texture(tGlow, uv).rgb;
   vec3 c = a * l + e + g * uGlow;
-  vec2 vv = (vUv * uRes - uPad) / (uRes - 2.0 * uPad) - 0.5;
+  vec2 vv = (uv * uRes - uPad) / (uRes - 2.0 * uPad) - 0.5;
   float r = length(vv * vec2(1.0, 0.78));
   float vig = smoothstep(0.32, 0.78, r);
   c *= 1.0 - uVig * vig;

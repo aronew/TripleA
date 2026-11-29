@@ -77,3 +77,10 @@ Ground shadow is baked into hunter frames, so the engine must not draw another.
 
 ## Final report (wave 1, after 3 hunter rounds + 2 VFX rounds)
 The API, anim keys, frame counts, active frames and integration notes are unchanged from the wave-1 report above.
+
+### Critic V-003 / V-004 fix rounds — verified IN THE REAL GAME (/?scene=lab, 8 enemies, timeScale 0.15 via tools/hunter-vfx-ingame.mjs)
+- **Hunter identity (V-003):** the shoulder mantle went from ink to an **ash-bone ramp** (bone[2..5]). The hunter is now the only light-valued figure against steel-blue floors and brown/ember enemies. The visor is 2 px cyan[5]. The lantern glass is 3×4 at ember[6/7] (emissive).
+- **Blade (V-004):** the 1 px stick is now a **3 px Ember Sabre**: a steel[2] back row, a steel[4] core and an emissive molten edge (ember[5] at rest, ember[6] during the swing, ember[7] on impact frames). It is 13.5 px long, with a white-hot tip.
+- **Smears (V-004):** the crescents are fuller (minimum thickness 35 % of the band) with a white-hot outer leading edge (ember[7]) and streaked tails, and the radii grew (see Integration requests). The thrust is now a spear streak with a white core and a pointed tip instead of a flat block.
+- Round g1/g2 found that smears existed but lasted 120 ms, so screenshots missed them; I asked the engine to lengthen `frameMs`. Rounds g3 and g6 showed light1/light2 as large white-hot crescents and the hunter as the most readable figure in the crowd (captures/hunter-vfx/g6_review.png, g6_crowd_z.png). Round g7 showed the thrust connecting, with the brute's 1-frame white hit flash briefly masking it.
+- **Remaining:** the hood and cloak are still navy, so readability now rests on the mantle, visor and blade. The lantern hides behind the body in side-left and up facings. The heavy cleave and the ring were not captured in game, only in the gallery. Smear duration depends on the engine's `frameMs` request.

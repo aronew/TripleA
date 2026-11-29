@@ -1,0 +1,2 @@
+{"mode":"default","burn":0,"enemies20":{"fpsMedian":60,"fpsMin":54.2,"load":4.04},"wave2x2":{"fpsMedian":56,"fpsMin":46,"load":4.04},"wave3x2":{"fpsMedian":52,"fpsMin":48.4,"load":4.88},"passMs":{"scene(mrt)":4.45,"lights":1.04,"glow":1.16,"composite":5.69,"final+ui":0.22}}
+{"mode":"default","burn":3,"enemies20":{"fpsMedian":46,"fpsMin":36.8,"load":4.91},"wave2x2":{"fpsMedian":54.2,"fpsMin":52.3,"load":5.01},"wave3x2":{"fpsMedian":56,"fpsMin":50.3,"load":5.41},"passMs":{"scene(mrt)":5.86,"lights":1.08,"glow":1.41,"composite":7.25,"final+ui":0.15}}

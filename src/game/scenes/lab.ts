@@ -8,7 +8,8 @@ import { World } from '../world';
 import { Player } from '../player';
 import { createEnemy, ENEMIES } from '../enemies/registry';
 import { TrainingDummy } from '../enemies/ashkar';
-import { renderMapLayers } from '../../art/env';
+import { renderMapLayers, getPropSprite } from '../../art/env';
+import { dressMap } from '../../art/env/dress';
 import { drawText, drawHUD, settings } from '../../ui';
 import { audio } from '../../audio';
 import { hexRgb } from '../../engine/math';
@@ -19,7 +20,7 @@ export function labMap(): LogicalMap {
   const w = 40, h = 24;
   const cells = new Uint8Array(w * h).fill(Cell.Floor);
   const set = (x: number, y: number, v: Cell) => { if (x >= 0 && y >= 0 && x < w && y < h) cells[y * w + x] = v; };
-  for (let x = 0; x < w; x++) { set(x, 0, Cell.Wall); set(x, 1, Cell.Wall); set(x, h - 1, Cell.Wall); }
+  for (let x = 0; x < w; x++) { set(x, 0, Cell.Wall); set(x, 1, Cell.Wall); set(x, 2, Cell.Wall); set(x, h - 1, Cell.Wall); } // 3-row north wall (room for the observation window)
   for (let y = 0; y < h; y++) { set(0, y, Cell.Wall); set(w - 1, y, Cell.Wall); }
   for (const [px, py] of [[9, 6], [29, 6], [9, 16], [29, 16]]) for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) set(px + i, py + j, Cell.Wall);
   for (let x = 17; x <= 22; x++) set(x, 5, Cell.Low);
@@ -44,7 +45,13 @@ export class LabScene implements Scene {
   enter(ctx: EngineContext) {
     this.ctx = ctx;
     const map = labMap();
+    map.props = dressMap(map); // env set dressing; solid props get colliders below
     this.world = new World(map, ctx.renderer, ctx.loop);
+    for (const pr of map.props) {
+      if (!pr.solid) continue;
+      const fp = getPropSprite(pr.kind, pr.variant, map.biome)?.footprint ?? { w: 1, h: 1 };
+      for (let j = 0; j < fp.h; j++) for (let i = 0; i < fp.w; i++) this.world.grid.propSolid.add((Math.floor(pr.y) + j) * map.w + Math.floor(pr.x) + i);
+    }
     const layers = renderMapLayers(map);
     ctx.renderer.setGround(layers.ground, layers.groundEmissive);
     this.uppers = layers.uppers as any;
