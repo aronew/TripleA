@@ -262,6 +262,7 @@ export class World {
   /** Damage numbers: hits on the same target within 300 ms merge into one popping total (no overlapping stacks). */
   number(x: number, y: number, v: number, crit: boolean, player: boolean, color?: string, key = -1) {
     const m = key >= 0 ? this.numbers.find((n) => n.key === key && n.t < 0.3 && n.player === player) : undefined;
+    if (!m && key >= 0) for (const n of this.numbers) if (n.key === key) n.y -= 9; // older totals step up, never overlap
     if (m) { m.sum += v; m.text = String(m.sum); m.t = 0; m.crit ||= crit; m.x = x; m.y = y; if (crit) m.color = c('ember', 6); return; }
     this.numbers.push({ key, sum: v, x, y, text: String(v), t: 0, crit, player, color: color ?? (player ? c('crimson', 5) : crit ? c('ember', 6) : c('bone', 5)) });
     if (this.numbers.length > 40) this.numbers.shift();

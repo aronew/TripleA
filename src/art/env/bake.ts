@@ -4,7 +4,7 @@
  */
 import { Cell, TILE, type LogicalMap, type LightDef, type RoomInfo, type DoorInfo } from '@/shared/types';
 import { Buf } from './buf';
-import { type Col, pc, shade, darken, dith } from './pal';
+import { type Col, pc, shade, darken, dith, bayer } from './pal';
 import { hash2 } from './noise';
 import { buildLayout, cellAt, isOpen, Role, type Layout, type Run, LIP } from './layout';
 import type { Style, TopEdge, Feature } from './style';
@@ -74,6 +74,9 @@ export function bakeMap(map: LogicalMap): RawLayers {
     for (const a of p.anims) animated.push({ ...a, x: wx + a.x, y: wy + a.y, sortY: wy + 1, layer: 'upper' });
   });
 
+  // ---- authored light pools baked into the floor albedo (Hades-style painted light; the engine light buffer adds on top)
+  const poolLights = [...lights, ...bakeLights(ctx).filter((l) => l.radius < 420)].filter((l) => l.intensity >= 0.5);
+
   // ---- decals
   const decals = placeDecals(ctx);
 
@@ -87,6 +90,7 @@ export function bakeMap(map: LogicalMap): RawLayers {
     for (const d of decals) stampClip(g, e, d.stamp, d.x - cx, d.y - cy);
     for (const f of flatProps) stampClip(g, e, { buf: f.p.buf, em: f.p.em, ox: f.p.ox, oy: f.p.oy }, f.wx - cx, f.wy - cy);
     for (const s of propShadows) shadowEllipse(g, s.wx - cx, s.wy - cy, s.rx, s.ry, ctx, cx, cy);
+    bakePools(ctx, g, cx, cy, poolLights);
     ground.push({ x: cx, y: cy, buf: g });
     if (!e.isEmpty()) groundEm.push({ x: cx, y: cy, buf: e });
     const an = bakeLiquidFrames(ctx, cx, cy, w, h);
@@ -336,6 +340,35 @@ function stampClip(g: Buf, e: Buf, s: DecalStamp, x: number, y: number) {
       if (v === 1 || v === 2) g.darkenAt(tx, ty, v); else g.set(tx, ty, v);
       if (s.em) { const ev = s.em.data[j * s.buf.w + i]; if (ev) e.set(tx, ty, ev); }
     }
+  }
+}
+
+const WARM: Record<number, Col> = {};
+function warmOf(c: Col): Col {
+  if (c in WARM) return WARM[c];
+  const pairs: Array<[Col, Col]> = [[pc('ink', 2), pc('bone', 0)], [pc('ink', 3), pc('bone', 1)], [pc('ink', 4), pc('bone', 1)], [pc('ink', 5), pc('bone', 2)], [pc('steel', 0), pc('bone', 2)], [pc('steel', 1), pc('bone', 3)], [pc('teal', 1), pc('teal', 2)], [pc('teal', 2), pc('teal', 3)]];
+  let out = shade(c, 1);
+  for (const [a, b] of pairs) if (a === c) out = b;
+  WARM[c] = out;
+  return out;
+}
+function bakePools(ctx: Ctx, g: Buf, cx: number, cy: number, ls: LightDef[]) {
+  for (const l of ls) {
+    const R = l.radius * 0.55;
+    const two = !(((l.color >> 16) & 255) > ((l.color & 255) + 40));
+    if (l.x + R < cx || l.y + R < cy || l.x - R > cx + g.w || l.y - R > cy + g.h) continue;
+    const warm = ((l.color >> 16) & 255) > ((l.color & 255) + 40);
+    for (let y = Math.max(0, Math.floor(l.y - R - cy)); y < Math.min(g.h, Math.ceil(l.y + R - cy)); y++)
+      for (let x = Math.max(0, Math.floor(l.x - R - cx)); x < Math.min(g.w, Math.ceil(l.x + R - cx)); x++) {
+        const d = Math.hypot(x + cx - l.x, (y + cy - l.y) * 1.25) / R;
+        if (d >= 1) continue;
+        const c = cellAt(ctx.map, (x + cx) >> 4, (y + cy) >> 4);
+        if (!isFloorish(c)) continue;
+        const t = (1 - d) * Math.min(1.2, l.intensity) * 1.4;
+        if (t < bayer(x + cx, y + cy)) continue;
+        const v = g.get(x, y);
+        g.set(x, y, warm ? warmOf(v) : shade(v, two && t - 1 > bayer(x + cy, y + cx) ? 2 : 1));
+      }
   }
 }
 
@@ -623,7 +656,7 @@ function bakeLights(ctx: Ctx): LightDef[] {
     if (room.kind === 'corridor') continue;
     if (room.templateId === 'implicit') {
       // arena: warm key light at centre + cool fill grid
-      out.push({ x: (room.x + room.w / 2) * TILE, y: (room.y + room.h / 2) * TILE, radius: Math.min(room.w, room.h) * TILE * 0.5, color: 0x97abc6, intensity: 0.25 });
+      out.push({ x: (room.x + room.w / 2) * TILE, y: (room.y + room.h / 2) * TILE, radius: Math.min(room.w, room.h) * TILE * 0.95, color: 0xc7d4e6, intensity: 0.6 });
       continue;
     }
     let open = 0;

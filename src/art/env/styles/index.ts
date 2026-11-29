@@ -164,7 +164,7 @@ const lab = make({
     const s = flagstone(x, y, 16, 21);
     const e = { l: x - s.x, r: s.x + s.w - 1 - x, t: y - s.y, b: s.y + s.h - 1 - y };
     if (e.r === 0 || e.b === 0) return K('ink', 2);
-    const svc = s.id < 0.1; // teal-oxidised service hatch
+    const svc = s.id < 0.04; // teal-oxidised service hatch
     const tone = svc ? K('teal', 1) : s.id > 0.78 ? K('ink', 5) : s.id > 0.4 ? K('ink', 4) : K('ink', 4);
     if (e.t === 0 || e.l === 0) return shade(tone, 1);
     if (e.b === 1 || e.r === 1) return K('ink', 3);
@@ -175,9 +175,9 @@ const lab = make({
     if (!svc && hash2(Math.floor(x / 5), y, 11) < 0.06) c = darken(tone, 1);
     // worn traffic lanes (low-frequency), scuffed lighter
     const lane = vnoise(x, y, 56, 8);
-    if (lane > 0.6 && hash2(x, y, 1) < (lane - 0.6) * 1.2) c = K('steel', 0);
+    if (lane > 0.66 && hash2(x, y, 1) < (lane - 0.66) * 0.8) c = shade(tone, 1);
     // grime gathers away from lanes
-    if (lane < 0.32 && hash2(x, y, 2) < (0.32 - lane) * 1.5) c = K('ink', 3);
+    if (lane < 0.28 && hash2(x, y, 2) < (0.28 - lane) * 0.8) c = K('ink', 3);
     return c;
   },
   motif(room: RoomInfo, x, y, b) {
@@ -257,7 +257,7 @@ const lab = make({
     const u = ((x % 16) + 16) % 16;
     if (u === 0) return [K('ink', 2), 0];
     if (u === 1) return [K('ink', 5), 0];
-    if (v >= h - 5) return [((x >> 2) + (v)) % 2 === 0 ? K('ember', 2) : K('ink', 2), 0]; // hazard kick plate
+    if (v >= h - 5) return [v === h - 5 ? K('steel', 1) : ((x >> 3) & 1) ? K('ink', 3) : K('ink', 2), 0]; // kick plate
     if (v === h - 6) return [K('ink', 2), 0];
     const pad = (v - 7) % 8;
     if (pad === 0) return [K('ink', 3), 0];
