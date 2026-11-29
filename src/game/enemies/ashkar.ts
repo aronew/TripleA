@@ -98,7 +98,7 @@ export class ForgeBrute extends Enemy {
       const t0 = w.time;
       // thin expanding band (5 px): dash i-frames can pass through it; overlap per point lasts ~1-2 frames
       const ring = () => { const r = 30 + Math.min(1, (w.time - t0) / SLAM_RING_T) * (SLAM_RING_MAX - 30); return { k: 'ring' as const, x: cx, y: cy, r0: r - 5, r1: r }; };
-      w.addHitbox({ team: 1, shape: ring, life: SLAM_RING_T, info: { amount: 14, team: 1, weight: 'heavy', kb: 200, poise: 100, source: e, kick: 2, kind: 'enemy' } });
+      w.addHitbox({ team: 1, shape: ring, life: SLAM_RING_T, dashGrace: 0.15 /* G-012: a dash through the slam stays safe from its ring for 150 ms after the dash */, info: { amount: 14, team: 1, weight: 'heavy', kb: 200, poise: 100, source: e, kick: 2, kind: 'enemy' } });
       w.telegraphs.push({ kind: 'ring', x: cx, y: cy, r: 30, r0: 25, progress: 1, t: 0, dur: SLAM_RING_T, done: false, linger: 0, scheme: 'enemy', grow: [30, SLAM_RING_MAX, t0] } as any);
     },
   };

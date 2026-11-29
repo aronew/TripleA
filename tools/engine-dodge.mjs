@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const rows = [];
-for (const [id, dist] of [['cinder_husk', 50], ['forge_brute', 40], ['forge_brute', 62], ['ember_mite', 40], ['slag_spitter', 150]])
-  for (const lead of [150, 80, 30, 0, -40]) {
+for (const [id, dist] of (process.env.ONLY ? [['forge_brute', 62]] : [['cinder_husk', 50], ['forge_brute', 40], ['forge_brute', 62], ['ember_mite', 40], ['slag_spitter', 150]]))
+  for (const lead of (process.env.ONLY ? [200, 150, 120, 80, 50, 30] : [150, 80, 30, 0, -40])) {
     const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
     await pg.goto('http://localhost:5101/?scene=lab&perf=low'); await pg.mouse.move(1100, 360); await pg.waitForFunction(() => window.__game?.player); await pg.waitForTimeout(800);
     const r = await pg.evaluate(([id, dist, lead]) => new Promise((res) => {

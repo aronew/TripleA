@@ -34,6 +34,8 @@ export interface SpriteOpts {
   additive?: boolean;
   /** skip the black occluder in the emissive pass (ground-level sprites) */
   noOcclude?: boolean;
+  /** 0..1 self-illumination floor added to the emissive layer (actors stay readable in dark rooms) */
+  selfLit?: number;
 }
 
 interface Cmd {
@@ -41,7 +43,7 @@ interface Cmd {
   x: number; y: number; w: number; h: number;
   flip: number; flash: number; alpha: number; r: number; g: number; b: number; rot: number;
   layer: number; sortY: number; seq: number;
-  glow: boolean; additive: boolean; noOcclude: boolean;
+  glow: boolean; additive: boolean; noOcclude: boolean; selfLit: number;
 }
 
 export type DecalKind = 'circle' | 'sector' | 'lane' | 'ring' | 'shadow' | 'disc';
@@ -310,7 +312,7 @@ export class Renderer {
     const t = o.tint ?? 0xffffff;
     c.r = ((t >> 16) & 255) / 255; c.g = ((t >> 8) & 255) / 255; c.b = (t & 255) / 255;
     c.rot = o.rot ?? 0; c.layer = o.layer ?? Layer.World; c.sortY = o.sortY ?? defSort; c.seq = this.seq++;
-    c.glow = !!o.glow; c.additive = !!o.additive; c.noOcclude = !!o.noOcclude;
+    c.glow = !!o.glow; c.additive = !!o.additive; c.noOcclude = !!o.noOcclude; c.selfLit = o.selfLit ?? 0;
   }
 
   decal(d: DecalOpts) {
@@ -390,7 +392,7 @@ export class Renderer {
       v[8] = e.layer; v[9] = c.flip; v[10] = c.alpha; v[11] = c.flash;
       v[12] = c.r; v[13] = c.g; v[14] = c.b; v[15] = c.rot;
       v[16] = em ? em.x : 0; v[17] = em ? em.y : 0; v[18] = em ? em.w : 0; v[19] = em ? em.h : 0;
-      v[20] = em ? em.layer : 0; v[21] = c.glow ? 1 : 0; v[22] = 0; v[23] = 0;
+      v[20] = em ? em.layer : 0; v[21] = c.glow ? 1 : 0; v[22] = c.selfLit; v[23] = 0;
       (c.additive ? this.spritesAdd : this.sprites).push(v);
     }
     this.sprites.end(); this.spritesAdd.end();

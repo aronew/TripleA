@@ -80,6 +80,7 @@ export class Player extends Actor {
     return this.state === 'attack' && !!m?.armor && this.moveMs >= m.armor[0] && this.moveMs <= m.armor[1];
   }
   dashStartT = -1;
+  dashEndT = -99;
   /**
    * Perfect dodge: the hit lands during the first i-frames (30–130 ms) AND the attack became active no earlier than
    * 1 frame before the dash started (G-005: a late dash into an already-active hitbox is a normal dodge, not perfect).
@@ -197,7 +198,7 @@ export class Player extends Actor {
         this.vx = this.dashDirX * v; this.vy = this.dashDirY * v;
         if (Math.floor(this.stateMs / 34) !== Math.floor((this.stateMs - ms) / 34)) w.afterimage(this);
         if (this.stateMs >= T - 0.5) {
-          this.log.push({ t: w.time, ev: 'dash_end', v: Math.round(this.stateMs) }); this.wasInv = false;
+          this.log.push({ t: w.time, ev: 'dash_end', v: Math.round(this.stateMs) }); this.wasInv = false; this.dashEndT = w.time;
           this.state = 'free'; this.stateMs = 0; this.walkMode = 'walk';
           this.vx = this.dashDirX * spd * (mv.x || mv.y ? 1 : 0.3); this.vy = this.dashDirY * spd * (mv.x || mv.y ? 1 : 0.3);
           w.triggers.fire('dashEnd', w, { x: this.x, y: this.y }, w.time);
@@ -395,7 +396,7 @@ export class Player extends Actor {
     let fall = 1;
     if (this.falling > 0) fall = this.falling / 0.45;
     R.drawSprite(a.frames[fi] as HTMLCanvasElement, (a.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - a.ox, y - a.oy + (1 - fall) * 10, {
-      flip: res.flip, flash: this.flash > 0 ? 1 : this.state === 'charge' && this.chargeLevel === 2 && Math.floor(w.time * 12) % 2 ? 0.35 : 0, alpha: (blink ? 0.45 : 1) * fall, sortY: y,
+      flip: res.flip, flash: this.flash > 0 ? 1 : this.state === 'charge' && this.chargeLevel === 2 && Math.floor(w.time * 12) % 2 ? 0.35 : 0, alpha: (blink ? 0.45 : 1) * fall, sortY: y, selfLit: 0.15,
     });
     // occlusion silhouette (V-011): when a taller sprite in front covers the hunter, redraw the hunter on top as a
     // crisp cyan outline + sparse dither fill (player accent), rasterised in the 640x360 target like any sprite.

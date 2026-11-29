@@ -1,0 +1,6 @@
+{"id":"forge_brute","dist":62,"atk":"slam","lead":200,"hpLoss":0,"perfect":0,"log":"dash"}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":150,"hpLoss":0,"perfect":0,"log":"dash"}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":120,"hpLoss":0,"perfect":1,"log":"dash perfect@100"}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":80,"hpLoss":0,"perfect":1,"log":"dash perfect@67"}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":50,"hpLoss":0,"perfect":1,"log":"dash perfect@33"}
+{"id":"forge_brute","dist":62,"atk":"slam","lead":30,"hpLoss":22,"perfect":0,"log":"dash"}

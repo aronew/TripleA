@@ -66,6 +66,7 @@ void main() {
   }
   if (vQ.y > 0.5) { em = col; col = vec3(0.0); } // glow-only sprite
   vec3 W = vec3(1.0, 0.98, 0.94);
+  em += col * vQ.z; // self-light floor: actors keep a minimum lit value regardless of ambient (G-009)
   oAlb = vec4(mix(col, W, vP.w), 1.0);
   oEm = vec4(mix(em, W, vP.w), 1.0);
 }`;
