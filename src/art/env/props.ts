@@ -261,8 +261,10 @@ const MAKERS: Record<string, Maker> = {
       if (inner && !rib) {
         const hot = 1 - Math.abs(u - 0.5) * 2;
         const pul = Math.sin(y * 0.35) * 0.15;
-        c = hot + pul > 0.75 ? K('ember', 7) : hot + pul > 0.45 ? K('ember', 6) : K('ember', 4);
-        e.set(x, y, c);
+        c = hot + pul > 0.8 ? K('ember', 6) : hot + pul > 0.45 ? K('ember', 5) : K('ember', 3);
+        if ((y - 20) % 12 === 0) c = K('steel', 1);
+        else if ((y - 20) % 12 === 1) c = K('ink', 2);
+        else e.set(x, y, darken(c, 1));
       } else c = rib ? (u < 0.5 ? K('steel', 2) : K('steel', 0)) : u < 0.3 ? K('steel', 1) : K('ink', 4);
       g.set(x, y, c);
     }
@@ -286,8 +288,14 @@ const MAKERS: Record<string, Maker> = {
     const g = new Buf(34, 46), e = new Buf(34, 46);
     box(g, 1, 18, 32, 6, 20, { ...m, top: K('ink', 5), face: K('ink', 3) });
     g.poly([[8, 18], [10, 2], [24, 2], [26, 18]], K('ink', 4)); g.vline(10, 2, 18, K('steel', 0));
-    g.rect(9, 27, 16, 8, K('ember', 4)); e.rect(9, 27, 16, 8, K('ember', 4));
-    for (let x = 10; x < 24; x += 3) { g.set(x, 30, K('ember', 6)); e.set(x, 30, K('ember', 6)); }
+    // arched firebox mouth with coals
+    for (let y = 26; y < 36; y++) for (let x = 9; x < 25; x++) {
+      const inside = y > 29 || Math.hypot(x - 16.5, y - 30) < 8;
+      if (!inside) continue;
+      const c = y > 32 ? ((x + y) % 3 === 0 ? K('ember', 6) : K('ember', 4)) : y > 29 ? K('ember', 2) : K('ink', 1);
+      g.set(x, y, c); if (y > 29) e.set(x, y, c);
+    }
+    g.hline(8, 25, 25, K('steel', 1));
     return finish(g, e, 17, 45, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 }, lights: [L(0, -12, 100, 0xf5822a, 1.1, 0.3)] });
   },
   anvil(v, b, m) {

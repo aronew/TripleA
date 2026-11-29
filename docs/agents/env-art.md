@@ -1,13 +1,92 @@
 # Environment Art — notes, API, report
 
-Status: STEP-0 stub API live (`src/art/env/index.ts`). Real renderer in progress; the API shape below is stable.
+## Files
+- `src/art/env/index.ts` public API · `types.ts` layer contract · `bake.ts` DOM-free bake core · `layout.ts` autotiler
+- `styles/index.ts` (5 biome styles) + `styles/common.ts` · `style.ts` material helpers · `props.ts` · `decals.ts`
+- `pal.ts` / `buf.ts` / `noise.ts` (palette-locked packed raster, deterministic noise) · `samples.ts` sample maps
+- `gallery/env.html|ts` (`?biome=labgame|lab|hub|ashkar|ulun|verge&x=&y=&mode=lit|albedo|light|sheet&t=`)
+- `tests/env/autotile.test.ts` (8 tests) · captures in `captures/env-art/`
 
-## API (import from `@/art/env`)
-- `renderMapLayers(map: LogicalMap): MapLayers` — see `src/art/env/types.ts` for the layer order contract.
-- `getBiomeAmbient(biome): number`, `getPropSprite(kind, variant, biome)`, `listPropKinds(biome)`,
-  `getDoorSprite(biome, 'h'|'v', 'open'|'closed'|'sealed', lengthTiles)`.
-- UpperSprite: draw canvas top-left at (x, y); actor feet y < sortY → actor drawn behind.
-- PropPlacement (x, y) = top-left tile of the prop footprint.
+## API
+- `renderMapLayers(map) → { ground, groundEmissive, uppers, lights, ambient, animated, chunkSize:256, clearColor }`
+- `getBiomeAmbient`, `getPropSprite(kind, variant, biome) → {canvas, emissive, ox, oy, footprint, tall, lights}`,
+  `listPropKinds`, `getDoorSprite(biome, 'h'|'v', 'closed'|'sealed', lengthTiles) → {canvas, emissive, ox, oy, sortDy}`,
+  `bakeMap` (raw buffers, node-safe).
+- Draw order: ground → animated 'ground' → y-sort(actors, uppers, animated 'upper') → light multiply → emissive add.
+  An actor with feet y < sortY is drawn behind the upper sprite.
+- Props: `PropPlacement.x,y` = top-left tile of the footprint; origin = south-centre of the footprint. Tall props become
+  uppers with `propIndex` (hide it when destroyed). Flat props (debris, vent, cables, chest_base, ring_rope) are baked into the ground.
+- Doors: open = baked floor threshold + frame jambs. Closed/sealed: draw the door sprite at `(door.x*16 - ox, door.y*16 - oy)`
+  with sortY = `door.y*16 + sortDy`.
+
+## Autotiler model
+Every Wall cell is a 32 px block. For each column run of walls: a south face of 32 px is shown where the cell below
+is open, ending exactly on the footprint (collision == visual). Runs with void above grow their tops 32 px into the void.
+Small free-standing wall blocks project true 3/4 (they occlude actors behind). South walls of rooms are a cutaway: the top
+stays on the footprint, with a 6 px parapet lip that hides the feet of actors hugging it, and an outer face hangs into the void.
+Thin walls between rooms shrink their face instead of covering floor. Low cover is a 12 px block. Wall pixels are merged
+per tile row into strips up to 1024 px wide, with sortY = (row+1)*16. The engine lab has 46 uppers (was about 190).
+
+## Prop kinds
+- All biomes: pillar, monolith, statue, brazier, console, crate, debris, vent, cables, banner, crystal, sarcophagus, chest_base, shrine.
+- lab: + ring_post, ring_rope, window, bulkhead_door.
+- hub: + hearth_reactor (4×2), shop_counter (3×1), forge, anvil, star_chart (3×2), ring_post, ring_rope, bulkhead_door, window.
+- ashkar: + crucible.
+- ulun: + coral, data_stack.
+- verge: + tomb, halo_fragment.
+- Aliases: reliquary→tomb, obelisk→monolith, terminal→console, chest→chest_base, pylon→ring_post.
+
+## Animated tiles
+- Liquids: one AnimatedTile per 256 px chunk that contains hazard. It is cropped to the hazard bbox, has 6 frames (lava 160 ms, others 140 ms),
+  and loops seamlessly using circular noise offsets. Frame 0 is already baked into the ground, so ignoring it is safe.
+- Flames on braziers, the reactor and the ashkar vents are 'upper' animated tiles with 4 frames at 90–110 ms.
+
+## Lighting
+- Ambient: lab 0x5c6680, hub 0x4c4862, ashkar 0x564048, ulun 0x3e5a66, verge 0x463a5e.
+- Lights are added: a fill light per non-corridor room. Maps without rooms (the lab) get an implicit arena room plus a warm centre key and a fill grid.
+- Wall-feature sconces: lab strip/screens, hub lamps/windows, ashkar crucible alcoves/glyphs, ulun coral/rose windows, verge reliquaries.
+- Lava/water/rift glow is one light per 3×3 hazard block. Prop lights come from props.
+
+## Performance
+- About 110–140 ms for the 40×24 lab and 250–480 ms for the 46×34 samples (browser).
+- 160×160 stress map (about 25 % walls) under node: about 4.6 s. That is too slow for loading during play. Bake it behind the floor-transition screen or in a worker.
+  Hot spots: per-pixel noise (vnoise/voronoi) and the wall-top hex voronoi.
+
+## Critique log (captures in captures/env-art)
+- **Lab** r1: a monochrome navy grid, salt-and-pepper floor noise, no training ring (the map has no rooms), a flat pit, weak light pools.
+  r2: ring motif via the implicit room, a hazard-striped pit rim, clean plates; the blotchy wear was still too strong. r3 (real game, lab_game_r3):
+  readable and clinical. Remaining: still mostly one hue, side walls bland, the north face is mostly off-screen at the camera start.
+- **Ashkar** r1: a garish quilt floor (ochre and teal slabs, ash patches), glowing-crack noise everywhere, a speckled pit glow, green spoke lines.
+  r2: better, but brown slabs remained. r3: cohesive dark basalt; the lava reads instantly (crust plates plus glowing seams plus the bank); the columnar-basalt north face
+  with alcove glows works. Remaining: the floor is a bit flat away from lights, teal accent slabs are too green under light, the ritual ring is faint.
+- **Hub** r1: rust-coloured grating everywhere, the rug ring looked like an enemy telegraph, the forge was a yellow block, the reactor was a white blob.
+  r2/r3: filled woven rug, caged reactor with bands, arched firebox, darker bulkhead tops. Remaining: the south-wall tops are a large flat band,
+  the lamps/windows are small, the star chart and shop are under-scaled.
+- **Ulun** r1: strong mood (diamond tiles, arched data-stacks, coral glows, charged water). The bridge extended onto the floor (fixed in the sample).
+  Remaining: puddle decals are blobby and the pit is hard to tell from shadow.
+- **Verge** r1: violent void-vein noise and a brown/blue quilt. r3: veins masked to rare zones, bone slabs; tomb niches and crimson
+  reliquaries read well. Remaining: the rift is very saturated (intentional for a hazard) and the bone walls are close in value to the floor where lit.
+
+## Known defects
+- Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
+- The bridge has no side rails.
+- Bake time for large maps (see above).
+- Gallery lighting is only an approximation of the engine light buffer.
+- Sample-map props can overlap.
 
 ## Integration requests
-(see final report below)
+- **Procgen**: make north walls (walls with floor to the south) 2 or more tiles thick, and horizontal walls between two rooms 3 or more tiles thick
+  (thinner walls fall back to a short face).
+  Fill RoomInfo so fill lights and room motifs work.
+- **Procgen: per-biome props.**
+  - Ashkar: braziers along north walls, crucible as the landmark, vents near lava.
+  - Ulun: data_stack, coral.
+  - Verge: tomb, halo_fragment.
+  - Every biome: pillar pairs at entrances, a shrine in rest rooms, chest_base under chests, a statue or monolith in large rooms.
+  - Hub: hearth_reactor, shop_counter, forge+anvil, star_chart, ring_post×4 + ring_rope.
+- **Engine**:
+  - Implement `animated` (global clock) and draw door sprites for closed/sealed doors.
+  - Hide uppers by `propIndex` when a prop is destroyed.
+  - Use `clearColor`.
+  - Expected light model: ambient + Σ colour·intensity·quantised falloff (about 5 steps), with flicker.
+  - Bake maps behind a loading/transition screen.

@@ -39,6 +39,7 @@ interface Ctx {
   segFeat: Map<number, { seg: { x0: number; x1: number }; feats: Feature[] }>; // key b*w+x
   roomAt: Int16Array; // per cell -> room index or -1
   doorAt: Int16Array; // per cell -> door index or -1
+  rooms: RoomInfo[];
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -113,18 +114,28 @@ function makeCtx(map: LogicalMap, st: Style, lay: Layout): Ctx {
     for (let x = s.x0; x <= s.x1; x++) segFeat.set(s.row * map.w + x, entry);
   }
   const roomAt = new Int16Array(map.w * map.h).fill(-1);
-  map.rooms.forEach((r, i) => {
+  const rooms = implicitRooms(map);
+  rooms.forEach((r, i) => {
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
       if (x < 0 || y < 0 || x >= map.w || y >= map.h) continue;
       const k = y * map.w + x;
-      if (roomAt[k] < 0 || map.rooms[roomAt[k]].kind === 'corridor') roomAt[k] = i;
+      if (roomAt[k] < 0 || rooms[roomAt[k]].kind === 'corridor') roomAt[k] = i;
     }
   });
   const doorAt = new Int16Array(map.w * map.h).fill(-1);
   map.doors.forEach((d, i) => {
     for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) if (x >= 0 && y >= 0 && x < map.w && y < map.h) doorAt[y * map.w + x] = i;
   });
-  return { map, st, lay, runAt, segFeat, roomAt, doorAt };
+  return { map, st, lay, runAt, segFeat, roomAt, doorAt, rooms };
+}
+
+/** maps without RoomInfo (combat lab) get one implicit arena room over the open bounding box */
+export function implicitRooms(map: LogicalMap): RoomInfo[] {
+  if (map.rooms.length) return map.rooms;
+  let x0 = map.w, y0 = map.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) if (isFloorish(cellAt(map, x, y))) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  if (x1 < 0) return [];
+  return [{ id: 0, kind: 'arena', templateId: 'implicit', x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, depth: 0, onMainPath: true, connections: [], intensity: 0, spawnPoints: [], markers: [] }];
 }
 
 // =====================================================================================  GROUND
@@ -172,7 +183,7 @@ function paintGround(ctx: Ctx, g: Buf, e: Buf, cx: number, cy: number) {
     const c = cellAt(map, tx, ty);
     const ox = tx * TILE - cx, oy = ty * TILE - cy;
     const k = ty * map.w + tx;
-    const room = ctx.roomAt[k] >= 0 ? map.rooms[ctx.roomAt[k]] : null;
+    const room = ctx.roomAt[k] >= 0 ? ctx.rooms[ctx.roomAt[k]] : null;
     const motif = room && st.motif && room.kind !== 'corridor' ? room : null;
     for (let ly = 0; ly < TILE; ly++) for (let lx = 0; lx < TILE; lx++) {
       const x = tx * TILE + lx, y = ty * TILE + ly;
@@ -286,6 +297,12 @@ function groundShadows(ctx: Ctx, g: Buf, tx: number, ty: number, ox: number, oy:
     // near lip of pits / liquid to the north: bright edge
     if ((N === Cell.Pit || N === Cell.Hazard) && ly === 0) { g.set(X, Y, shade(g.get(X, Y), 1)); continue; }
     if ((N === Cell.Pit || N === Cell.Hazard) && ly === 1) s = Math.max(s, 1);
+    if (ctx.st.id === 'lab' || ctx.st.id === 'hub') {
+      const near = (N === Cell.Pit && ly < 4) || (S === Cell.Pit && ly > 11) || (Wc === Cell.Pit && lx < 4) || (E === Cell.Pit && lx > 11)
+        || (NW === Cell.Pit && lx < 4 && ly < 4) || (NE === Cell.Pit && lx > 11 && ly < 4)
+        || (cellAt(map, tx - 1, ty + 1) === Cell.Pit && lx < 4 && ly > 11) || (cellAt(map, tx + 1, ty + 1) === Cell.Pit && lx > 11 && ly > 11);
+      if (near && !(N === Cell.Pit && ly === 0)) { g.set(X, Y, (((X + Y) >> 2) & 1) ? pc('ember', 3) : pc('ink', 1)); continue; }
+    }
     if (s) g.darkenAt(X, Y, s);
   }
 }
@@ -600,8 +617,13 @@ function bakeLights(ctx: Ctx): LightDef[] {
     }
   }
   // room fill lights keep combat floors readable
-  for (const room of map.rooms) {
+  for (const room of ctx.rooms) {
     if (room.kind === 'corridor') continue;
+    if (room.templateId === 'implicit') {
+      // arena: warm key light at centre + cool fill grid
+      out.push({ x: (room.x + room.w / 2) * TILE, y: (room.y + room.h / 2) * TILE, radius: Math.min(room.w, room.h) * TILE * 0.55, color: 0xffb45c, intensity: 0.4, flicker: 0.03 });
+      continue;
+    }
     let open = 0;
     for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) if (isFloorish(cellAt(map, x, y))) open++;
     if (open < 12) continue;

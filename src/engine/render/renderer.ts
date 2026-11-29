@@ -70,7 +70,7 @@ export interface ChunkIn { x: number; y: number; canvas: AnyCanvas }
 class ChunkLayer {
   group = new THREE.Group();
   private items: Array<{ mesh: THREE.Mesh; x: number; y: number; w: number; h: number; mat: THREE.ShaderMaterial }> = [];
-  constructor(private geo: THREE.BufferGeometry, private black = 0) {}
+  constructor(private geo: THREE.BufferGeometry, private black = 0, private additive = false) {}
   set(chunks: ChunkIn[]) {
     this.clear();
     for (const c of chunks) {
@@ -81,10 +81,11 @@ class ChunkLayer {
         glslVersion: THREE.GLSL3, vertexShader: S.CHUNK_VS, fragmentShader: S.CHUNK_FS,
         uniforms: { uCam: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(RW, RH) }, uRect: { value: new THREE.Vector4(c.x, c.y, c.canvas.width, c.canvas.height) }, uTex: { value: tex }, uBlack: { value: this.black } },
         depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
+        blending: this.additive ? THREE.CustomBlending : THREE.NoBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       });
       const mesh = new THREE.Mesh(this.geo, mat);
       mesh.frustumCulled = false;
-      mesh.renderOrder = 0;
+      mesh.renderOrder = this.black;
       this.group.add(mesh);
       this.items.push({ mesh, x: c.x, y: c.y, w: c.canvas.width, h: c.canvas.height, mat });
     }
@@ -121,14 +122,17 @@ export class Renderer {
   readonly uiCtx: CanvasRenderingContext2D;
   private uiTex: THREE.CanvasTexture;
 
-  private rtAlb = rt(RW, RH); private rtEm = rt(RW, RH, true); /* linear: composite samples exact texel centres, glow-down gets free 2x2 averaging */ private rtLight = rt(Math.ceil(RW / 2), Math.ceil(RH / 2)); private rtComp = rt(RW, RH);
+  /** MRT scene target: textures[0] albedo, textures[1] emissive (linear: composite samples exact texel centres; glow-down gets free 2x2 averaging) */
+  private rtScene = (() => { const t = new THREE.WebGLRenderTarget(RW, RH, { count: 2, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }); for (const x of t.textures) x.colorSpace = THREE.NoColorSpace; t.textures[1].minFilter = THREE.LinearFilter; t.textures[1].magFilter = THREE.LinearFilter; return t; })();
+  private get texAlb() { return this.rtScene.textures[0]; }
+  private get texEm() { return this.rtScene.textures[1]; } private rtLight = rt(Math.ceil(RW / 2), Math.ceil(RH / 2)); private rtComp = rt(RW, RH);
   private rtGlowA = rt(Math.ceil(RW / 4), Math.ceil(RH / 4), true); private rtGlowB = rt(Math.ceil(RW / 4), Math.ceil(RH / 4), true);
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private quadGeo = new THREE.BufferGeometry();
   private fsQuad: THREE.Mesh;
 
-  private sceneAlb = new THREE.Scene(); private sceneEm = new THREE.Scene(); private sceneLight = new THREE.Scene(); private sceneFs = new THREE.Scene();
-  private spritesAlb: InstBatch; private spritesEm: InstBatch; private spritesAdd: InstBatch;
+  private sceneMain = new THREE.Scene(); private sceneLight = new THREE.Scene(); private sceneFs = new THREE.Scene();
+  private sprites: InstBatch; private spritesAdd: InstBatch;
   private shadows: InstBatch; private telegraphs: InstBatch; private lightsB: InstBatch;
   private ground: ChunkLayer; private groundEm: ChunkLayer;
   private matGlowDown: THREE.ShaderMaterial; private matBlur: THREE.ShaderMaterial; private matComp: THREE.ShaderMaterial; private matFinal: THREE.ShaderMaterial;
@@ -197,10 +201,9 @@ export class Renderer {
       return m;
     };
     const add = THREE.CustomBlending;
-    const SPR = ['aRect', 'aUV', 'aP', 'aTint'];
+    const SPR = ['aRect', 'aUV', 'aP', 'aTint', 'aEm', 'aQ'];
     const DEC = ['aRect', 'aA', 'aB', 'aC'];
-    this.spritesAlb = new InstBatch(SPR, 1024, spriteMat(0, THREE.NoBlending));
-    this.spritesEm = new InstBatch(SPR, 1024, spriteMat(0, THREE.NoBlending));
+    this.sprites = new InstBatch(SPR, 1024, spriteMat(0, THREE.NoBlending));
     this.spritesAdd = new InstBatch(SPR, 512, spriteMat(1, add));
     this.shadows = new InstBatch(DEC, 128, worldMat(S.DECAL_VS, S.DECAL_FS, THREE.NormalBlending));
     const teleMat = worldMat(S.DECAL_VS, S.DECAL_FS, add);
@@ -210,21 +213,19 @@ export class Renderer {
     lightMat.blendSrc = THREE.OneFactor; lightMat.blendDst = THREE.OneFactor;
     this.lightsB = new InstBatch(['aRect', 'aL', 'aCol'], 128, lightMat);
 
-    this.ground = new ChunkLayer(this.quadGeo);
-    this.groundEm = new ChunkLayer(this.quadGeo);
-    for (const m of [this.ground.group]) this.sceneAlb.add(m);
-    this.shadows.mesh.renderOrder = 1; this.spritesAlb.mesh.renderOrder = 2;
-    this.sceneAlb.add(this.shadows.mesh, this.spritesAlb.mesh);
-    this.sceneEm.add(this.groundEm.group);
-    this.telegraphs.mesh.renderOrder = 1; this.spritesEm.mesh.renderOrder = 2; this.spritesAdd.mesh.renderOrder = 3;
-    this.sceneEm.add(this.telegraphs.mesh, this.spritesEm.mesh, this.spritesAdd.mesh);
+    this.ground = new ChunkLayer(this.quadGeo, 0);
+    this.groundEm = new ChunkLayer(this.quadGeo, 1, true);
+    // single MRT pass: ground → ground emissive (add) → shadows → telegraphs (add, emissive only) → y-sorted sprites → additive VFX
+    this.groundEm.group.renderOrder = 1; this.shadows.mesh.renderOrder = 2; this.telegraphs.mesh.renderOrder = 3;
+    this.sprites.mesh.renderOrder = 4; this.spritesAdd.mesh.renderOrder = 5;
+    this.sceneMain.add(this.ground.group, this.groundEm.group, this.shadows.mesh, this.telegraphs.mesh, this.sprites.mesh, this.spritesAdd.mesh);
     this.sceneLight.add(this.lightsB.mesh);
 
     const fsMat = (fs: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.FS_VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false });
-    this.matGlowDown = fsMat(S.GLOW_DOWN_FS, { tSrc: { value: this.rtEm.texture }, uTexel: { value: new THREE.Vector2(1 / RW, 1 / RH) } });
+    this.matGlowDown = fsMat(S.GLOW_DOWN_FS, { tSrc: { value: this.texEm }, uTexel: { value: new THREE.Vector2(1 / RW, 1 / RH) } });
     this.matBlur = fsMat(S.BLUR_FS, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
     this.matComp = fsMat(S.COMPOSITE_FS, {
-      tAlb: { value: this.rtAlb.texture }, tEm: { value: this.rtEm.texture }, tLight: { value: this.rtLight.texture }, tGlow: { value: this.rtGlowA.texture },
+      tAlb: { value: this.texAlb }, tEm: { value: this.texEm }, tLight: { value: this.rtLight.texture }, tGlow: { value: this.rtGlowA.texture },
       uGlow: { value: 1 }, uVig: { value: 0.4 }, uLowHp: { value: 0 }, uSlow: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 },
       uRes: { value: new THREE.Vector2(RW, RH) }, uPad: { value: PAD },
     });
@@ -321,6 +322,37 @@ export class Renderer {
     (d.kind === 'shadow' ? this.decalsShadow : this.decalsTele).push(v);
   }
 
+  /**
+   * Bake non-flickering map lights once into a half-res world-space texture; each frame it is drawn as ONE quad
+   * into the light buffer instead of N light quads (big win on software GL). Flickering lights stay dynamic.
+   */
+  private staticLight: { rt: THREE.WebGLRenderTarget; mesh: THREE.Mesh; w: number; h: number } | null = null;
+  setStaticLights(lights: Array<{ x: number; y: number; radius: number; color: number; intensity: number }>, worldW: number, worldH: number) {
+    if (this.staticLight) { this.sceneLight.remove(this.staticLight.mesh); this.staticLight.rt.dispose(); this.staticLight = null; }
+    if (!lights.length) return;
+    const w = Math.ceil(worldW / 2), h = Math.ceil(worldH / 2);
+    const target = rt(w, h);
+    // render lights with a camera covering the whole map: reuse light shader with uCam=0, uRes=world size
+    for (const l of lights) this.light(l.x, l.y, l.radius, l.color, l.intensity);
+    this.lightsB.begin(); for (const l of this.lightList) this.lightsB.push(l); this.lightsB.end();
+    this.lightList.length = 0;
+    const m = this.lightsB.material;
+    const cam0 = (m.uniforms.uCam.value as THREE.Vector2).clone(), res0 = (m.uniforms.uRes.value as THREE.Vector2).clone();
+    (m.uniforms.uCam.value as THREE.Vector2).set(0, 0); (m.uniforms.uRes.value as THREE.Vector2).set(worldW, worldH);
+    this.gl.setRenderTarget(target); this.gl.setClearColor(0x000000, 1); this.gl.clear(); this.gl.render(this.sceneLight, this.cam);
+    (m.uniforms.uCam.value as THREE.Vector2).copy(cam0); (m.uniforms.uRes.value as THREE.Vector2).copy(res0);
+    this.gl.setRenderTarget(null);
+    const mat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: S.CHUNK_VS, fragmentShader: S.STATIC_LIGHT_FS,
+      uniforms: { uCam: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(RW, RH) }, uRect: { value: new THREE.Vector4(0, 0, worldW, worldH) }, uTex: { value: target.texture } },
+      depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    });
+    this.worldMats.push(mat);
+    const mesh = new THREE.Mesh(this.quadGeo, mat); mesh.frustumCulled = false; mesh.renderOrder = -1;
+    this.sceneLight.add(mesh);
+    this.staticLight = { rt: target, mesh, w, h };
+  }
+
   light(x: number, y: number, radius: number, color: number, intensity: number) {
     if (intensity <= 0.001 || radius < 2) return;
     this.lightList.push([x - radius, y - radius, radius * 2, radius * 2, x, y, radius, intensity,
@@ -339,23 +371,19 @@ export class Renderer {
     // sort + fill sprite batches (cull to padded view)
     const list = this.cmds.slice(0, this.ncmd).filter((c) => c.x < camX + RW + 64 && c.x + c.w > camX - 64 && c.y < camY + RH + 64 && c.y + c.h > camY - 64);
     list.sort((a, b) => a.layer - b.layer || a.sortY - b.sortY || a.seq - b.seq);
-    this.spritesAlb.begin(); this.spritesEm.begin(); this.spritesAdd.begin();
-    const v = new Array(16);
-    const put = (b: InstBatch, c: Cmd, e: AtlasEntry, r: number, g: number, bl: number, flash: number) => {
+    this.sprites.begin(); this.spritesAdd.begin();
+    const v = new Array(24);
+    for (const c of list) {
+      const e = c.e, em = c.em;
       v[0] = c.x; v[1] = c.y; v[2] = c.w; v[3] = c.h;
       v[4] = e.x; v[5] = e.y; v[6] = e.w; v[7] = e.h;
-      v[8] = e.layer; v[9] = c.flip; v[10] = c.alpha; v[11] = flash;
-      v[12] = r; v[13] = g; v[14] = bl; v[15] = c.rot;
-      b.push(v);
-    };
-    for (const c of list) {
-      if (c.additive) { put(this.spritesAdd, c, c.e, c.r, c.g, c.b, c.flash); continue; }
-      if (c.glow) { put(this.spritesEm, c, c.e, c.r, c.g, c.b, c.flash); continue; }
-      put(this.spritesAlb, c, c.e, c.r, c.g, c.b, c.flash);
-      if (c.em) put(this.spritesEm, c, c.em, 1, 1, 1, c.flash);
-      else if (!c.noOcclude || c.flash > 0) put(this.spritesEm, c, c.e, 0, 0, 0, c.flash);
+      v[8] = e.layer; v[9] = c.flip; v[10] = c.alpha; v[11] = c.flash;
+      v[12] = c.r; v[13] = c.g; v[14] = c.b; v[15] = c.rot;
+      v[16] = em ? em.x : 0; v[17] = em ? em.y : 0; v[18] = em ? em.w : 0; v[19] = em ? em.h : 0;
+      v[20] = em ? em.layer : 0; v[21] = c.glow ? 1 : 0; v[22] = 0; v[23] = 0;
+      (c.additive ? this.spritesAdd : this.sprites).push(v);
     }
-    this.spritesAlb.end(); this.spritesEm.end(); this.spritesAdd.end();
+    this.sprites.end(); this.spritesAdd.end();
     this.shadows.begin(); for (const d of this.decalsShadow) this.shadows.push(d); this.shadows.end();
     this.telegraphs.begin(); for (const d of this.decalsTele) this.telegraphs.push(d); this.telegraphs.end();
     this.lightsB.begin(); for (const l of this.lightList) this.lightsB.push(l); this.lightsB.end();
@@ -363,10 +391,8 @@ export class Renderer {
 
     gl.setViewport(0, 0, RW, RH);
     if (this.profile) { this.gl.getContext().finish(); this.pt = performance.now(); }
-    gl.setRenderTarget(this.rtAlb); gl.setClearColor(0x04060b, 1); gl.clear(); gl.render(this.sceneAlb, this.cam);
-    this.mark('albedo');
-    gl.setRenderTarget(this.rtEm); gl.setClearColor(0x000000, 1); gl.clear(); if (this.passes.emissive) gl.render(this.sceneEm, this.cam);
-    this.mark('emissive');
+    gl.setRenderTarget(this.rtScene); gl.setClearColor(0x000000, 1); gl.clear(); gl.render(this.sceneMain, this.cam);
+    this.mark('scene(mrt)');
     const [ar, ag, ab] = this.ambient;
     gl.setRenderTarget(this.rtLight); gl.setClearColor(new THREE.Color(ar / 2, ag / 2, ab / 2), 1); gl.clear(); if (this.passes.lights) gl.render(this.sceneLight, this.cam);
     this.mark('lights');
@@ -374,11 +400,6 @@ export class Renderer {
     const gw = this.rtGlowA.width, gh = this.rtGlowA.height;
     if (this.passes.glow) {
     this.fsQuad.material = this.matGlowDown;
-    gl.setRenderTarget(this.rtGlowA); gl.render(this.sceneFs, this.cam);
-    this.fsQuad.material = this.matBlur;
-    this.matBlur.uniforms.tSrc.value = this.rtGlowA.texture; (this.matBlur.uniforms.uDir.value as THREE.Vector2).set(1 / gw, 0);
-    gl.setRenderTarget(this.rtGlowB); gl.render(this.sceneFs, this.cam);
-    this.matBlur.uniforms.tSrc.value = this.rtGlowB.texture; (this.matBlur.uniforms.uDir.value as THREE.Vector2).set(0, 1 / gh);
     gl.setRenderTarget(this.rtGlowA); gl.render(this.sceneFs, this.cam);
     }
     this.mark('glow');

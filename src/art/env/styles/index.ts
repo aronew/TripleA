@@ -113,7 +113,7 @@ function make(p: Params, o: Partial<Style> & Pick<Style, 'floor' | 'face' | 'haz
       let c = dith(x, y, p.bankB, K('ink', 1), Math.min(1, t * 2));
       if (t > 0.5) c = dith(x, y, K('ink', 1), p.pitDeep, (t - 0.5) * 2);
       let e: Col = 0;
-      if (p.pitGlow && depth > 18 && vnoise(x, y, 9, 5) > 0.6 && hash2(x, y, 4) > 0.55) { c = p.pitGlow; e = p.pitGlow; }
+      if (p.pitGlow && depth > 22 && vnoise(x, y, 12, 5) > 0.68 && hash2(x, y, 4) > 0.8) { c = p.pitGlow; e = p.pitGlow; }
       return [c, e];
     },
     top(x, y, e) { return topRim(p.topBase(x, y), e, p.topHi, p.topFront, p.topLo); },
@@ -166,21 +166,24 @@ const lab = make({
     if (e.t === 0 || e.l === 0) return K('ink', 5);
     // corner rivets
     if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2)) return K('steel', 0);
-    const tone = s.id > 0.7 ? K('ink', 5) : K('ink', 4);
-    let c = grain(x, y, tone, shade(tone, 1), 2, 0.2);
-    // grid scribe lines on plates
-    if ((e.l === 16) && hash2(s.x, s.y, 3) > 0.6) c = darken(tone, 1);
-    const wear = fbm(x, y, 40, 8);
-    if (wear > 0.66) c = dith(x, y, c, K('steel', 0), (wear - 0.66) * 3);
+    const tone = s.id > 0.72 ? K('ink', 5) : K('ink', 4);
+    let c = tone;
+    if (e.b === 1 || e.r === 1) c = K('ink', 3);
+    // tread pattern on a few plates; scribe line splitting others
+    if (s.id < 0.18 && e.l > 3 && e.r > 3 && e.t > 3 && e.b > 3 && ((x + 2 * y) % 6 === 0)) c = K('ink', 3);
+    if (s.id > 0.5 && s.id < 0.62 && e.l === 15) c = K('ink', 3);
+    if (s.id > 0.5 && s.id < 0.62 && e.l === 16) c = K('ink', 5);
+    const wear = vnoise(x, y, 24, 8);
+    if (wear > 0.8 && hash2(x, y, 1) < (wear - 0.8) * 1.5) c = shade(c, 1);
     return c;
   },
   motif(room: RoomInfo, x, y, b) {
     // painted training ring
     const q = roomPolar(room, x, y);
     const R = q.R * 0.78;
-    const worn = fbm(x, y, 6, 55) > 0.72;
-    const paint = (Math.abs(q.r - R) < 1.5) || (Math.abs(q.r - R * 0.35) < 1) || (q.r < R * 0.35 && (Math.abs(q.dx) < 0.8 || Math.abs(q.dy) < 0.8));
-    if (paint && !worn) return K('bone', 3);
+    const worn = hash2(x >> 1, y >> 1, 55) > 0.8;
+    const paint = (Math.abs(q.r - R) < 1) || (Math.abs(q.r - R * 0.35) < 1) || (q.r < R * 0.35 && (Math.abs(q.dx) < 0.8 || Math.abs(q.dy) < 0.8));
+    if (paint && !worn) return K('bone', 2);
     if (Math.abs(q.r - R) < 3.5 && !worn && ((Math.floor(q.a * 20) & 1) === 0) && q.r > R) return K('ember', 2);
     return 0;
   },
@@ -234,10 +237,12 @@ const hub = make({
   topBase: (x, y) => {
     const s = plates(x, y, 16, 32, 8, 5);
     const b = bevel(s, x, y);
-    if (b === -1) return K('steel', 0);
-    return grain(x, y, K('steel', 1), K('steel', 0), 6, 0.25);
+    if (b === -1) return K('ink', 3);
+    const e = { l: x - s.x, t: y - s.y };
+    if ((e.l === 3 || e.l === 12) && (e.t === 3 || e.t === 28)) return K('steel', 1);
+    return s.id > 0.5 ? K('ink', 5) : K('steel', 0);
   },
-  topHi: K('steel', 2), topFront: K('steel', 3), topLo: K('ink', 4),
+  topHi: K('steel', 1), topFront: K('steel', 2), topLo: K('ink', 3),
   lowBase: K('bone', 2), lowFace: K('ink', 4),
   bankA: K('steel', 0), bankB: K('ink', 2), pitDeep: K('ink', 0), pitGlow: K('ember', 0),
   doorFrame: { a: K('steel', 0), b: K('steel', 1), c: K('steel', 2), glow: K('ember', 4) },
@@ -250,7 +255,7 @@ const hub = make({
     if (e.r === 0 || e.b === 0) return K('ink', 2);
     if (e.t === 0 || e.l === 0) return K('ink', 5);
     if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2)) return K('steel', 0);
-    if (s.id < 0.12) { // grating plate: slots over a warm under-deck
+    if (s.id < 0.05) { // grating plate: slots over a warm under-deck
       if (e.l > 2 && e.r > 2 && e.t > 2 && e.b > 2) return (x & 1) ? K('ink', 1) : K('ink', 4);
     }
     const tone = s.id > 0.6 ? K('ink', 4) : s.id > 0.3 ? K('ink', 4) : K('ink', 3);
@@ -261,17 +266,19 @@ const hub = make({
   },
   floorEm(x, y) {
     const s = plates(x, y, 32, 16, 16, 31);
-    if (s.id < 0.12) { const lx = x - s.x, ly = y - s.y; if (lx > 2 && lx < 29 && ly > 2 && ly < 13 && (x & 1)) return K('ember', 0); }
+    if (s.id < 0.05) { const lx = x - s.x, ly = y - s.y; if (lx > 2 && lx < 29 && ly > 2 && ly < 13 && (x & 1) && (y % 3 === 0)) return K('ember', 0); }
     return 0;
   },
   motif(room, x, y) {
     if (room.kind !== 'hub' && room.kind !== 'start') return 0;
     const q = roomPolar(room, x, y);
-    const R = q.R * 0.6;
-    if (q.r < R && q.r > R - 10) { // warm hearth rug ring
-      const k = Math.floor(q.r / 2) + Math.floor((q.a + 3.2) * 6);
-      if (q.r > R - 1.5 || q.r < R - 8.5) return K('ember', 1);
-      return (k & 1) ? K('bone', 1) : K('ember', 1);
+    // woven hearth rug: filled oval, bone weave with an ember border and a diamond band
+    const R = q.R * 0.75, rr = Math.hypot(q.dx, q.dy * 1.6);
+    if (rr < R) {
+      if (rr > R - 1.5) return K('ink', 2);
+      if (rr > R - 4) return K('ember', 1);
+      if (Math.abs(rr - (R - 9)) < 2.5) return ((Math.abs(q.dx) + Math.abs(q.dy)) % 6 < 2) ? K('ember', 2) : K('bone', 1);
+      return ((x + y) % 4 === 0) ? K('ink', 4) : K('bone', 1);
     }
     return 0;
   },
@@ -343,24 +350,28 @@ const ashkar = make({
   },
   topHi: K('steel', 1), topFront: K('steel', 2), topLo: K('ink', 2),
   lowBase: K('bone', 2), lowFace: K('ink', 3),
-  bankA: K('ink', 4), bankB: K('ink', 2), pitDeep: K('ink', 0), pitGlow: K('ember', 1),
+  bankA: K('ink', 4), bankB: K('ink', 2), pitDeep: K('ink', 0), pitGlow: 0,
   doorFrame: { a: K('ink', 4), b: K('steel', 0), c: K('steel', 1), glow: K('ember', 4) },
   decals: [{ kind: 'crack', weight: 3, where: 'any' }, { kind: 'ash', weight: 4, where: 'any' }, { kind: 'rubble', weight: 3, where: 'wall' }, { kind: 'scorch', weight: 2, where: 'open' }, { kind: 'slag', weight: 4, where: 'liquid' }, { kind: 'chain', weight: 1, where: 'any' }, { kind: 'bones', weight: 1, where: 'any' }, { kind: 'glyph', weight: 1, where: 'open' }],
   bridgeA: K('steel', 0), bridgeB: K('ink', 3),
 }, {
   floor(x, y) {
     const s = flagstone(x, y, 16, 101);
-    let tones = [K('ink', 3), K('ink', 4), K('bone', 1), K('ink', 3)];
-    if (s.id < 0.05) tones = [K('teal', 1)];
-    let c = slabFloor(x, y, s, tones, K('ink', 1), 3, 0.3);
-    if (s.id > 0.8 && crackAt(x, y, 9, Math.floor(s.id * 100))) c = K('ink', 1);
-    const ash = fbm(x, y, 36, 77);
-    if (ash > 0.63) c = dith(x, y, c, K('bone', 2), (ash - 0.63) * 2.2);
+    const tone = s.id < 0.04 ? K('teal', 1) : s.id > 0.5 && s.id < 0.535 ? K('bone', 1) : s.id > 0.7 ? K('ink', 4) : K('ink', 3);
+    const b = bevel(s, x, y);
+    if (b === -1) return K('ink', 1);
+    let c = tone;
+    if (b === 1) c = shade(tone, 1); else if (b === -0.5) c = darken(tone, 1);
+    else if (hash2(x, y, 3) < 0.05) c = darken(tone, 1);
+    else if (hash2(x, y, 4) < 0.03) c = shade(tone, 1);
+    if (s.id > 0.85 && crackAt(x, y, 9, Math.floor(s.id * 100))) c = K('ink', 1);
+    const ash = vnoise(x, y, 30, 77);
+    if (ash > 0.75 && hash2(x, y, 6) < (ash - 0.75) * 1.5) c = shade(c, 1);
     return c;
   },
   floorEm(x, y) {
     const s = flagstone(x, y, 16, 101);
-    if (s.id > 0.93 && crackAt(x, y, 9, Math.floor(s.id * 100))) return K('ember', 2);
+    if (s.id > 0.975 && crackAt(x, y, 9, Math.floor(s.id * 100), 0.02)) return K('ember', 1);
     return 0;
   },
   motif(room, x, y) {
@@ -369,10 +380,6 @@ const ashkar = make({
     const R = q.R * 0.62;
     if (Math.abs(q.r - R) < 1) return K('teal', 2);
     if (Math.abs(q.r - (R - 4)) < 0.6) return K('teal', 1);
-    if (q.r < R - 4 && q.r > R * 0.4) {
-      const sp = ((q.a / (Math.PI / 4)) % 1 + 1) % 1;
-      if (sp < 0.04 || sp > 0.96) return K('teal', 1);
-    }
     if (Math.abs(q.r - R * 0.4) < 0.7) return K('ember', 1);
     return 0;
   },
@@ -588,13 +595,13 @@ const verge = make({
 }, {
   floor(x, y) {
     const s = plates(x, y, 32, 16, 16, 81);
-    let c = slabFloor(x, y, s, [K('bone', 1), K('ink', 4), K('bone', 1)], K('void', 0), 6, 0.3);
+    let c = slabFloor(x, y, s, [K('bone', 1), K('bone', 1), K('bone', 1), K('ink', 3)], K('void', 0), 6, 0.15);
     const e = { l: x - s.x, t: y - s.y };
     if (s.id > 0.78 && e.t > 4 && e.t < 12 && e.l > 4 && e.l < 27 && (e.t % 3 === 0) && hash2(x >> 1, y, 3) > 0.35) c = K('ink', 3); // inscription
-    if (crackAt(x, y, 20, 9, 0.025)) c = K('void', 2);
+    if (vnoise(x, y, 60, 2) > 0.62 && crackAt(x, y, 20, 9, 0.02)) c = K('void', 2);
     return c;
   },
-  floorEm(x, y) { return crackAt(x, y, 20, 9, 0.012) ? K('void', 1) : 0; },
+  floorEm(x, y) { return vnoise(x, y, 60, 2) > 0.7 && crackAt(x, y, 20, 9, 0.01) ? K('void', 1) : 0; },
   motif(room, x, y) {
     if (!combatRoom(room)) return 0;
     const q = roomPolar(room, x, y);

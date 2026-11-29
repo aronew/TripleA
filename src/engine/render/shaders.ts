@@ -20,13 +20,13 @@ vec4 worldToClip(vec2 w) {
 export const SPRITE_VS = /* glsl */ `
 ${WORLD_VS_HEAD}
 in vec4 aRect;  // x, y (top-left world px), w, h
-in vec4 aUV;    // texel x, y, w, h
+in vec4 aUV;    // albedo texel x, y, w, h
 in vec4 aP;     // layer, flipX, alpha, flash
 in vec4 aTint;  // r, g, b, rotation
+in vec4 aEm;    // emissive texel x, y, w, h (w = 0: none)
+in vec4 aQ;     // emissive layer, kind (0 normal, 1 glow-only), -, -
 out vec2 vLocal;
-flat out vec4 vUV;
-flat out vec4 vP;
-flat out vec4 vTint;
+flat out vec4 vUV; flat out vec4 vP; flat out vec4 vTint; flat out vec4 vEm; flat out vec4 vQ;
 void main() {
   vec2 q = position.xy;
   vec2 lp = q * aRect.zw;
@@ -38,33 +38,36 @@ void main() {
     lp = c + vec2(d.x * cs - d.y * sn, d.x * sn + d.y * cs);
   }
   gl_Position = worldToClip(aRect.xy + lp);
-  vLocal = q; vUV = aUV; vP = aP; vTint = aTint;
+  vLocal = q; vUV = aUV; vP = aP; vTint = aTint; vEm = aEm; vQ = aQ;
 }`;
 
+/** MRT: location 0 = albedo, location 1 = emissive. One raster pass for both layers. */
 export const SPRITE_FS = /* glsl */ `
 precision highp sampler2DArray;
 uniform sampler2DArray uAtlas;
-uniform int uMode; // 0 = normal (dithered alpha), 1 = additive (alpha scales intensity)
+uniform int uMode; // 0 = opaque (dithered alpha), 1 = additive (emissive only, alpha scales intensity)
 in vec2 vLocal;
-flat in vec4 vUV;
-flat in vec4 vP;
-flat in vec4 vTint;
-out vec4 outColor;
+flat in vec4 vUV; flat in vec4 vP; flat in vec4 vTint; flat in vec4 vEm; flat in vec4 vQ;
+layout(location = 0) out vec4 oAlb;
+layout(location = 1) out vec4 oEm;
 ${BAYER}
 void main() {
   vec2 s = clamp(vLocal, 0.0, 0.99999);
   if (vP.y > 0.5) s.x = 0.99999 - s.x;
-  ivec2 tc = ivec2(floor(vUV.xy + s * vUV.zw));
-  vec4 c = texelFetch(uAtlas, ivec3(tc, int(vP.x + 0.5)), 0);
+  vec4 c = texelFetch(uAtlas, ivec3(ivec2(floor(vUV.xy + s * vUV.zw)), int(vP.x + 0.5)), 0);
   if (c.a < 0.5) discard;
   vec3 col = c.rgb * vTint.rgb;
-  col = mix(col, vec3(1.0, 0.98, 0.94), vP.w);
-  if (uMode == 1) {
-    outColor = vec4(col * vP.z, 1.0);
-  } else {
-    if (vP.z < 0.999 && vP.z <= bayer4(gl_FragCoord.xy)) discard;
-    outColor = vec4(col, 1.0);
+  if (uMode == 1) { oAlb = vec4(0.0); oEm = vec4(col * vP.z, 1.0); return; }
+  if (vP.z < 0.999 && vP.z <= bayer4(gl_FragCoord.xy)) discard;
+  vec3 em = vec3(0.0);
+  if (vEm.z > 0.0) {
+    vec4 e = texelFetch(uAtlas, ivec3(ivec2(floor(vEm.xy + s * vEm.zw)), int(vQ.x + 0.5)), 0);
+    if (e.a > 0.5) em = e.rgb;
   }
+  if (vQ.y > 0.5) { em = col; col = vec3(0.0); } // glow-only sprite
+  vec3 W = vec3(1.0, 0.98, 0.94);
+  oAlb = vec4(mix(col, W, vP.w), 1.0);
+  oEm = vec4(mix(em, W, vP.w), 1.0);
 }`;
 
 // ------------------------------------------------------------------ decals (telegraphs, shadows, rings)
@@ -90,7 +93,10 @@ void main() {
 export const DECAL_FS = /* glsl */ `
 in vec2 vWorld;
 flat in vec4 vA; flat in vec4 vB; flat in vec4 vC;
-out vec4 outColor;
+layout(location = 0) out vec4 oAlb;
+layout(location = 1) out vec4 oEm;
+vec4 outColor;
+void emit(bool shadow) { if (shadow) { oAlb = outColor; oEm = vec4(0.0, 0.0, 0.0, outColor.a); } else { oAlb = vec4(0.0); oEm = outColor; } }
 ${BAYER}
 const float PI = 3.14159265;
 void main() {
@@ -108,7 +114,7 @@ void main() {
     if (e > 1.0) discard;
     if (e > 0.62 && (e - 0.62) / 0.38 > bayer4(pix)) discard;
     outColor = vec4(0.016, 0.024, 0.043, 0.5 * alpha);
-    return;
+    emit(true); return;
   }
   if (kind == 5) { // soft disc glow, dithered falloff
     float t = d / vB.y;
@@ -117,7 +123,7 @@ void main() {
     if (f * f < bayer4(pix) * 0.9) discard;
     vec3 c5 = vC.x < 0.5 ? vec3(0.9, 0.28, 0.30) : vC.x < 1.5 ? vec3(0.31, 0.82, 0.90) : vec3(0.96, 0.51, 0.16);
     outColor = vec4(c5 * alpha * 0.55, 1.0);
-    return;
+    emit(false); return;
   }
   bool inside = false, edge = false;
   float fillT = 0.0;
@@ -160,6 +166,7 @@ void main() {
   if (!edge && abs(fillT - prog) < 0.04 && prog < 0.999) col = edgeC * 0.8;
   if (prog >= 1.0) col = edge ? edgeC * 1.3 : col * 1.25;
   outColor = vec4(col * alpha, 1.0);
+  emit(false);
 }`;
 
 // ------------------------------------------------------------------ lights
@@ -207,13 +214,15 @@ void main() {
 }`;
 export const CHUNK_FS = /* glsl */ `
 uniform sampler2D uTex;
-uniform float uBlack;
+uniform float uBlack; // 0 = albedo chunk, 1 = emissive chunk (additive)
 in vec2 vUv;
-out vec4 outColor;
+layout(location = 0) out vec4 oAlb;
+layout(location = 1) out vec4 oEm;
 void main() {
   vec4 c = texture(uTex, vec2(vUv.x, 1.0 - vUv.y));
   if (c.a < 0.5) discard;
-  outColor = vec4(c.rgb * (1.0 - uBlack), 1.0);
+  if (uBlack > 0.5) { oAlb = vec4(0.0); oEm = vec4(c.rgb, 1.0); }
+  else { oAlb = vec4(c.rgb, 1.0); oEm = vec4(0.0, 0.0, 0.0, 1.0); }
 }`;
 
 // ------------------------------------------------------------------ fullscreen
@@ -221,6 +230,7 @@ export const FS_VS = /* glsl */ `
 out vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
+/** Single-pass glow: 12 bilinear taps (each a 2x2 average) in two rings around the quarter-res texel. */
 export const GLOW_DOWN_FS = /* glsl */ `
 uniform sampler2D tSrc;
 uniform vec2 uTexel;
@@ -228,13 +238,12 @@ in vec2 vUv;
 out vec4 outColor;
 void main() {
   vec3 c = vec3(0.0);
-  // 4 bilinear taps = 4x4 box
-  c += texture(tSrc, vUv + vec2(-1.0, -1.0) * uTexel).rgb;
-  c += texture(tSrc, vUv + vec2(1.0, -1.0) * uTexel).rgb;
-  c += texture(tSrc, vUv + vec2(-1.0, 1.0) * uTexel).rgb;
-  c += texture(tSrc, vUv + vec2(1.0, 1.0) * uTexel).rgb;
-  c /= 4.0;
-  // only bright emissive contributes
+  for (int i = 0; i < 6; i++) {
+    float a = float(i) * 1.0472;
+    vec2 d = vec2(cos(a), sin(a));
+    c += texture(tSrc, vUv + d * 2.0 * uTexel).rgb * 0.11;
+    c += texture(tSrc, vUv + vec2(d.y, -d.x) * 5.0 * uTexel).rgb * 0.055;
+  }
   c = max(c - 0.12, 0.0) * 1.3;
   outColor = vec4(c, 1.0);
 }`;
@@ -307,3 +316,9 @@ void main() {
   c = mix(c, ui.rgb, ui.a);
   outColor = vec4(c, 1.0);
 }`;
+
+export const STATIC_LIGHT_FS = /* glsl */ `
+uniform sampler2D uTex;
+in vec2 vUv;
+out vec4 outColor;
+void main() { outColor = vec4(texture(uTex, vec2(vUv.x, 1.0 - vUv.y)).rgb, 1.0); }`;

@@ -55,6 +55,9 @@ export class LabScene implements Scene {
       { x: 20 * TILE, y: 18 * TILE, radius: 90, color: 0x9a6ad0, intensity: 0.35 },
     ];
     // exposure: the env ambient is a hue; normalise so the brightest channel is ~0.78 (lit areas go >1 via lights)
+    // static (non-flickering) map lights are baked once; flickering ones stay per-frame
+    ctx.renderer.setStaticLights(this.mapLights.filter((l) => (l.flicker ?? 0) < 0.06), map.w * TILE, map.h * TILE);
+    this.mapLights = this.mapLights.filter((l) => (l.flicker ?? 0) >= 0.06);
     const amb = hexRgb(layers.ambient);
     const mx = Math.max(...amb, 0.01), k = Math.max(1, 0.78 / mx);
     ctx.renderer.ambient = amb.map((v) => Math.min(1, v * k)) as [number, number, number];
