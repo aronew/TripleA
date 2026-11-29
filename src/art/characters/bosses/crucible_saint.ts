@@ -36,7 +36,7 @@ interface Pose {
   slam?: number; pour?: number; rain?: number; runes?: number; volley?: number; sparks?: number;
   rise?: number;               // robe bob
 }
-const BASE: Pose = { dx: 0, dy: 0, h1: 1.2, h2: 1.75, hRot: 1.6, cru: [50, 86], tilt: 0, melt: 0.5, core: 0.3, halo: 0.1, visor: 0.25, p2: 0 };
+const BASE: Pose = { dx: 0, dy: 0, h1: 1.0, h2: 0.4, hRot: -1.45, cru: [50, 86], tilt: 0, melt: 0.5, core: 0.3, halo: 0.1, visor: 0.25, p2: 0 };
 const P = (o: Partial<Pose>): Pose => ({ ...BASE, ...o });
 
 function drawSaint(p: Pose): Frame {
@@ -69,16 +69,16 @@ function drawSaint(p: Pose): Frame {
   const ct = p.tilt, cc = Math.cos(ct), cs2 = Math.sin(ct);
   const CR = (x: number, y: number): Pt => [p.cru[0] + x * cc - y * cs2, p.cru[1] + x * cs2 + y * cc];
   const bowl = f.part((L) => {
-    sPoly(L, [CR(-14, -3), CR(14, -3), CR(11, 6), CR(5, 10), CR(-5, 10), CR(-11, 6)], BASALT, { bias: 0.05 });
-    sPoly(L, [CR(-15, -5), CR(15, -5), CR(15, -2), CR(-15, -2)], GILT, { bias: 0.1 });
+    sPoly(L, [CR(-16, -4), CR(16, -4), CR(13, 8), CR(6, 13), CR(-6, 13), CR(-13, 8)], BASALT, { bias: 0.05 });
+    sPoly(L, [CR(-17, -6), CR(17, -6), CR(16, -2), CR(-16, -2)], GILT, { bias: 0.1 });
     if (p.p2 > 0.5) for (let k = 0; k < 8; k++) { const [x, y] = CR(-3 + (k % 3), 1 + k); L.px(Math.round(x), Math.round(y), K('ink', 1)); } // crack
   });
   // molten surface (weak point during pour/rain)
   const [, me] = heat(p.melt);
-  for (let x = -13; x <= 13; x++) for (let y = -6; y <= -4; y++) {
-    if (Math.abs(x) > 13 - (y + 6)) continue;
+  for (let x = -15; x <= 15; x++) for (let y = -10; y <= -6; y++) {
+    if (Math.abs(x) > 15 - Math.abs(y + 8) * 2.5) continue;
     const [px, py] = CR(x, y);
-    f.glow(Math.round(px), Math.round(py), y === -6 && Math.abs(x) < 6 ? heat(Math.min(1, p.melt + 0.3))[1] : me);
+    f.glow(Math.round(px), Math.round(py), y <= -9 && Math.abs(x) < 7 ? heat(Math.min(1, p.melt + 0.3))[1] : me);
   }
   if (p.p2 > 0.5) for (let k = 0; k < 8; k++) { const [x, y] = CR(-3 + (k % 3), 1 + k); if (bowl.isSet(Math.round(x), Math.round(y))) f.glow(Math.round(x), Math.round(y), K('ember', 5)); }
 
@@ -88,9 +88,9 @@ function drawSaint(p: Pose): Frame {
     for (const yy of [112, 132]) for (let x = -40; x <= 40; x++) { const xx = Math.round(tx + x), y0 = Math.round(yy + ty * (yy < 120 ? 0.6 : 0.2)); if (L.isSet(xx, y0)) L.px(xx, y0, GILT[1]); }
   });
   // molten seams down the robe
-  for (const sx of [-20, -6, 8, 22]) for (let y = 98; y < OY - 1; y += 1) {
+  for (const sx of [-14, 16]) for (let y = 98; y < OY - 1; y += 1) {
     const x = Math.round(tx + sx * ((y - 92) / 58 * 0.7 + 0.55));
-    if ((y + sx) % 7 < 4 && robe.isSet(x, y)) f.glow(x, y, heat(0.35 + p.p2 * 0.4 + p.melt * 0.1)[1]);
+    if ((y * 3 + sx) % 11 < 7 && robe.isSet(x, y)) f.glow(x, y, heat(0.35 + p.p2 * 0.4 + p.melt * 0.1)[1]);
   }
   // ---------------- torso (cuirass) + core ribs
   const [cx, cy] = S(80, 74);
@@ -122,10 +122,10 @@ function drawSaint(p: Pose): Frame {
   const [hx, hy] = S(81, 44);
   f.part((L) => {
     sPoly(L, [S(72, 50), S(73, 38), S(81, 34), S(89, 38), S(90, 50), S(81, 54)], IRON, { bias: 0.08 });
-    if (p.p2 < 0.5) sPoly(L, [S(72, 38), S(74, 20), S(81, 10), S(88, 20), S(90, 38)], GILT, { bias: 0.08 });
+    if (p.p2 < 0.5) { sPoly(L, [S(72, 38), S(74, 20), S(81, 10), S(88, 20), S(90, 38)], IRON, { bias: 0.15 }); sPoly(L, [S(72, 34), S(90, 34), S(90, 38), S(72, 38)], GILT); }
     else {
-      sPoly(L, [S(71, 38), S(70, 18), S(76, 8), S(79, 36)], GILT, { bias: 0.08 });
-      sPoly(L, [S(83, 36), S(86, 8), S(92, 18), S(91, 38)], GILT, { bias: 0.08 });
+      sPoly(L, [S(71, 38), S(70, 18), S(76, 8), S(79, 36)], IRON, { bias: 0.15 });
+      sPoly(L, [S(83, 36), S(86, 8), S(92, 18), S(91, 38)], IRON, { bias: 0.15 });
     }
   });
   if (p.p2 > 0.5) for (let y = 12; y < 36; y++) { const x = Math.round(hx - 0.5 + Math.sin(y * 0.7) * 1.2); f.glow(x, Math.round(y + ty), heat(1 - (36 - y) / 40)[1]); f.glow(x + 1, Math.round(y + ty), heat(0.7)[1]); }
@@ -139,11 +139,11 @@ function drawSaint(p: Pose): Frame {
   const nel: Pt = [nsh[0] + Math.cos(p.h1) * 15, nsh[1] + Math.sin(p.h1) * 15];
   const nwr: Pt = [nel[0] + Math.cos(p.h2) * 14, nel[1] + Math.sin(p.h2) * 14];
   const hdx = Math.cos(p.hRot), hdy = Math.sin(p.hRot);
-  const head: Pt = [nwr[0] + hdx * 26, nwr[1] + hdy * 26];
+  const head: Pt = [nwr[0] + hdx * 30, nwr[1] + hdy * 30];
   const hammer = (L: PixelCanvas) => {
-    sCapsule(L, nwr[0] - hdx * 8, nwr[1] - hdy * 8, head[0], head[1], 2, 2, IRON_D);
+    sCapsule(L, nwr[0] - hdx * 12, nwr[1] - hdy * 12, head[0], head[1], 2.4, 2.4, IRON_D);
     const ux = hdx, uy = hdy, vx = -uy, vy = ux;
-    const pts: Pt[] = [[head[0] - vx * 10 - ux * 6, head[1] - vy * 10 - uy * 6], [head[0] + vx * 10 - ux * 6, head[1] + vy * 10 - uy * 6], [head[0] + vx * 9 + ux * 6, head[1] + vy * 9 + uy * 6], [head[0] - vx * 9 + ux * 6, head[1] - vy * 9 + uy * 6]];
+    const pts: Pt[] = [[head[0] - vx * 13 - ux * 8, head[1] - vy * 13 - uy * 8], [head[0] + vx * 13 - ux * 8, head[1] + vy * 13 - uy * 8], [head[0] + vx * 11 + ux * 9, head[1] + vy * 11 + uy * 9], [head[0] - vx * 11 + ux * 9, head[1] - vy * 11 + uy * 9]];
     sPoly(L, pts, IRON, { bias: 0.1, round: 0.6 });
     sPoly(L, [[head[0] - vx * 10 - ux * 2, head[1] - vy * 10 - uy * 2], [head[0] + vx * 10 - ux * 2, head[1] + vy * 10 - uy * 2], [head[0] + vx * 10 + ux * 1, head[1] + vy * 10 + uy * 1], [head[0] - vx * 10 + ux * 1, head[1] - vy * 10 + uy * 1]], GILT);
   };
@@ -155,7 +155,7 @@ function drawSaint(p: Pose): Frame {
   // hammer face glows with intent when charged
   if (p.halo > 0.4) {
     const ux = hdx, uy = hdy, vx = -uy, vy = ux;
-    for (let k = -9; k <= 9; k++) f.glow(Math.round(head[0] + vx * k + ux * 6), Math.round(head[1] + vy * k + uy * 6), intent(p.halo)[1]);
+    for (let k = -11; k <= 11; k++) f.glow(Math.round(head[0] + vx * k + ux * 8), Math.round(head[1] + vy * k + uy * 8), intent(p.halo)[1]);
   }
 
   finish(f, { rim: K('bone', 4), shadow: { cx: 80, cy: OY, rx: 44, ry: 7 } });
@@ -177,12 +177,11 @@ function drawSaint(p: Pose): Frame {
     f.e.ellipse(lx + 2, OY - 1, 10 * p.pour, 3, K('ember', 5));
   }
   if (p.rain) for (let i = 0; i < 7; i++) {
-    const x = p.cru[0] - 18 + i * 6 + (i % 2) * 3, y = p.cru[1] - 14 - p.rain * (20 + (i * 13) % 24);
-    if (y < 2) continue;
+    const x = p.cru[0] - 30 + i * 10 + (i % 2) * 3, y = Math.max(4 + (i % 3) * 4, p.cru[1] - 6 - p.rain * (20 + (i * 13) % 24));
     f.a.disc(x, y, 3, K('ink', 0)); f.glow(Math.round(x), Math.round(y), K('ember', 6));
     f.e.disc(x, y, 2.2, K('ember', 5)); f.a.disc(x, y, 2.2, K('ember', 5)); f.e.px(Math.round(x), Math.round(y) - 1, K('crimson', 4));
   }
-  if (p.runes) for (const [rx, r] of [[30, 9], [130, 9], [80, 12]] as Array<[number, number]>) {
+  if (p.runes) for (const [rx, r] of [[26, 14], [134, 14], [80, 18]] as Array<[number, number]>) {
     arcBand(f.e, rx, OY - 4, r - 1.5, r, 0, Math.PI * 2, intent(p.runes)[1], 0.35);
     if (p.runes > 0.7) arcBand(f.e, rx, OY - 4, r * 0.5 - 1, r * 0.5, 0, Math.PI * 2, intent(p.runes)[1], 0.35);
   }
@@ -196,13 +195,14 @@ function drawSaint(p: Pose): Frame {
     }
     if (p.volley < 0.4) f.e.disc(cx, cy, 10, K('ember', 6));
   }
+  if (p.sparks && p.sparks > 1) { f.e.disc(cx, cy, 6 + p.sparks * 3, K('ember', 6)); f.e.disc(cx, cy, 4 + p.sparks * 2, K('cyan', 5)); }
   return f;
 }
 
 export function bakeCrucibleSaint(): BakedSheet {
   const D = (o: Partial<Pose>) => drawSaint(P(o));
   const idleSet = (p2: number): AnimDef => ({
-    frames: [0, 1, 2, 3].map((i) => D({ p2, dy: i > 1 ? 1 : 0, melt: 0.45 + (i % 2) * 0.1, core: p2 ? 1 : 0.3 + (i % 2) * 0.1, h1: 1.2 + (i > 1 ? 0.03 : 0), halo: p2 ? 0.3 : 0.1 })),
+    frames: [0, 1, 2, 3].map((i) => D({ p2, dy: i > 1 ? 1 : 0, melt: 0.45 + (i % 2) * 0.1, core: p2 ? 1 : 0.3 + (i % 2) * 0.1, h1: 1.0 + (i > 1 ? 0.04 : 0), halo: p2 ? 0.3 : 0.1 })),
     dur: 190, loop: true,
   });
   const idle = idleSet(0), idle2 = idleSet(1);
@@ -212,13 +212,13 @@ export function bakeCrucibleSaint(): BakedSheet {
     frames: [
       D({ h1: 0.2, h2: -0.6, hRot: -1.2, halo: 0.3, visor: 0.4, dy: 1 }),
       D({ h1: -0.9, h2: -1.5, hRot: -2.2, halo: 0.5, visor: 0.6, dx: -2 }),
-      D({ h1: -1.4, h2: -1.9, hRot: -2.7, halo: 0.75, visor: 0.85, dx: -3, dy: -2 }),
-      D({ h1: -1.5, h2: -2.0, hRot: -2.8, halo: 0.95, visor: 1, dx: -4, dy: -3 }),
-      D({ h1: -1.52, h2: -2.02, hRot: -2.82, halo: 1, visor: 1, dx: -4, dy: -3 }),
+      D({ h1: -1.3, h2: -1.6, hRot: -2.2, halo: 0.75, visor: 0.85, dx: -3, dy: -2 }),
+      D({ h1: -1.35, h2: -1.65, hRot: -2.25, halo: 0.95, visor: 1, dx: -4, dy: -3 }),
+      D({ h1: -1.37, h2: -1.67, hRot: -2.27, halo: 1, visor: 1, dx: -4, dy: -3 }),
     ],
     dur: [150, 180, 190, 190, 200], loop: false,
   };
-  const slamDown = { h1: 0.5, h2: 0.9, hRot: 1.15, dx: 4, dy: 6 };
+  const slamDown = { h1: 0.8, h2: 1.35, hRot: 1.5, dx: 4, dy: 6 };
   const attack_slam: AnimDef = {
     frames: [D({ h1: -0.4, h2: -0.1, hRot: 0.2, halo: 1, visor: 1, dx: 1 }), D({ ...slamDown, halo: 0.9, visor: 1, slam: 0.15 }), D({ ...slamDown, halo: 0.6, visor: 0.7, slam: 0.55 }), D({ ...slamDown, halo: 0.3, visor: 0.4, slam: 0.9 })],
     dur: [60, 90, 100, 130], loop: false, events: { 1: 'active' },
@@ -263,8 +263,8 @@ export function bakeCrucibleSaint(): BakedSheet {
   const phase2: AnimDef = {
     frames: [
       hitSparks(D({ dx: -3, dy: 3, visor: 1, core: 1, halo: 0.6 }), 80, 74, 21, true),
-      machineBurst(D({ dx: -2, dy: 5, visor: 1, core: 1, halo: 0.9, melt: 1 }), 80, 74, 0.2, 22, 14, 30, OY),
-      machineBurst(D({ p2: 1, dx: 0, dy: 4, visor: 1, core: 1, halo: 1, melt: 1 }), 80, 70, 0.5, 23, 16, 34, OY),
+      machineBurst(D({ dx: -2, dy: 5, visor: 1, core: 1, halo: 0.9, melt: 1, sparks: 3 }), 80, 74, 0.2, 22, 14, 30, OY),
+      machineBurst(D({ p2: 1, dx: 0, dy: 4, visor: 1, core: 1, halo: 1, melt: 1, sparks: 2 }), 80, 70, 0.5, 23, 16, 34, OY),
       machineBurst(D({ p2: 1, dy: -2, visor: 1, core: 1, halo: 1, melt: 1 }), 80, 70, 0.8, 24, 16, 38, OY),
       D({ p2: 1, visor: 0.8, core: 1, halo: 0.5, melt: 0.8 }),
     ],

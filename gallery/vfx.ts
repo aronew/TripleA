@@ -28,7 +28,7 @@ for (const n of listVfxSheets().filter((n) => !only || only.includes(n))) {
   const s = getVfxSheet(n);
   const h = document.createElement('h2'); h.textContent = n; root.appendChild(h);
   const r = document.createElement('div'); r.className = 'row'; root.appendChild(r);
-  const keys = s.anims.play ? ['play'] : ['a0', 'a4', 'a8', 'a12', 'm0'];
+  const keys = s.anims.play ? ['play'] : ['a0', 'a4', 'a8', 'a12', 'm0'].filter((k) => s.anims[k]);
   for (const k of keys) { const a = s.anims[k].side!; for (const sc of [1, 3]) cell(r, a, sc, `${k} ${sc}x`); }
   const a = s.anims[keys[0]].side!; cell(r, a, 6, '6x');
   a.frames.forEach((_, i) => cell(r, a, 2, 'contact', i));

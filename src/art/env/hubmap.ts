@@ -89,6 +89,11 @@ export function buildHubMap(hubState = 2): HubMap {
   add('dropship', 37, 43, true, s === 0 ? 1 : 0);
   add('cargo', 29, 40, true, 0); add('cargo', 31, 40, true, 1); add('cargo', 49, 50, true, 0);
   add('salvage', 46, 40, true, s); add('lift', 30, 51, false, 0);
+  add('cargo', 29, 48, true, 1); add('crate', 31, 49, true, 2); add('crate', 31, 48, true, 0);
+  add('cables', 44, 47, false, 1); add('cables', 34, 47, false, 0); add('console', 47, 44, true, 1);
+  add('weapon_rack', 49, 40, true, 0);
+  if (s >= 1) { add('floor_lamp', 35, 41); add('floor_lamp', 45, 52); }
+  if (s >= 2) add('cargo', 47, 50, true, 1);
   if (s === 0) { add('debris', 34, 50, false, 1); add('crate', 50, 41, true, 0); }
   // TRAINING (the combat lab) — ring posts
   add('ring_post', 58, 41); add('ring_post', 71, 41); add('ring_post', 58, 50); add('ring_post', 71, 50);

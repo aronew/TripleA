@@ -19,6 +19,9 @@ import type { BakedAnim } from '../shared/types';
 import { Layer } from '../engine/render/renderer';
 import { totalMs, type MoveDef, type WeaponDef } from './weapons/types';
 import { BLADE } from './weapons/blade';
+import { GunRuntime } from './guns/gun';
+import { GUNS } from './guns/defs';
+import { gunSprite } from './vfx';
 import { TILE, Cell } from '../shared/types';
 
 export const DASH_MS = 200, IFRAME_START = 30, IFRAME_END = 170, PERFECT_END = 130, DASH_DIST = 78;
@@ -30,7 +33,13 @@ type PState = 'free' | 'attack' | 'charge' | 'dash' | 'hurt' | 'dead';
 
 export class Player extends Actor {
   stats: StatBlock = defaultStats();
+  /** melee Breaker moveset (F) */
   weapon: WeaponDef = BLADE;
+  /** equipped gun + per-gun runtime (heat persists per gun) */
+  guns: Record<string, GunRuntime> = {};
+  gun: GunRuntime = this.gunFor('carbine');
+  gunFor(id: string) { return (this.guns[id] ??= new GunRuntime(GUNS[id])); }
+  setGun(id: string) { if (GUNS[id]) { this.gun = this.gunFor(id); this.log.push({ t: 0, ev: 'gun:' + id }); } }
   state: PState = 'free';
   stateMs = 0;
   aim = 0;
@@ -211,6 +220,13 @@ export class Player extends Actor {
         if (this.stateMs >= HURT_STUN * 1000) { this.state = 'free'; this.stateMs = 0; }
         break;
       }
+    }
+    // gun: fires only from free movement; Rook faces the aim while firing
+    this.gun.update(w, this, inp, dt, this.state === 'free');
+    if (this.gun.firingRecently && this.state === 'free') {
+      this.facing = this.aim;
+      const mm = this.gun.def.primary.moveMult ?? 0.85, sp = Math.hypot(this.vx, this.vy), cap = spd * mm;
+      if (sp > cap) { this.vx *= cap / sp; this.vy *= cap / sp; }
     }
     this.physics(w, dt);
     // last safe ground (for pit respawn)
@@ -404,6 +420,16 @@ export class Player extends Actor {
     R.drawSprite(a.frames[fi] as HTMLCanvasElement, (a.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - a.ox, y - a.oy + (1 - fall) * 10, {
       flip: res.flip, flash: this.flash > 0 ? 1 : this.state === 'charge' && this.chargeLevel === 2 && Math.floor(w.time * 12) % 2 ? 0.35 : 0, alpha: (blink ? 0.45 : 1) * fall, sortY: y, selfLit: 0.15,
     });
+    // gun layer (TEMP procedural until hunter-vfx ships Rook gun sprites): grip at the hands, recoil pulls it back,
+    // drawn behind the body when aiming up
+    if (!this.dead && this.state !== 'dash' && this.state !== 'attack' && this.state !== 'charge') {
+      const ai = Math.round(this.aim / (Math.PI / 8));
+      const gs = gunSprite(this.gun.def.id, ((ai % 16) + 16) % 16);
+      const rc = this.gun.recoil;
+      const gx = x + Math.cos(this.aim) * (3 - rc), gy = y - 10 + Math.sin(this.aim) * (2 - rc * 0.7);
+      R.drawSprite(gs.canvas, gs.emissive, gx - gs.ox, gy - gs.oy, { sortY: Math.sin(this.aim) < -0.2 ? y - 0.5 : y + 0.5, selfLit: 0.15 });
+    }
+    this.gun.draw(w);
     // occlusion silhouette (V-011): when a taller sprite in front covers the hunter, redraw the hunter on top as a
     // crisp cyan outline + sparse dither fill (player accent), rasterised in the 640x360 target like any sprite.
     if (!this.dead && this.isOccluded(w)) {

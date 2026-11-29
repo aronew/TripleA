@@ -73,7 +73,7 @@ export const WORLD_SFX: SfxTable = {
     },
   },
   pickup_item: {
-    bus: 'sfx', dur: 2.2, level: -18, variants: 5, explicit: true, max: 2, gap: 0.08, pj: 0, spatial: false, priority: 3, stereo: true,
+    bus: 'sfx', dur: 2.2, level: -18, levels: [-22, -21, -19.5, -18, -16], variants: 5, explicit: true, max: 2, gap: 0.08, pj: 0, spatial: false, priority: 3, stereo: true,
     build(k, v) {
       const rar = Math.max(0, Math.min(4, v));
       const r = k.room(1.0 + rar * 0.3, 0.3 + rar * 0.05, 0.75);

@@ -402,8 +402,8 @@ const MAKERS: Record<string, Maker> = {
         g.set(x, y, c);
       } else if (d < R1 && !(v & 1)) {
         const sw = Math.sin(Math.atan2(y - cy, x - cx) * 3 + d * 0.35);
-        const c = d < 6 ? K('ember', 7) : sw > 0.6 ? K('ember', 5) : sw > 0 ? K('ember', 3) : K('crimson', 1);
-        g.set(x, y, c); e.set(x, y, c === K('crimson', 1) ? K('ember', 0) : c);
+        const c = d < 3 ? K('ember', 6) : d < 7 ? K('ember', 4) : sw > 0.75 ? K('ember', 4) : sw > 0.2 ? K('ember', 2) : K('ink', 1);
+        g.set(x, y, c); if (c !== K('ink', 1)) e.set(x, y, darken(c, 1));
       } else if (d < R1) g.set(x, y, K('ink', 1));
     }
     for (const px of [6, W - 14]) box(g, px, 40, 8, 4, 44, m); // pylons

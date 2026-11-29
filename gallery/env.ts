@@ -5,13 +5,13 @@
  * URL: ?biome=lab|labgame|hub|ashkar|ulun|verge &x=&y= (camera centre, tiles) &mode=lit|albedo|light|sheet &t=ms
  */
 import { renderMapLayers, listPropKinds, getPropSprite, getDoorSprite, type MapLayers } from '@/art/env';
-import { sampleFor, sampleLab } from '@/art/env/samples';
+import { sampleFor, sampleLab, sampleGate } from '@/art/env/samples';
 import { buildHubMap } from '@/art/env/hubmap';
 import { getCharacterSheet } from '@/art/characters';
 import { TILE, LOGICAL_W, LOGICAL_H, type BiomeId, type LogicalMap } from '@/shared/types';
 
 const q = new URLSearchParams(location.search);
-const BIOMES = ['labgame', 'lab', 'hub', 'hub0', 'hub1', 'ashkar', 'ulun', 'verge'];
+const BIOMES = ['labgame', 'lab', 'hub', 'hub0', 'hub1', 'ashkar', 'gate', 'ulun', 'verge'];
 let biome = q.get('biome') ?? 'ashkar';
 let mode = q.get('mode') ?? 'lit';
 const fixedT = q.has('t') ? +q.get('t')! : null;
@@ -39,7 +39,7 @@ const hunter = (() => {
 const actors: Array<{ x: number; y: number }> = [];
 
 function load() {
-  map = biome === 'labgame' ? sampleLab() : biome.startsWith('hub') ? buildHubMap(biome === 'hub' ? 2 : +biome[3]) : sampleFor(biome as BiomeId);
+  map = biome === 'labgame' ? sampleLab() : biome.startsWith('hub') ? buildHubMap(biome === 'hub' ? 2 : +biome[3]) : biome === 'gate' ? sampleGate('ashkar') : sampleFor(biome as BiomeId);
   const t0 = performance.now();
   layers = renderMapLayers(map);
   bakeMs = performance.now() - t0;
@@ -123,7 +123,7 @@ function drawBar() {
 function sheet() {
   const root = document.getElementById('sheet')!;
   root.innerHTML = '';
-  const b = (biome === 'labgame' ? 'lab' : biome.startsWith('hub') ? 'hub' : biome) as BiomeId;
+  const b = (biome === 'labgame' ? 'lab' : biome.startsWith('hub') ? 'hub' : biome === 'gate' ? 'ashkar' : biome) as BiomeId;
   const kinds = listPropKinds(b);
   const cv = document.createElement('canvas'); cv.width = 640; cv.height = 220;
   const g = cv.getContext('2d')!; g.fillStyle = '#1c2a46'; g.fillRect(0, 0, 640, 220);

@@ -46,3 +46,23 @@ Gallery: /gallery/enemies.html (?strip=1&s=4&id=..., ?section=sil|lineup). Captu
 ### V-007 / Ashkar identity (crowd in the real lab, 5 overlapping brutes + husks)
 - R1 (crowd_r1.png): switched all Ashkar ramps off steel-blue to warm basalt/rust (ink/ember0/bone), added molten seam bands on brute plate joins, and a `topRim` pass (lib) giving each sprite a bone[4] top-plane edge. Brutes separated, but read beige/bleached on the warm lab floor.
 - R2 (crowd_r2.png): darkened the iron mid to ember0 and the barrel to ink. Each stacked brute now separates by the bone rim on its top edge, the ink outline and two glowing seam bands per body. Husks are dark crust with orange cracks. Hue family is warm, clearly apart from the cool hunter. Remaining: the stack is still a dense row at heavy overlap (gameplay separation steering would help); the seam bands are similar on every brute (no per-instance variation).
+
+## WAVE 2 (DIRECTION v2: twin-stick, waking Circuit machines)
+### Ashkar recast (ids unchanged)
+- All Ashkar enemies are waking colony/foundry machines: dim cyan[0..1] dormant Circuit nodes (husk hump, brute breastplate). New lib FX: `machineBurst` (spark streaks + outlined tumbling bolts/plates) is on every Ashkar death; `hitSparks` (bright ember spark fan) is on hit frames so hits read under bullet spam.
+- The spitter is the ranged unit: its throat is the muzzle. Spawn the glob on `attack` frame 0 at about (+7,-14) from the origin. The muzzle flash is baked in.
+
+### censer_knight (elite, 64², origin 32,58) — rounds
+- R1: read as a shielded knight, but the shield was narrow (7px), the censer small, and the smear started behind the head. R2: slab shield 11×34 with a bone front rim (switches to crimson during the charge); censer r5. The `block` loop shows sparks bursting off the shield face plus a rim flare, so it reads as "stops bullets". Remaining: the attack smear still starts behind the helm; in recover the shield swings aside and covers part of the reactor.
+- Anims: idle4L, move6L, windup4 (600ms censer whirl) / attack3 active@1, windup_charge4 (520ms) / attack_charge4 LOOP active@0 (hold while charging), block2 LOOP, recover4 (~610ms, back reactor exposed = weak point at about (-9,-30) from the origin), hit2, death9 (shatter + machine parts).
+- Hurtbox r13 @18. AI: bullets from the front 120° should be blocked while not in recover or windup; play `block` on blocked hits.
+
+### crucible_saint (boss, 160², origin 80,150) — 3 rounds
+- R1: tiny hammer hanging at the hip, a lampshade grid of robe seams, a flat blue plate for a crucible, a carrot-orange solid mitre. R2: the hammer is held upright as a sceptre with a 26×17 head, two irregular robe seams, a deeper crucible with a visible molten surface, an iron mitre with a gilt band. R3: the slam windup hammer was hidden over the crown, so it is now raised clear above the halo; the slam impact was clipped at the frame edge, so it now lands at about x 120; the P2 transform gets a core flash; molten-rain globs were spawning off-frame (fixed); summon runes enlarged.
+- Remaining: the robe is a large flat dark triangle (needs plate detail); in P1 the chest core reads as an "M" glyph; the crucible bowl is still steel-grey; the halo is static (no rotation frames).
+- Anims (side): idle4L, idle2 4L (P2), move4L, windup_slam5 (910ms) / attack_slam4 active@1 (radial shockwave at the hammer head, about (+40,0) from the origin); windup_pour3 (600ms) / attack_pour4 active@1 (stream lands at about (+20..25,0)); windup_summon3 / attack_summon3 active@0 (runes at x -54, 0, +54); windup_molten_rain3 / attack_molten_rain3 active@0 (globs launched; the grid impact is the engine's job); windup_volley3 / attack_volley3 active@0 (12-bullet ring from the chest core at about (0,-76) from the origin); recover4 (~720ms); hit2, hit2b → `hit2` (P2 variant); phase2 5 (1000ms transform, non-loop); death10 (~1.4s, ends empty). windup/attack alias the slam.
+- Weak points: chest core at about (0,-76) from the origin, radius 7 (P1, behind ribs, suggest 0.5× damage) / radius 9 (P2 exposed, suggest 1.5×); crucible surface during pour/rain at the crucible position. Body hurtbox r30 @40.
+- Captures: saint_r1/r2/r2b/r3/r3b.png, knight_r1/r2.png, sil_w2.png, lineup_w2.png, crowd_w2.png.
+
+### Not done this wave
+- Side-by-side reference crops vs the benchmark games were not produced (only a glance at one reference image); the boss has not been seen in-game (no boss spawn hook found in the lab). Tier 3/4 enemies and the other bosses are still TEMP.

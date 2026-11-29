@@ -156,19 +156,24 @@ export function metaStatChanges(meta: Record<string, number>): StatChange[] {
 
 export function statSources(
   loadout: Loadout, augments: readonly AugmentInstance[] = [], meta: Record<string, number> = {},
+  extraMeta: readonly StatChange[] = [],
 ): StatSource[] {
   return [
     { category: 'gear', changes: loadoutItems(loadout).flatMap(itemStatChanges) },
     { category: 'augment', changes: augments.flatMap((a) => augmentLevelDef(a)?.stats ?? []) },
-    { category: 'meta', changes: metaStatChanges(meta) },
+    { category: 'meta', changes: [...metaStatChanges(meta), ...extraMeta] },
   ];
 }
 
-/** Fully computed player stats. */
+/**
+ * Fully computed player stats.
+ * `extraMeta` = permanent changes from the Ash Core and crew perks (use progression.permanentStatChanges(save)).
+ */
 export function computeStats(
   loadout: Loadout, augments: readonly AugmentInstance[] = [], metaUpgrades: Record<string, number> = {},
+  extraMeta: readonly StatChange[] = [],
 ): StatBlock {
-  return applyStatSources(baseStats(), statSources(loadout, augments, metaUpgrades));
+  return applyStatSources(baseStats(), statSources(loadout, augments, metaUpgrades, extraMeta));
 }
 
 export interface SourcedTrigger extends TriggerEffect {
@@ -199,9 +204,10 @@ export interface Build {
 /** One-call convenience for the combat engine. */
 export function computeBuild(
   loadout: Loadout, augments: readonly AugmentInstance[] = [], meta: Record<string, number> = {},
+  extraMeta: readonly StatChange[] = [],
 ): Build {
   return {
-    stats: computeStats(loadout, augments, meta),
+    stats: computeStats(loadout, augments, meta, extraMeta),
     triggers: collectTriggers(loadout, augments),
     weapon: weaponInfo(loadout.weapon),
   };
@@ -292,6 +298,7 @@ export interface CompareContext {
   loadout: Loadout;
   augments?: readonly AugmentInstance[];
   meta?: Record<string, number>;
+  extraMeta?: readonly StatChange[];
 }
 
 const EPS = 1e-4;
@@ -306,8 +313,8 @@ export function compareItems(a: ItemInstance | null, b: ItemInstance | null, ctx
   if (!slot) return [];
   const la: Loadout = { ...ctx.loadout, [slot]: a };
   const lb: Loadout = { ...ctx.loadout, [slot]: b };
-  const sa = computeStats(la, ctx.augments, ctx.meta);
-  const sb = computeStats(lb, ctx.augments, ctx.meta);
+  const sa = computeStats(la, ctx.augments, ctx.meta, ctx.extraMeta);
+  const sb = computeStats(lb, ctx.augments, ctx.meta, ctx.extraMeta);
   const out: StatDelta[] = [];
   for (const k of STAT_KEYS) {
     const before = getStat(sa, k);

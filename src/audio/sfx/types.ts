@@ -13,6 +13,8 @@ export interface SfxDef {
   dur: number;
   /** target loudness: max K-weighted 150 ms window, LUFS. Peak is capped at -1.5 dBFS after this. */
   level: number;
+  /** optional per-variant level override (e.g. rarity tiers get louder) */
+  levels?: number[];
   /** pre-rendered variants (seeded designs). Default 2. */
   variants?: number;
   /** max concurrent voices for this id (oldest stolen). Default 4. */

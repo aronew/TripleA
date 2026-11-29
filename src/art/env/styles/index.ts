@@ -119,8 +119,10 @@ function make(p: Params, o: Partial<Style> & Pick<Style, 'floor' | 'face' | 'haz
     },
     top(x, y, e) { return topRim(p.topBase(x, y), e, p.topHi, p.topFront, p.topLo); },
     lowTop(x, y, e) {
-      const c = grain(x, y, p.lowBase, shade(p.lowBase, 1), 3, 0.3);
-      return e.n === 1 || e.w === 1 ? shade(p.lowBase, 2) : e.s <= 1 ? shade(p.lowBase, 1) : c;
+      if (e.n === 1 || e.w === 1) return shade(p.lowBase, 2);
+      if (e.s === 0) return K('ember', 2); // hot front rim: cover reads at a glance
+      if (e.s === 1) return shade(p.lowBase, 1);
+      return ((x & 7) === 3 && (y & 3) === 1) ? darken(p.lowBase, 1) : p.lowBase;
     },
     lowFace(x, v) {
       const c = v === 0 ? darken(p.lowFace, 1) : p.lowFace;
@@ -312,6 +314,12 @@ const lab = make({
 const hub = make({
   id: 'hub', ambient: 0x4c4862, fill: { color: 0xffb45c, intensity: 0.28 }, outline: OUT,
   topBase: (x, y) => {
+    // hull-top service layer: armour plates crossed by pipe runs, cable trays and vent grilles
+    const py = ((y % 48) + 48) % 48, px = ((x % 64) + 64) % 64;
+    if (py === 20 || py === 24) return K('ink', 2);
+    if (py > 20 && py < 24) return py === 21 ? K('steel', 3) : py === 22 ? K('steel', 1) : K('steel', 0); // pipe
+    if (px >= 40 && px < 52 && py > 30 && py < 42) return (py & 1) ? K('ink', 2) : K('steel', 0); // vent grille
+    if (px === 8 && (py < 18 || py > 26)) return K('ember', 1); // cable tray
     const s = plates(x, y, 16, 32, 8, 5);
     const b = bevel(s, x, y);
     if (b === -1) return K('ink', 3);
@@ -354,7 +362,7 @@ const hub = make({
       const q = roomPolar(room, x, y), R = q.R * 0.8, worn = hash2(x >> 1, y >> 1, 9) > 0.78;
       if (worn) return 0;
       if (Math.abs(q.r - R) < 1.2) return K('bone', 2);
-      if (Math.abs(q.r - R) < 4 && q.r > R && (Math.floor(q.a * 16) & 1)) return K('ember', 2);
+      if (Math.abs(q.r - R) < 4 && q.r > R && (Math.floor(q.a * 16) & 1)) return K('ink', 2);
       return 0;
     }
     if (tid === 'hub_bridge') {
@@ -366,7 +374,7 @@ const hub = make({
     if (tid === 'hub_engineering') {
       const q = roomPolar(room, x, y);
       if (q.r < 56 && q.r > 44) return (Math.floor(q.a * 10) & 1) ? K('ink', 2) : K('ink', 3);
-      if (Math.abs(q.r - 57) < 1) return K('ember', 2);
+      if (Math.abs(q.r - 57) < 1) return K('steel', 0);
       return 0;
     }
     if (tid && tid.startsWith('hub_') && tid !== 'hub_quarters') return 0;
@@ -456,13 +464,13 @@ const ashkar = make({
   topBase: (x, y) => {
     const v = voronoi(x, y, 7, 13);
     if (v.d2 - v.d1 < 1.1) return K('ink', 3);
-    const tone = v.id > 0.66 ? K('steel', 0) : v.id > 0.2 ? K('ink', 5) : K('bone', 2);
+    const tone = v.id > 0.7 ? K('steel', 0) : v.id > 0.25 ? K('ink', 5) : K('ink', 4);
     // lit upper-left side of each hex column end
     if ((x - v.cx) + (y - v.cy) < -3.5) return shade(tone, 1);
     return grain(x, y, tone, darken(tone, 1), 2, 0.25);
   },
   topHi: K('steel', 1), topFront: K('steel', 2), topLo: K('ink', 2),
-  lowBase: K('bone', 2), lowFace: K('ink', 3),
+  lowBase: K('steel', 1), lowFace: K('ink', 3),
   bankA: K('ink', 4), bankB: K('ink', 2), pitDeep: K('ink', 0), pitGlow: 0,
   doorFrame: { a: K('ink', 4), b: K('steel', 0), c: K('steel', 1), glow: K('ember', 4) },
   decals: [{ kind: 'crack', weight: 3, where: 'any' }, { kind: 'ash', weight: 4, where: 'any' }, { kind: 'rubble', weight: 3, where: 'wall' }, { kind: 'scorch', weight: 2, where: 'open' }, { kind: 'slag', weight: 4, where: 'liquid' }, { kind: 'chain', weight: 1, where: 'any' }, { kind: 'bones', weight: 1, where: 'any' }, { kind: 'glyph', weight: 1, where: 'open' }],

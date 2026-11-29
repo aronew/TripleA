@@ -15,6 +15,7 @@ import { audio } from '../../audio';
 import { hexRgb } from '../../engine/math';
 import { totalMs } from '../weapons/types';
 import { BLADE } from '../weapons/blade';
+import { GUN_ORDER } from '../guns/defs';
 
 export function labMap(): LogicalMap {
   const w = 40, h = 24;
@@ -122,6 +123,7 @@ export class LabScene implements Scene {
     inp.beginStep(this.ctx.loop.gameMs);
     if (inp.pressed('devPanel')) this.togglePanel();
     if (inp.pressed('devHitbox')) this.world.debugHitboxes = !this.world.debugHitboxes;
+    (['w1', 'w2', 'w3', 'w4', 'w5'] as const).forEach((k, i) => { if (inp.pressed(k)) this.player.setGun(GUN_ORDER[i]); });
     if (frozen) return;
     // aim at mouse world pos
     const l = this.ctx.renderer.screenToLogical(inp.mouseX, inp.mouseY);
@@ -165,11 +167,28 @@ export class LabScene implements Scene {
     if (this.panelOpen) for (const a of w.actors) if (a instanceof TrainingDummy && !a.dead) {
       drawText(ctx, `DPS ${a.dps(w.time).toFixed(0)}`, Math.round(a.x - vx), Math.round(a.y - vy - 44), { align: 'center', outline: true, color: '#6c84a6' });
     }
+    // diegetic heat / vent bar under Rook (TEMP until the UI agent's HUD has a heat widget)
+    {
+      const g = p.gun, bx = Math.round(p.x - vx - 10), by = Math.round(p.y - vy + 5);
+      if (g.heat > 1 || g.vent) {
+        ctx.fillStyle = '#04060b'; ctx.fillRect(bx - 1, by - 1, 22, 4);
+        if (g.vent) {
+          const s0 = g.def.sweet[0] * 20, s1 = g.def.sweet[1] * 20;
+          ctx.fillStyle = '#126c8c'; ctx.fillRect(bx + s0, by, s1 - s0, 2);
+          ctx.fillStyle = g.vent.tried ? '#5f554b' : '#e8feff'; ctx.fillRect(bx + Math.round(g.ventFrac * 20), by - 1, 1, 4);
+        } else {
+          const f = g.heat / g.def.heatMax;
+          ctx.fillStyle = f > 0.8 ? '#f5822a' : '#4f9e8f'; ctx.fillRect(bx, by, Math.max(1, Math.round(f * 20)), 2);
+        }
+      }
+      const lv = g.lastVentResult;
+      if (lv && w.time - lv.t < 0.6) drawText(ctx, lv.perfect ? 'PERFECT VENT' : 'JAM', bx + 10, by + 4, { align: 'center', outline: true, color: lv.perfect ? '#a6f0f7' : '#8c7f6c' });
+    }
     this.lagHp += (p.hp - this.lagHp) * 0.05;
     try {
       drawHUD(ctx, { hp: p.hp, maxHp: p.maxHp, lagHp: this.lagHp, ember: p.ember, emberMax: p.stats.emberMax, specialCost: 50, emberSegments: 2,
         dashCharges: p.dashCharges, dashMax: p.stats.dashCharges, dashRecharge: p.dashRecharge, statuses: p.statuses.list().map((s) => ({ ...s, kind: 'debuff' as const })),
-        scrap: 0, ash: 0, weapon: p.weapon.id, device: this.ctx.input.device, time: w.time });
+        scrap: 0, ash: 0, weapon: p.gun.def.id as any, device: this.ctx.input.device, time: w.time });
     } catch (e) {
       ctx.fillStyle = '#b7243a'; ctx.fillRect(8, 8, Math.round(100 * p.hp / p.maxHp), 4);
       ctx.fillStyle = '#f5822a'; ctx.fillRect(8, 14, Math.round(100 * p.ember / p.stats.emberMax), 2);
@@ -187,7 +206,7 @@ export class LabScene implements Scene {
     btn('wave 1', () => this.wave(1)); btn('wave 2', () => this.wave(2)); btn('wave 3', () => this.wave(3));
     btn('clear', () => this.world.clearEnemies());
     hdr('PLAYER'); btn('godmode', () => { this.player.godmode = !this.player.godmode; }); btn('full ember', () => { this.player.ember = 100; });
-    btn('weapon: sabre', () => this.player.setWeapon(BLADE));
+    for (const g of GUN_ORDER) btn(g, () => this.player.setGun(g));
     hdr('TIME'); for (const s of [0.25, 0.5, 1]) btn('x' + s, () => { this.ctx.loop.timeScale = s; });
     hdr('VIEW'); btn('hitboxes (F2)', () => { this.world.debugHitboxes = !this.world.debugHitboxes; });
     const info = document.createElement('pre'); info.id = 'devinfo'; info.style.cssText = 'white-space:pre-wrap;margin:6px 0 0'; d.appendChild(info);
@@ -227,7 +246,8 @@ hitstop ${L.hitstopFrames} scale ${L.effectiveScale.toFixed(2)}`;
       wave: (n: number) => self.wave(n),
       clear: () => self.world.clearEnemies(),
       godmode: (v = true) => { self.player.godmode = v; },
-      setWeapon: (_id: string) => self.player.setWeapon(BLADE),
+      setWeapon: (id: string) => (id === 'blade' ? self.player.setWeapon(BLADE) : self.player.setGun(id)),
+      get gun() { const g = self.player.gun; return { id: g.def.id, heat: g.heat, overheated: g.overheated, vent: g.vent ? g.ventFrac : null, shots: g.shots, bloom: g.bloom }; },
       timeScale: (s: number) => { self.ctx.loop.timeScale = s; },
       hitboxes: (v = true) => { self.world.debugHitboxes = v; },
       teleport: (x: number, y: number) => { self.player.x = self.player.px = x; self.player.y = self.player.py = y; },

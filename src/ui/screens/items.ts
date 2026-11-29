@@ -187,7 +187,7 @@ export class ShopScreen extends Screen<ShopView> {
     const v = this.view;
     screenChrome(ctx, 'QUARTERMASTER', k, { subtitle: v.merchant });
     walletRow(ctx, 628, 11, this.wallet);
-    this.tabRects = tabs(ctx, 12, 38, ['Buy', 'Sell']).rects;
+    this.tabRects = tabs(ctx, 12, 38, ["Buy", "Sell"], this.tab).rects;
     const lp = panel(ctx, 12, 53, 300, 252, {});
     if (v.greeting) { drawWrapped(ctx, `{dim}${v.merchant}:{/} “${v.greeting}”`, lp.x, lp.y, lp.w, { color: R.bone[4] }); }
     const es = this.entries();

@@ -14,7 +14,7 @@ const PROP: Record<string, { kind: string; solid: boolean }> = {
   R: { kind: 'sarcophagus', solid: true }, H: { kind: 'shrine', solid: true }, K: { kind: 'crucible', solid: true }, T: { kind: 'data_stack', solid: true },
   G: { kind: 'halo_fragment', solid: true }, Z: { kind: 'tomb', solid: true }, A: { kind: 'hearth_reactor', solid: true }, U: { kind: 'shop_counter', solid: true },
   F: { kind: 'forge', solid: true }, N: { kind: 'anvil', solid: true }, Y: { kind: 'star_chart', solid: true }, I: { kind: 'ring_post', solid: true },
-  W: { kind: 'banner', solid: false }, E: { kind: 'debris', solid: false }, J: { kind: 'cables', solid: false },
+  W: { kind: 'banner', solid: false }, g: { kind: 'circuit_gate', solid: true }, c: { kind: 'gate_core', solid: false }, k: { kind: 'cargo', solid: true }, s: { kind: 'salvage', solid: true }, E: { kind: 'debris', solid: false }, J: { kind: 'cables', solid: false },
 };
 
 export function fromAscii(rows: string[], biome: BiomeId, rooms: Array<Omit<RoomInfo, 'id' | 'templateId' | 'depth' | 'onMainPath' | 'connections' | 'intensity' | 'spawnPoints' | 'markers'>> = [], seed = 1): LogicalMap {
@@ -150,3 +150,32 @@ export function sampleLab(): LogicalMap {
 
 export const SAMPLE_BIOMES: BiomeId[] = ['lab', 'hub', 'ashkar', 'ulun', 'verge'];
 export function sampleFor(b: BiomeId): LogicalMap { return b === 'hub' ? buildHubMap(2) : sampleDungeon(b); }
+
+/** End-of-floor Circuit gate chamber (abandoned foundry colony) with readable low cover lanes and a gate-core boss pad */
+const GATE = [
+  '                                  ',
+  '  ##############################  ',
+  '  ##############################  ',
+  '  ##############################  ',
+  '  ##..B.......g...........B...##  ',
+  '  ##..........................##  ',
+  '  ##..P....................P..##  ',
+  '  ##..........................##  ',
+  '  ##....LLL............LLL....##  ',
+  '  ##..........................##  ',
+  '  ##~~~.........c.........~~~.##  ',
+  '  ##~~~...................~~~.##  ',
+  '  ##..........................##  ',
+  '  ##....LLL...k.....s..LLL....##  ',
+  '  ##..........................##  ',
+  '  ##..P..........X.........P..##  ',
+  '  ##..........................##  ',
+  '  ############.DD.##############  ',
+  '  ############....##############  ',
+  '            ##....##              ',
+  '            ########              ',
+  '                                  ',
+];
+export function sampleGate(biome: BiomeId = 'ashkar'): LogicalMap {
+  return fromAscii(GATE, biome, [{ kind: 'boss', x: 4, y: 4, w: 26, h: 13 }, { kind: 'corridor', x: 14, y: 17, w: 4, h: 3 }], 99);
+}

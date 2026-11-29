@@ -18,6 +18,9 @@ import { PixelCanvas } from '@/art/core/pixel';
 import { c } from '@/art/core/palette';
 import { bakeHunterSheet, bakeRookSheet } from './hunter';
 import { bakeNpcSheet, NPC_NAMES } from './npcs';
+import { getGunSheet, GUN_ARCHES, type GunArch } from './hunter/guns';
+export { getGunSheet, gunDirIndex, GUN_MUZZLE, GUN_ARCHES } from './hunter/guns';
+export { ROOK_HAND_ANCHOR, ROOK_CORE_OFFSET } from './hunter';
 
 type SheetGetter = (id: string) => BakedSheet | null;
 
@@ -43,6 +46,7 @@ export function getCharacterSheet(name: string): BakedSheet {
   if (name === 'hunter') sheet = bakeHunterSheet();
   else if (name === 'rook' || name.startsWith('rook@a')) sheet = bakeRookSheet(name === 'rook' ? 0 : Math.max(0, Math.min(2, +name.slice(6) || 0)), name);
   else if (name.startsWith('npc_')) sheet = bakeNpcSheet(name);
+  else if (name.startsWith('gun_')) { const [, a, t] = name.split('_'); if ((GUN_ARCHES as string[]).includes(a)) sheet = getGunSheet(a as GunArch, +(t?.slice(1) ?? 0) || 0); }
   if (!sheet) {
     const eg = enemyGetter();
     if (eg) { try { sheet = eg(name); } catch (e) { console.warn('[art] enemy sheet failed', name, e); } }

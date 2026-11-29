@@ -23,7 +23,7 @@ export function newSave(now = Date.now()): SaveData {
     wallet: emptyWallet(),
     loadout: { weapon: makeBasicItem(STARTER_KIT.weapon, 'start_w'), armor: makeBasicItem(STARTER_KIT.armor, 'start_a'), charm: null },
     pack: [], stash: [], meta: {}, unlocks: ['planet:ashkar'], blueprints: [],
-    progress: emptyProgress(), counter: 1, activeRun: null,
+    progress: emptyProgress(), core: {}, crew: [], counter: 1, activeRun: null,
   };
 }
 
@@ -33,7 +33,7 @@ export function startRun(save: SaveData, planet: PlanetId, seed?: number): { sav
   const run: RunState = {
     seed: seed ?? ((s.counter * 2654435761) >>> 0), planet, floor: 0, augments: [], scrap: 0, ash: 0, cores: 0,
     materials: emptyMaterials(), blueprints: [], pack: clone(s.pack), loadout: clone(s.loadout), hp: -1, flasks: 0, rerolls: 1,
-    roomsCleared: 0, kills: 0, time: 0, loot: emptyLootState(), bossesDefeated: [], loreFound: [],
+    roomsCleared: 0, kills: 0, time: 0, fragments: 0, rescued: [], loot: emptyLootState(), bossesDefeated: [], loreFound: [],
   };
   s.pack = []; // the pack travels with Rook; it comes back only on return
   s.progress = applyEvent(s.progress, { type: 'runStarted', planet }).progress;
@@ -44,7 +44,10 @@ export function startRun(save: SaveData, planet: PlanetId, seed?: number): { sav
 const line = (kind: SummaryLine['kind'], label: string, amount?: number): SummaryLine => ({ kind, label, amount });
 
 function always(s: SaveData, run: RunState, kept: SummaryLine[]) {
-  s.wallet.ash += run.ash; s.wallet.cores += run.cores;
+  s.wallet.ash += run.ash; s.wallet.cores += run.cores; s.wallet.fragments = (s.wallet.fragments ?? 0) + (run.fragments ?? 0);
+  if (run.fragments) kept.push(line('cores', 'Machine fragments', run.fragments));
+  s.crew = s.crew ?? [];
+  for (const c of run.rescued ?? []) { if (!s.crew.includes(c)) s.crew.push(c); kept.push(line('quest', `Rescued: ${c}`)); }
   if (run.ash) kept.push(line('ash', 'Ash', run.ash));
   if (run.cores) kept.push(line('cores', 'Cores', run.cores));
   for (const b of run.blueprints) { if (!s.blueprints.includes(b)) s.blueprints.push(b); kept.push(line('blueprint', `Blueprint: ${b}`)); }

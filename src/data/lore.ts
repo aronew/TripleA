@@ -35,7 +35,7 @@ export const LORE: LoreEntry[] = [
     text: 'Seven stick figures holding hands around a bright circle. Underneath, in careful letters: "When the Quiet comes we '
       + 'will be warm." Someone later scratched out "warm" and wrote "kept".' },
   { id: 'ashkar_07', where: 'ashkar', title: 'Export Manifest 4471', source: 'Shipping terminal, still printing',
-    text: 'Cargo: one (1) living spark, Crucible-grade. Destination: the meeting-station above the three worlds. Handling: do not '
+    text: 'Cargo: one (1) living spark, Crucible-grade. Destination: Circuit gate 4, then onward to the tender Last Ember. Handling: do not '
       + 'let it go out. Do not let it learn your name. The terminal prints this line every hour, forever.' },
   { id: 'ashkar_08', where: 'ashkar', title: 'The Crucible\'s Heart', source: 'Inscription inside the Saint\'s core',
     text: 'I was asked to keep the fire burning until someone came back for it. No one came back. So I kept everything else '
@@ -59,10 +59,10 @@ export const LORE: LoreEntry[] = [
       + 'same number exactly. The census-taker underlined it twice and wrote "a perfect transfer" in a shaking hand.' },
   { id: 'ulun_06', where: 'ulun', title: 'A Wrong Note', source: 'Tuning-fork, cracked',
     text: 'Somewhere in the Choir, one voice is singing a different life than it was given. It is the junior archivist\'s. She '
-      + 'is singing about the surface, about the sky, about a station with a warm light. The Engine keeps trying to correct her.' },
+      + 'is singing about the surface, about the sky, about a ship with a warm light. The Engine keeps trying to correct her.' },
   { id: 'ulun_07', where: 'ulun', title: 'The Station Accord', source: 'Treaty page, three seals',
-    text: 'Signed by the Kesh of Ashkar, the Ulunai of the Archive and the Regency of Verge: a station will be raised between our '
-      + 'worlds, and each will send it what it most fears to lose. The Ulunai seal is pressed beside a single word: memory.' },
+    text: 'Signed by the Kesh of Ashkar, the Ulunai of the Archive and the Regency of Verge: the Circuit will bind our '
+      + 'worlds, and each will send through its gates what it most fears to lose. The Ulunai seal is pressed beside a single word: memory.' },
   { id: 'ulun_08', where: 'ulun', title: 'The Choir\'s Last Verse', source: 'Resonance captured from the Engine\'s core',
     text: 'We sang so long we forgot the tune was meant to end. Every song needs a silence after it, or it is only noise. You '
       + 'carry a quiet with you, hunter. Lend it to us. Let the last voice finish.' },
@@ -85,33 +85,33 @@ export const LORE: LoreEntry[] = [
       + 'Lately they pull at things that are not falling. Lately they pull at the living.' },
   { id: 'verge_06', where: 'verge', title: 'A Mourner\'s Wish', source: 'Prayer ribbon, tied to a railing',
     text: 'Let my mother die properly. Let her stop standing at her post. Let her rest the way the old songs promised, in the '
-      + 'dark, without orders. I would give anything. I would give the light of the station, if they asked.' },
+      + 'dark, without orders. I would give anything. I would give the light of every gate, if they asked.' },
   { id: 'verge_07', where: 'verge', title: 'The Third Gift', source: 'Accord annex, Regency copy',
-    text: 'Verge pledges to the station its most precious possession: authority. Let the station decide, when we cannot, who '
-      + 'lives and who returns. Annotation in another hand: "So that is how the Hearth chooses."' },
+    text: 'Verge pledges to the Circuit its most precious possession: authority. Let the Circuit decide, when we cannot, who '
+      + 'lives and who returns. Annotation in another hand: "So that is why the gates took them all."' },
   { id: 'verge_08', where: 'verge', title: 'The Regent Abdicates', source: 'Words spoken from the shattered throne',
     text: 'I held the dead in order because order was all I had to give them. You have something else. You keep coming back. '
-      + 'Tell the Hearth that Verge yields its crown. Tell it to be kinder with the dead than I was.' },
+      + 'Tell whatever is waking in the gates that Verge yields its crown. Tell it to be kinder with the dead than I was.' },
 
-  // ---------------------------------------------------------------- HUB — The Last Ember
-  { id: 'hub_01', where: 'hub', title: 'The Last Ember', source: 'Station dedication plate',
-    text: 'Raised by three worlds as a promise against the Quiet. Here the fire of Ashkar, the memory of Ulun and the authority '
-      + 'of Verge were meant to be kept safe together. The plate has been polished recently. Someone still cares.' },
-  { id: 'hub_02', where: 'hub', title: 'The Hearth', source: 'Reactor schematic, annotated by Old Cinder',
-    text: 'Not a reactor. Not really. It is the spark from Manifest 4471, fed on everything the three worlds sent up. Cinder\'s '
-      + 'note in the margin: "It is getting warmer every time the hunter comes home. I do not think that is a coincidence."' },
-  { id: 'hub_03', where: 'hub', title: 'Maren\'s Ledger', source: 'The quartermaster\'s private book',
-    text: 'Every trade written down: rations, rivets, a blade from a world that ended. On the inside cover, a column of tally '
-      + 'marks with no label. She adds one each time you return. She adds a different mark each time you do not.' },
+  // ---------------------------------------------------------------- HUB — The Last Ember (ship)
+  { id: 'hub_01', where: 'hub', title: 'The Last Ember', source: 'Hull dedication plate, Hangar deck',
+    text: 'Circuit tender, survey class. Commissioned to ride between the gates and keep the transit lines lit. When the Circuit '
+      + 'collapsed she was mid-crossing, and came out the other side alone. The plate has been polished recently. Someone still cares.' },
+  { id: 'hub_02', where: 'hub', title: 'The Collapse', source: 'Bridge log, Archivist Ilo',
+    text: 'Every gate closed in the same second. Twelve million people were in transit. None arrived anywhere. The colonies '
+      + 'below lost their cities in the weeks after, one silent district at a time. The locals called it the Quiet.' },
+  { id: 'hub_03', where: 'hub', title: 'Gates Reopening', source: 'Engineering telemetry, annotated by Juno',
+    text: 'Gate signatures are lighting up across all three worlds, and nobody is opening them. Something is drawing power '
+      + 'through the old Circuit lines. Juno\'s note: "It is not repairing the network. It is rebuilding itself out of it."' },
   { id: 'hub_04', where: 'hub', title: 'Old Cinder', source: 'Maintenance tag riveted to the smith\'s shoulder',
-    text: 'Unit K-7, foundry servitor, Ashkar export. Assigned to station upkeep. Decommissioned: yes. Still working: also yes. '
+    text: 'Unit K-7, foundry servitor, Ashkar export. Assigned to ship upkeep. Decommissioned: yes. Still working: also yes. '
       + 'Beneath it someone has scratched a second name, Cinder, and the date it was chosen.' },
-  { id: 'hub_05', where: 'hub', title: 'The Codex of Ilo', source: 'The floating book\'s first page',
-    text: 'Ilo says the codex was given to her by the last Ulunai archivist before the flood. The first page is in Ilo\'s own '
-      + 'handwriting, and it is dated three centuries before she says she was born.' },
-  { id: 'hub_06', where: 'hub', title: 'Return Protocol', source: 'Hearth diagnostic, recovered after your third death',
-    text: 'Subject lost. Subject reconstituted from stored pattern. Memory continuity: acceptable. Equipment bonded to pattern: '
-      + 'retained. The Hearth has authority over who returns. It has chosen you, every time. It has not said why.' },
+  { id: 'hub_05', where: 'hub', title: 'The Ash Core', source: 'Medbay scan, Dr. Sefa Okoro',
+    text: 'Unlicensed reactor implant, recovery-corp pattern, fused to the subject\'s spine. It should have killed Rook years ago. '
+      + 'Instead it is growing, and every fragment it absorbs comes with a voice. Okoro has started recording them.' },
+  { id: 'hub_06', where: 'hub', title: 'Return Protocol', source: 'Dropship flight recorder',
+    text: 'Pilot down. Dropship returned on autopilot with the operative aboard, vitals flat. Vitals restored on docking. '
+      + 'The Ash Core keeps bringing Rook back. It has not said why, and it has not said what it keeps for itself.' },
 ];
 
 export const LORE_BY_ID: Record<string, LoreEntry> = Object.fromEntries(LORE.map((l) => [l.id, l]));

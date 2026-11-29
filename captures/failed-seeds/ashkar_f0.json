@@ -1,0 +1,27 @@
+[
+ {
+  "seed": 1,
+  "derived": 614279053,
+  "reason": "room 5 has only 0 spawns"
+ },
+ {
+  "seed": 14,
+  "derived": 2013924979,
+  "reason": "room 1 has only 0 spawns"
+ },
+ {
+  "seed": 22,
+  "derived": 822765249,
+  "reason": "room count 12"
+ },
+ {
+  "seed": 79,
+  "derived": 1449941715,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 113,
+  "derived": 3003306139,
+  "reason": "room count 13"
+ }
+]

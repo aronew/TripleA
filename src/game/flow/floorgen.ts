@@ -17,9 +17,9 @@ export const ROSTER_BY_PLANET: Record<PlanetId, { light: string[]; heavy: string
 };
 
 export function generate(planet: PlanetId, floorIndex: number, seed: number): LogicalMap {
-  const pg = optional<(p: PlanetId, f: number, s: number) => any>('generateFloor');
+  const pg = optional<(o: { planet: PlanetId; floorIndex: number; seed: number }) => any>('generateFloor');
   if (pg) {
-    try { const r = pg(planet, floorIndex, seed); const m = (r && r.cells ? r : r?.map) as LogicalMap; if (m?.cells && m.rooms?.length) return m; } catch (e) { console.warn('[integration] generateFloor failed, using fallback', e); }
+    try { const r = pg({ planet, floorIndex, seed }); const m = (r && r.cells ? r : r?.map) as LogicalMap; if (m?.cells && m.rooms?.length) return m; } catch (e) { console.warn('[integration] generateFloor failed, using fallback', e); }
   }
   return fallbackFloor(planet, floorIndex, seed);
 }

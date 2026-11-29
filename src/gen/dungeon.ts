@@ -110,7 +110,6 @@ function buildGraph(cfg: FloorConfig, rng: Rng) {
 
   const anchorsFor = (win: [number, number]) => nodes.filter((n) => {
     if (n.kind === 'exit' || n.kind === 'boss' || n.kind === 'secret' || n.kind === 'treasure' || n.kind === 'rest' || n.kind === 'shop') return false;
-    if (cfg.boss && n.kind === 'rest') return false;
     const t = n.main ? n.mainIndex / (L - 1) : nodes[n.anchor].mainIndex / (L - 1);
     return t >= win[0] && t <= win[1] && freeN(n.gx, n.gy) > 0;
   });
@@ -436,7 +435,12 @@ function generateOnce(opts: FloorOptions, seed: number): LogicalMap {
   // ---- dressing (per biome; non-blocking spots only)
   const dr = rng.fork('dress');
   const nearSocket = (r: RoomInfo, x: number, y: number, rad: number) => (r.entrances ?? []).some((e) => x >= e.x - rad && x < e.x + e.w + rad && y >= e.y - rad && y < e.y + e.h + rad);
-  const freeFloor = (x: number, y: number) => cells[y * W + x] === Cell.Floor && !solid[y * W + x] && !props.some((p) => x >= p.x && x < p.x + (p.w ?? 1) && y >= p.y && y < p.y + (p.h ?? 1));
+  const pOcc = new Uint8Array(W * H);
+  const markP = (p: PropPlacement) => { for (let yy = p.y; yy < p.y + (p.h ?? 1); yy++) for (let xx = p.x; xx < p.x + (p.w ?? 1); xx++) pOcc[yy * W + xx] = 1; };
+  props.forEach(markP);
+  const origPush = props.push.bind(props);
+  props.push = (...ps: PropPlacement[]) => { ps.forEach(markP); return origPush(...ps); };
+  const freeFloor = (x: number, y: number) => cells[y * W + x] === Cell.Floor && !solid[y * W + x] && !pOcc[y * W + x];
   const northKind = opts.planet === 'ashkar' ? 'brazier' : 'banner';
   for (const r of rooms) {
     const big = r.w * r.h >= 300;

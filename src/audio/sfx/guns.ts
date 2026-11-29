@@ -13,7 +13,7 @@ const gun = { bus: 'sfx' as const, priority: 3 };
 
 export const GUN_SFX: SfxTable = {
   carbine_fire: {
-    ...gun, dur: 0.32, level: -19, variants: 6, max: 3, gap: 0.045, pj: 0.04,
+    ...gun, dur: 0.32, level: -22, variants: 6, max: 3, gap: 0.045, pj: 0.04,
     build(k) {
       const r = k.room(0.25, 0.14, 0.4);
       r.click(0, 0.5, 2500, 0.003);

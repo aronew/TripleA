@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ASH CIRCUIT — Audio Gallery</title>
+<style>
+body{background:#0b0d12;color:#cfd6df;font:13px/1.4 monospace;margin:16px}
+h2{color:#ff9a4a;margin:14px 0 6px;font-size:14px}
+button{background:#18202b;color:#cfe;border:1px solid #2a3a4a;margin:2px;padding:3px 7px;font:12px monospace;cursor:pointer}
+button:hover{background:#24364a} button.on{background:#5a2a12;color:#fff}
+#viz{position:sticky;top:0;background:#0b0d12;padding:6px 0;border-bottom:1px solid #223}
+canvas{display:block;background:#05070a;margin:4px 0;image-rendering:pixelated}
+label{margin-right:14px}
+</style></head><body>
+<div id="viz"><b>ASH CIRCUIT audio</b> <span id="status">click anywhere to unlock</span>
+<div id="sliders"></div><canvas id="wave" width="900" height="80"></canvas><canvas id="spec" width="900" height="160"></canvas><div id="last"></div></div>
+<div id="lists"></div>
+<script type="module" src="./audio.ts"></script>
+</body></html>

@@ -14,7 +14,7 @@ const swing = { bus: 'sfx' as const, max: 3, gap: 0.04, priority: 2 };
 export const WEAPON_SFX: SfxTable = {
   // ------------------------------------------------------------------ blade
   blade_light: {
-    ...swing, dur: 0.42, level: -20, variants: 4,
+    ...swing, dur: 0.42, level: -22, variants: 4,
     build(k, v) {
       const r = k.room(0.35, 0.18, 0.8);
       const dir = v % 2 ? [5200, 2000] : [1900, 5600];
@@ -71,7 +71,7 @@ export const WEAPON_SFX: SfxTable = {
   },
   // ------------------------------------------------------------------ glaive
   glaive_light: {
-    ...swing, dur: 0.55, level: -20, variants: 4,
+    ...swing, dur: 0.55, level: -22, variants: 4,
     build(k, v) {
       const r = k.room(0.5, 0.22, 0.6);
       const p = v % 2 ? [0.6, -0.6] : [-0.6, 0.6];

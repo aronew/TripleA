@@ -167,6 +167,83 @@ function spawnPortal(): BakedSheet {
   }, false, true, { 7: 'spawn' }));
 }
 
+// ------------------------------------------------------------------ gun VFX (Direction v2: player = cyan/white)
+const CY = [c('cyan', 2), c('cyan', 3), c('cyan', 4), c('cyan', 5)];
+type GunA = 'carbine' | 'scatter' | 'rail' | 'launcher' | 'arc';
+
+/** muzzle flash drawn in local space (x forward from the muzzle) then natively rotated per angle. */
+function muzzleShape(a: GunA, f: number): (x: number, y: number) => number {
+  // returns ramp index 0..3, or -1 for empty
+  return (x, y) => {
+    const ax = Math.abs(y);
+    switch (a) {
+      case 'carbine': { const L = [7, 5, 2][f], W = [2.6, 1.6, 1][f]; if (x < -1 || x > L) return -1; const w = W * (1 - x / (L + 1)) + (x < 1 ? 1.2 : 0); if (ax > w) return -1; return ax < w * 0.45 ? 3 - f : 2 - f; }
+      case 'scatter': { const L = [8, 6, 3][f]; if (x < -1 || x > L) return -1; const w = 1 + x * [0.75, 0.6, 0.4][f]; if (ax > w) return -1; return ax < w * 0.4 ? 3 - f : (x + ax) % 3 < 1.5 ? 1 : 2 - f; }
+      case 'rail': { const L = [14, 9, 4][f]; if (x < -2 || x > L) return -1; const ring = Math.abs(Math.hypot(x, y * 1.6) - [3, 4.5, 5.5][f]) < 0.8; if (ring) return 2 - Math.min(f, 2); if (ax > (x < 2 ? 2 : 0.6)) return -1; return 3 - f; }
+      case 'launcher': { const r = Math.hypot(x - 2, y); const R = [3.5, 5, 6][f]; if (r > R) return -1; if (f >= 1 && r < R - 1.6) return -1; return r < 2 ? 3 - f : 1; }
+      case 'arc': { if (x < 0 || x > 9 - f * 2) return -1; const zig = Math.round(Math.sin(x * 1.7 + f * 2) * 1.6); if (Math.abs(y - zig) <= 0.5 || Math.abs(y + zig) <= 0.5) return 3 - f; return -1; }
+    }
+  };
+}
+
+function muzzleSheet(a: GunA): BakedSheet {
+  const anims: BakedSheet['anims'] = {};
+  const S = 34, o = 17;
+  for (let i = 0; i < DIRS; i++) {
+    const ang = (i / DIRS) * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
+    let v: BakedAnim | null = null;
+    const per: Partial<Record<Facing, BakedAnim>> = {};
+    Object.defineProperty(per, 'side', { enumerable: true, get: () => (v ??= anim(S, S, o, o, [30, 35, 45], (p, f) => {
+      const fn = muzzleShape(a, f);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const dx = x + 0.5 - o, dy = y + 0.5 - o;
+        const t = fn(dx * ca + dy * sa, -dx * sa + dy * ca);
+        if (t >= 0) p.px(x, y, t >= 3 ? c('cyan', 5) : CY[Math.max(0, t)]);
+      }
+    }, false, true, { 0: 'active' })) });
+    anims['a' + i] = per;
+  }
+  return { name: 'muzzle_' + a, anims };
+}
+
+/** a small sprite facing +x (engine may rotate small projectiles in the low-res target per ART_SPEC). */
+function proj(name: string, w: number, h: number, ms: number[], draw: Draw, loop = true): BakedSheet {
+  return one(name, anim(w, h, w >> 1, h >> 1, ms, draw, loop, true));
+}
+
+function explosion(name: string, R: number, frames: number, ramp: string[]): BakedSheet {
+  const S = R * 2 + 6, o = S / 2;
+  return one(name, anim(S, S, o, o, Array(frames).fill(55), (p, f) => {
+    const t = (f + 1) / frames;
+    if (f === 0) { p.disc(o, o, R * 0.45, ramp[3]); p.disc(o, o, R * 0.3, c('ember', 7)); return; }
+    const rr = R * Math.pow(t, 0.55);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x + 0.5 - o, (y + 0.5 - o) * 1.15) / rr;
+      if (d > 1) continue;
+      const n = hash2(x >> 1, y >> 1, f);
+      if (d > 0.75 && f < frames - 2) { p.px(x, y, ramp[2]); continue; } // bright shock rim
+      if (d < 0.75 - t * 0.6) continue; // hollowing core
+      if (n < t * 0.7) continue;
+      p.px(x, y, f > frames - 3 ? c('ink', 3) : ramp[n > 0.8 ? 3 : 1]);
+    }
+  }));
+}
+
+function afterimageFire(): BakedSheet {
+  // cyan dash-through-fire ghost (silhouette of a hooded runner), fades over 3 frames via ordered dither
+  const g = ['....##....', '...####...', '..######..', '..######..', '...####...', '..######..', '.########.', '.#########', '..########', '...######.', '...##..##.', '..##....##'];
+  return one('afterimage_fire', anim(24, 30, 12, 26, [50, 60, 70], (p, f) => {
+    g.forEach((row, j) => [...row].forEach((ch, i) => {
+      if (ch !== '#') return;
+      for (let yy = 0; yy < 2; yy++) for (let xx = 0; xx < 2; xx++) {
+        const x = 2 + i * 2 + xx, y = 2 + j * 2 + yy;
+        if (((x + y * 3) % 4) < f) continue;
+        p.px(x, y, j < 4 ? c('cyan', 4) : c('cyan', 3 - (f > 1 ? 1 : 0)));
+      }
+    }));
+  }));
+}
+
 const BUILDERS: Record<string, () => BakedSheet | null> = {
   spark_normal: () => burst('spark_normal', 6, 7, [c('ember', 4), c('ember', 5), c('ember', 6), c('ember', 7)], 4, 1, true),
   spark_crit: () => burst('spark_crit', 10, 11, [c('cyan', 3), c('cyan', 4), c('ember', 6), c('ember', 7)], 5, 2, true),
@@ -178,6 +255,28 @@ const BUILDERS: Record<string, () => BakedSheet | null> = {
   proj_ember_wave: emberWave,
   proj_slag_glob: slagGlob,
   spawn_portal: spawnPortal,
+  ...Object.fromEntries((['carbine', 'scatter', 'rail', 'launcher', 'arc'] as GunA[]).map((a) => ['muzzle_' + a, () => muzzleSheet(a)])),
+  proj_bullet: () => proj('proj_bullet', 10, 5, [60], (p) => { p.line(1, 2, 8, 2, c('cyan', 3)); p.line(4, 2, 8, 2, c('cyan', 5)); p.px(5, 1, c('cyan', 4)); p.px(5, 3, c('cyan', 4)); }),
+  proj_pellet: () => proj('proj_pellet', 6, 5, [60], (p) => { p.line(0, 2, 4, 2, c('cyan', 3)); p.px(4, 2, c('cyan', 5)); p.px(3, 1, c('cyan', 4)); }),
+  proj_slug: () => proj('proj_slug', 12, 7, [60, 60], (p, f) => { p.ellipse(7, 3.5, 3.5, 2.2, c('cyan', 4)); p.ellipse(8, 3.5, 2, 1.2, c('cyan', 5)); p.line(0, 3, 4, 3, f ? c('cyan', 2) : c('cyan', 3)); }),
+  rail_beam: () => proj('rail_beam', 16, 9, [40, 40, 40], (p, f) => { for (let x = 0; x < 16; x++) { const w = 2 + ((x + f * 3) % 6 < 3 ? 1 : 0); for (let y = -w; y <= w; y++) p.px(x, 4 + y, Math.abs(y) < 1 ? c('cyan', 5) : Math.abs(y) < 2 ? c('cyan', 4) : c('cyan', 2)); } }),
+  arc_beam: () => proj('arc_beam', 16, 11, [40, 40, 40], (p, f) => { let y = 5; for (let x = 0; x < 16; x++) { const ny = 5 + Math.round((hash2(x >> 2, f, 31) - 0.5) * 6); p.line(x, y, x + 1, ny, c('cyan', 4)); p.px(x, ny, c('cyan', 5)); y = ny; } }),
+  arc_chain: () => proj('arc_chain', 16, 9, [35, 35, 35], (p, f) => { let y = 4; for (let x = 0; x < 16; x++) { const ny = 4 + Math.round((hash2(x >> 1, f, 17) - 0.5) * 5); p.line(x, y, x + 1, ny, c('cyan', 3)); y = ny; } }),
+  proj_grenade: () => proj('proj_grenade', 9, 9, [70, 70, 70, 70], (p, f) => { p.disc(4.5, 4.5, 3, c('ink', 3)); p.disc(4, 4, 1.8, c('steel', 1)); const a = (f / 4) * Math.PI * 2; p.px(4.5 + Math.cos(a) * 2, 4.5 + Math.sin(a) * 2, c('cyan', 5)); p.outline(c('ink', 0)); }),
+  shell_casing: () => proj('shell_casing', 5, 5, [50, 50, 50, 50], (p, f) => { const v = [[0, 2, 3, 2], [1, 1, 3, 3], [2, 0, 2, 3], [1, 3, 3, 1]][f]; p.line(v[0], v[1], v[2], v[3], c('ember', 4)); p.px(v[2], v[3], c('ember', 6)); }, true),
+  scorch: () => one('scorch', anim(14, 8, 7, 4, [1000], (p) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 14; x++) { const d = Math.hypot((x + 0.5 - 7) / 6.5, (y + 0.5 - 4) / 3.5); if (d < 1 && hash2(x, y, 5) > d * 0.7) p.px(x, y, d < 0.5 ? c('ink', 0) : c('ink', 1)); } }, false, false)),
+  explosion_small: () => explosion('explosion_small', 12, 6, [c('ember', 3), c('ember', 5), c('ember', 6), c('ember', 7)]),
+  explosion_large: () => explosion('explosion_large', 22, 8, [c('ember', 3), c('ember', 5), c('ember', 6), c('ember', 7)]),
+  vent_steam: () => one('vent_steam', anim(20, 28, 10, 24, [70, 70, 80, 90, 100, 110], (p, f) => {
+    for (let k = 0; k < 5; k++) { const y = 22 - f * 3 - k * 3 - hash2(k, 1, 4) * 2, x = 10 + Math.sin(k * 2.1 + f * 0.6) * 3, r = 1.4 + f * 0.45 + k * 0.2; if (y < 2) continue; p.disc(x, y, r, f > 3 ? c('steel', 1) : c('steel', 2)); p.px(x - r * 0.5, y - r * 0.6, c('steel', 3)); }
+  }, false, false)),
+  core_burst: () => one('core_burst', anim(64, 48, 32, 30, [50, 50, 60, 60, 70, 80, 90], (p, f) => {
+    const R = 5 + f * 4.2;
+    for (let k = 0; k < 96; k++) { const a = (k / 96) * Math.PI * 2; if (f > 3 && (k + f) % 5 === 0) continue; p.px(32 + Math.cos(a) * R, 30 + Math.sin(a) * R * 0.55, f < 3 ? c('cyan', 5) : c('cyan', 3)); p.px(32 + Math.cos(a) * (R - 1), 30 + Math.sin(a) * (R - 1) * 0.55, c('cyan', 2)); }
+    if (f < 3) p.ellipse(32, 30, 5 - f, (5 - f) * 0.6, c('cyan', 5));
+    for (let k = 0; k < 10; k++) { const a = hash2(k, 2, 8) * Math.PI * 2, r = R * (0.5 + hash2(k, 3, 8) * 0.6); p.line(32 + Math.cos(a) * r, 30 - 6 + Math.sin(a) * r * 0.55 - f, 32 + Math.cos(a) * (r + 2), 30 - 6 + Math.sin(a) * (r + 2) * 0.55 - f, c('cyan', 4)); }
+  }, false, true, { 1: 'active' })),
+  afterimage_fire: afterimageFire,
 };
 for (const k of Object.keys(SMEARS)) BUILDERS[k] = () => smearSheet(k);
 

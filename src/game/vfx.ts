@@ -192,3 +192,45 @@ export function projSprite(kind: string, ai = 0, frame = 0): Baked {
 }
 
 export function vfxCacheSize() { return cache.size; }
+
+/**
+ * TEMP procedural gun sprites (until hunter-vfx ships `getGunSprite`): pre-baked at 16 angles, pivot = grip.
+ * Returns albedo + emissive (core glow) canvases. Shapes differ per archetype so silhouettes read at 1x.
+ */
+const GUN_SHAPE: Record<string, { len: number; w: number; stock: number; core: number; coreCol: string; extra?: 'tube' | 'coil' | 'pump' }> = {
+  carbine: { len: 15, w: 2, stock: 4, core: 7, coreCol: c('cyan', 4) },
+  scatter: { len: 13, w: 3, stock: 4, core: 5, coreCol: c('ember', 5), extra: 'pump' },
+  rail: { len: 19, w: 2, stock: 3, core: 12, coreCol: c('cyan', 5) },
+  launcher: { len: 13, w: 4, stock: 3, core: 6, coreCol: c('ember', 5), extra: 'tube' },
+  arc: { len: 12, w: 3, stock: 3, core: 9, coreCol: c('cyan', 4), extra: 'coil' },
+};
+export function gunSprite(id: string, ai: number): { canvas: HTMLCanvasElement; emissive: HTMLCanvasElement; ox: number; oy: number } {
+  const key = `gun:${id}:${ai}`;
+  const hit = cache.get(key) as any;
+  if (hit) return hit;
+  const g = GUN_SHAPE[id] ?? GUN_SHAPE.carbine;
+  const S = 48, o = 24;
+  const p = new PixelCanvas(S, S), e = new PixelCanvas(S, S);
+  const a = (ai * TAU) / ANGLES, ca = Math.cos(a), sa = Math.sin(a);
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const dx = x + 0.5 - o, dy = y + 0.5 - o;
+      const u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+      if (u < -g.stock || u > g.len) continue;
+      let hw = g.w / 2;
+      if (u < 0) hw = 1; // stock
+      if (g.extra === 'tube' && u > 3) hw = 2.2;
+      if (g.extra === 'pump' && u > 4 && u < 8) hw = 2;
+      if (Math.abs(v) > hw) continue;
+      const top = v < -hw + 1; // upper-left light
+      let col = top ? c('steel', 2) : c('ink', 4);
+      if (u > g.len - 2) col = c('steel', 1);
+      if (g.extra === 'coil' && u > 3 && Math.floor(u) % 2 === 0) col = c('steel', 3);
+      p.px(x, y, col);
+      if (Math.abs(u - g.core) < 1.2 && Math.abs(v) < 1) { p.px(x, y, g.coreCol); e.px(x, y, g.coreCol); }
+    }
+  p.outline(c('ink', 0));
+  const b = { canvas: p.toCanvas(), emissive: e.toCanvas(), ox: o, oy: o };
+  cache.set(key, b as any);
+  return b;
+}
