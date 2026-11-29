@@ -25,13 +25,15 @@ export interface EnemyAttack {
   anim?: { windup: string; attack: string };
   sfxWindup?: string;
   /** telegraph shape relative to attack origin/aim (enemy owns it during windup) */
-  tele?: (e: Enemy) => DecalOpts | null;
+  tele?: (e: Enemy) => DecalOpts | DecalOpts[] | null;
   /** called once when active begins */
   onActive?: (e: Enemy, w: World) => void;
   /** called each step during active */
   onActiveStep?: (e: Enemy, w: World, tMs: number) => void;
   /** aim keeps tracking the player until this many ms before active (default: locked at windup start) */
   trackUntil?: number;
+  /** colour of the windup glow light (default crimson) */
+  windupLight?: number;
 }
 
 export type EState = 'spawn' | 'idle' | 'move' | 'windup' | 'active' | 'recover' | 'flinch' | 'stagger' | 'dead';
@@ -43,7 +45,7 @@ export abstract class Enemy extends Actor {
   atk: EnemyAttack | null = null;
   aimA = 0; ax = 0; ay = 0;
   cooldown = 600;
-  tele: Telegraph | null = null;
+  teles: Telegraph[] = [];
   deathMs = 0;
   animT = 0;
   staggered = false;
@@ -77,11 +79,12 @@ export abstract class Enemy extends Actor {
     this.setState('windup');
     w.sfx(a.sfxWindup ?? 'enemy_windup', this.x, this.y);
     const t = a.tele?.(this);
-    if (t) this.tele = w.telegraph({ ...t, dur: a.windup / 1000 });
+    this.teles = t ? (Array.isArray(t) ? t : [t]).map((d) => w.telegraph({ ...d, dur: a.windup / 1000 })) : [];
     return true;
   }
   cancelAttack(w: World) {
-    if (this.tele) { this.tele.done = true; this.tele = null; }
+    for (const t of this.teles) t.done = true;
+    this.teles = [];
     w.releaseToken(this); this.atk = null;
   }
 
@@ -131,9 +134,9 @@ export abstract class Enemy extends Actor {
         this.brake(dt);
         if (a!.trackUntil !== undefined && this.stateMs < a!.windup - a!.trackUntil) {
           const p = w.player!; this.aimA = this.angleToPlayer(w); this.ax = p.x; this.ay = p.y; this.facing = this.aimA;
-          if (this.tele) { const t = a!.tele?.(this); if (t) Object.assign(this.tele, { x: t.x, y: t.y, angle: t.angle }); }
+          const t = a!.tele?.(this); if (t) (Array.isArray(t) ? t : [t]).forEach((d, i) => { if (this.teles[i]) Object.assign(this.teles[i], { x: d.x, y: d.y, angle: d.angle, r: d.r }); });
         }
-        if (this.stateMs >= a!.windup) { this.setState('active'); this.tele = null; a!.onActive?.(this, w); }
+        if (this.stateMs >= a!.windup) { this.setState('active'); this.teles = []; a!.onActive?.(this, w); }
         break;
       case 'active':
         a!.onActiveStep?.(this, w, this.stateMs);
@@ -178,7 +181,9 @@ export abstract class Enemy extends Actor {
     if (this.falling > 0) { alphaV = this.falling / 0.45; dy = (1 - alphaV) * 12; }
     const shake = this.state === 'stagger' ? (Math.floor(w.time * 30) % 2 ? 1 : -1) : 0;
     w.renderer.drawSprite(an.frames[fi] as HTMLCanvasElement, (an.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - an.ox + shake, y - an.oy + dy, { flip: r.flip, flash: this.flash > 0 ? (this.heavy ? 0.65 : 1) : 0, alpha: alphaV, sortY: y });
-    if (this.state === 'windup' && !this.dead) w.renderer.light(x, y - this.hurtY, 30, 0xe5484d, 0.4 + 0.5 * (this.stateMs / (this.atk?.windup ?? 1)));
+    if (this.state === 'windup' && !this.dead) w.renderer.light(x, y - this.hurtY, 30, this.atk?.windupLight ?? 0xe5484d, 0.4 + 0.5 * (this.stateMs / (this.atk?.windup ?? 1)));
+    // cool rim light so dark enemy sprites separate from the dark floor (G-009)
+    if (!this.dead) w.renderer.light(x - 4, y - this.hurtY - 6, Math.max(20, this.hurtR * 2.6), 0x97abc6, 0.45);
     this.drawStatus(w, x, y);
   }
 

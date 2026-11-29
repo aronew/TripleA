@@ -173,7 +173,7 @@ export class LabScene implements Scene {
     const hdr = (t: string) => { const h = document.createElement('div'); h.textContent = t; h.style.cssText = 'color:#4fd2e6;margin-top:6px'; d.appendChild(h); };
     hdr('SPAWN'); for (const id of ENEMIES.keys()) btn(id, () => this.spawn(id));
     btn('wave 1', () => this.wave(1)); btn('wave 2', () => this.wave(2)); btn('wave 3', () => this.wave(3));
-    btn('clear', () => { for (const a of this.world.enemies()) a.remove = true; });
+    btn('clear', () => this.world.clearEnemies());
     hdr('PLAYER'); btn('godmode', () => { this.player.godmode = !this.player.godmode; }); btn('full ember', () => { this.player.ember = 100; });
     btn('weapon: sabre', () => this.player.setWeapon(BLADE));
     hdr('TIME'); for (const s of [0.25, 0.5, 1]) btn('x' + s, () => { this.ctx.loop.timeScale = s; });
@@ -212,7 +212,7 @@ hitstop ${L.hitstopFrames} scale ${L.effectiveScale.toFixed(2)}`;
       enemies: () => self.world.enemies().map((e: any) => ({ id: e.def?.id, x: e.x, y: e.y, hp: e.hp, state: e.state })),
       spawn: (id: string, x?: number, y?: number) => !!self.spawn(id, x, y),
       wave: (n: number) => self.wave(n),
-      clear: () => { for (const a of self.world.enemies()) a.remove = true; },
+      clear: () => self.world.clearEnemies(),
       godmode: (v = true) => { self.player.godmode = v; },
       setWeapon: (_id: string) => self.player.setWeapon(BLADE),
       timeScale: (s: number) => { self.ctx.loop.timeScale = s; },

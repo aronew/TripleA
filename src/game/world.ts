@@ -36,6 +36,8 @@ export interface DamageInfo {
   kick?: number; shake?: number;
   status?: { id: StatusId; chance: number; stacks?: number };
   noTrigger?: boolean;
+  /** world time the attack became active (perfect-dodge fairness) */
+  activeAt?: number;
   kind?: string;
   sfx?: string;
 }
@@ -115,6 +117,15 @@ export class World {
     if (u + cost > this.tokens.cap) return false;
     this.tokens.used.set(a.id, cost); return true;
   }
+  /** Remove all enemies and everything they left behind (lobs, puddles, hitboxes, telegraphs, tokens). */
+  clearEnemies() {
+    for (const a of this.actors) if (a.team === 1) a.remove = true;
+    this.projectiles = this.projectiles.filter((p) => p.team === 0);
+    this.areas = this.areas.filter((a) => a.team === 0);
+    this.hitboxes = this.hitboxes.filter((h) => h.team === 0);
+    this.telegraphs = [];
+    this.tokens.used.clear();
+  }
   requestTokenPeek(a: Actor, cost = 1): boolean { if (this.tokens.used.has(a.id)) return true; let u = 0; for (const v of this.tokens.used.values()) u += v; return u + cost <= this.tokens.cap; }
   releaseToken(a: Actor) { this.tokens.used.delete(a.id); }
 
@@ -124,7 +135,7 @@ export class World {
     this.telegraphs.push(t); return t;
   }
 
-  addHitbox(h: Omit<Hitbox, 'hit'>): Hitbox { const hb = { ...h, hit: new Map() }; this.hitboxes.push(hb); return hb; }
+  addHitbox(h: Omit<Hitbox, 'hit'>): Hitbox { const hb = { ...h, info: { ...h.info, activeAt: h.info.activeAt ?? this.time }, hit: new Map() }; this.hitboxes.push(hb); return hb; }
 
   spawnProjectile(p: Omit<Projectile, 'px' | 'py' | 'hit' | 't'>): Projectile {
     const q: Projectile = { ...p, px: p.x, py: p.y, hit: new Set(), t: 0 };
@@ -421,7 +432,7 @@ export class World {
         if (!hostile || p.hit.has(a.id)) continue;
         if (Math.hypot(a.x - p.x, a.y - 6 - p.y) > p.r + a.hurtR) continue;
         p.hit.add(a.id);
-        const r = this.damage(a, { ...p.info, dirX: p.vx, dirY: p.vy, source: p.source ?? null });
+        const r = this.damage(a, { ...p.info, dirX: p.vx, dirY: p.vy, source: p.source ?? null, activeAt: this.time });
         if (r.dodged) continue;
         if (p.pierce-- <= 0) p.dead = true;
       }

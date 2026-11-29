@@ -23,7 +23,8 @@ import { TILE, Cell } from '../shared/types';
 
 export const DASH_MS = 200, IFRAME_START = 30, IFRAME_END = 170, PERFECT_END = 130, DASH_DIST = 78;
 export const HURT_STUN = 0.25, HURT_IFRAMES = 0.8;
-const ACCEL_K = 42, STOP_K = 75;
+// margins (G-003): 95% top speed in 4 frames (67 ms), <5% in 2 frames (33 ms) after the input is seen by the sim
+const ACCEL_K = 55, STOP_K = 90;
 
 type PState = 'free' | 'attack' | 'charge' | 'dash' | 'hurt' | 'dead';
 
@@ -48,6 +49,7 @@ export class Player extends Actor {
   dashDirX = 1; dashDirY = 0;
   private perfectUsed = false;
   private wasInv = false;
+  private mvWant = false; private mvT = 0; private mvLogged = true; private mvFrom = 0;
   ember = 0;
   iframeUntil = 0;
   lastSafeX = 0; lastSafeY = 0;
@@ -77,8 +79,15 @@ export class Player extends Actor {
     const m = this.move;
     return this.state === 'attack' && !!m?.armor && this.moveMs >= m.armor[0] && this.moveMs <= m.armor[1];
   }
-  onDodge(w: World, _i: unknown) {
+  dashStartT = -1;
+  /**
+   * Perfect dodge: the hit lands during the first i-frames (30–130 ms) AND the attack became active no earlier than
+   * 1 frame before the dash started (G-005: a late dash into an already-active hitbox is a normal dodge, not perfect).
+   */
+  onDodge(w: World, i: { activeAt?: number }) {
     if (this.state !== 'dash' || this.perfectUsed) return;
+    const activeAt = i.activeAt ?? w.time;
+    if (activeAt < this.dashStartT - 0.017) { this.log.push({ t: w.time, ev: 'dodge_late', v: Math.round((this.dashStartT - activeAt) * 1000) }); return; }
     if (this.stateMs >= IFRAME_START && this.stateMs <= PERFECT_END) {
       this.perfectUsed = true;
       w.loop.slowmo(0.3, 0.25);
@@ -156,6 +165,13 @@ export class Player extends Actor {
         const k = mv.x || mv.y ? ACCEL_K : STOP_K;
         this.vx += (tx - this.vx) * expK(k, dt); this.vy += (ty - this.vy) * expK(k, dt);
         if (!mv.x && !mv.y && this.speed < 3) this.vx = this.vy = 0;
+        // engine-side input→motion probe (game ms from the step the input was seen)
+        const want = !!(mv.x || mv.y);
+        if (want !== this.mvWant) { this.mvWant = want; this.mvT = w.time; this.mvLogged = false; this.mvFrom = this.speed; }
+        if (!this.mvLogged) {
+          if (want && this.speed >= 0.95 * spd) { this.log.push({ t: w.time, ev: 'speed95', v: Math.round((w.time - this.mvT) * 1000 + 16.7) }); this.mvLogged = true; }
+          if (!want && this.speed <= 0.05 * this.mvFrom) { this.log.push({ t: w.time, ev: 'stop', v: Math.round((w.time - this.mvT) * 1000 + 16.7) }); this.mvLogged = true; }
+        }
         if (mv.x || mv.y) this.facing = Math.atan2(mv.y, mv.x);
         this.tryActions(w, now, true);
         break;
@@ -227,7 +243,7 @@ export class Player extends Actor {
     if (!dx && !dy) { dx = Math.cos(this.aim); dy = Math.sin(this.aim); }
     const l = Math.hypot(dx, dy); this.dashDirX = dx / l; this.dashDirY = dy / l;
     this.facing = Math.atan2(dy, dx);
-    this.state = 'dash'; this.stateMs = 0; this.perfectUsed = false;
+    this.state = 'dash'; this.stateMs = 0; this.perfectUsed = false; this.dashStartT = w.time;
     this.dashCharges--; this.walkMode = 'fly';
     this.comboNext = null;
     w.sfx('dash', this.x, this.y);

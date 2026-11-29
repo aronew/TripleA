@@ -6,6 +6,8 @@ import { Enemy, type EnemyAttack, type EnemyDef } from './base';
 import type { World } from '../world';
 import { placeShape } from '../../engine/shapes';
 
+const SLAM_RING_MAX = 92, SLAM_RING_T = 0.3;
+
 const enemyHit = (w: World, e: Enemy, shape: () => ReturnType<typeof placeShape>, dmg: number, kb: number, life: number, kick = 1.5) =>
   w.addHitbox({ team: 1, shape, life, info: { amount: dmg, team: 1, weight: 'heavy', kb, poise: 100, source: e, kick, kind: 'enemy' } });
 
@@ -56,7 +58,9 @@ export class SlagSpitter extends Enemy {
   readonly def: EnemyDef = { id: 'slag_spitter', hp: 34, speed: 42, r: 6, poise: 8 };
   readonly spit: EnemyAttack = {
     id: 'spit', windup: 600, active: 120, recovery: 420, cooldown: 2000, range: 210, tokenCost: 1,
-    sfxWindup: 'enemy_windup',
+    sfxWindup: 'enemy_windup', windupLight: 0xf5822a, trackUntil: 200,
+    // aim line to the target + muzzle glow during the windup (G-006)
+    tele: (e) => { const flip = Math.cos(e.aimA) < 0 ? -1 : 1; const d = Math.hypot(e.ax - e.x, e.ay - e.y); return [{ kind: 'lane', x: e.x, y: e.y, angle: e.aimA, r: d, r0: 1.5 }, { kind: 'disc', x: e.x + 7 * flip, y: e.y - 14, r: 7 }]; },
     onActive: (e, w) => {
       const p = w.player!;
       const dist = Math.hypot(p.x - e.x, p.y - e.y);
@@ -81,24 +85,28 @@ export class SlagSpitter extends Enemy {
 export class ForgeBrute extends Enemy {
   readonly def: EnemyDef = { id: 'forge_brute', hp: 240, speed: 30, r: 14, armor: 0.3, poise: 110, heavy: true, kbResist: 0.85, mass: 6, material: 'metal' };
   readonly slam: EnemyAttack = {
-    id: 'slam', windup: 700, active: 450, recovery: 650, cooldown: 1300, range: 70, tokenCost: 2,
+    id: 'slam', windup: 700, active: 320, recovery: 650, cooldown: 1300, range: 70, tokenCost: 2,
     anim: { windup: 'windup_slam', attack: 'attack_slam' }, sfxWindup: 'enemy_windup_heavy',
-    tele: (e) => ({ kind: 'circle', x: e.x + Math.cos(e.aimA) * 18, y: e.y + Math.sin(e.aimA) * 18, r: 30 }),
+    // impact circle + the full shockwave travel (outer ring at max radius) so the whole threat is shown up front
+    tele: (e) => { const cx = e.x + Math.cos(e.aimA) * 18, cy = e.y + Math.sin(e.aimA) * 18; return [{ kind: 'ring', x: cx, y: cy, r: SLAM_RING_MAX, r0: SLAM_RING_MAX - 5 }, { kind: 'circle', x: cx, y: cy, r: 30 }]; },
+    windupLight: 0xf5822a,
     onActive: (e, w) => {
       const cx = e.x + Math.cos(e.aimA) * 18, cy = e.y + Math.sin(e.aimA) * 18;
       w.sfx('shockwave', cx, cy); w.shake(0.3);
       enemyHit(w, e, () => ({ k: 'circle', x: cx, y: cy, r: 30 }), 22, 260, 0.1, 3);
       // expanding shockwave band (dash through it)
       const t0 = w.time;
-      const ring = () => { const r = 20 + Math.min(1, (w.time - t0) / 0.42) * 76; return { k: 'ring' as const, x: cx, y: cy, r0: r - 7, r1: r }; };
-      w.addHitbox({ team: 1, shape: ring, life: 0.42, info: { amount: 14, team: 1, weight: 'heavy', kb: 200, poise: 100, source: e, kick: 2, kind: 'enemy' } });
-      w.telegraphs.push({ kind: 'ring', x: cx, y: cy, r: 20, r0: 13, progress: 1, t: 0, dur: 0.42, done: false, linger: 0, scheme: 'enemy', grow: [20, 96, t0] } as any);
+      // thin expanding band (5 px): dash i-frames can pass through it; overlap per point lasts ~1-2 frames
+      const ring = () => { const r = 30 + Math.min(1, (w.time - t0) / SLAM_RING_T) * (SLAM_RING_MAX - 30); return { k: 'ring' as const, x: cx, y: cy, r0: r - 5, r1: r }; };
+      w.addHitbox({ team: 1, shape: ring, life: SLAM_RING_T, info: { amount: 14, team: 1, weight: 'heavy', kb: 200, poise: 100, source: e, kick: 2, kind: 'enemy' } });
+      w.telegraphs.push({ kind: 'ring', x: cx, y: cy, r: 30, r0: 25, progress: 1, t: 0, dur: SLAM_RING_T, done: false, linger: 0, scheme: 'enemy', grow: [30, SLAM_RING_MAX, t0] } as any);
     },
   };
   readonly sweep: EnemyAttack = {
     id: 'sweep', windup: 550, active: 150, recovery: 500, cooldown: 1000, range: 48, tokenCost: 2,
     anim: { windup: 'windup_sweep', attack: 'attack_sweep' }, sfxWindup: 'enemy_windup_heavy',
-    tele: (e) => ({ kind: 'sector', x: e.x, y: e.y, angle: e.aimA, r: 48, half: Math.PI / 2 }),
+    tele: (e) => ({ kind: 'sector', x: e.x, y: e.y, angle: e.aimA, r: 48, half: Math.PI / 2, scheme: 'enemyHC' }),
+    trackUntil: 250,
     onActive: (e, w) => { w.sfx('enemy_swing', e.x, e.y); enemyHit(w, e, () => placeShape({ k: 'sector', r: 48, arc: 180 }, e.x, e.y, e.aimA), 18, 280, 0.15, 2.5); },
   };
   override armored() { return this.state === 'windup' || this.state === 'active'; }
