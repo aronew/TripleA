@@ -15,6 +15,9 @@ import { TriggerSystem } from './combat/triggers';
 import { projSprite, angIndex, type Baked } from './vfx';
 import { c } from '../art/core/palette';
 import { audio } from '../audio';
+import { getVfxSheet } from '../art/vfx';
+import { getCharacterSheet } from '../art/characters';
+import { resolveAnim, frameAt } from './anim';
 import { settings } from '../ui';
 import type { Player } from './player';
 
@@ -112,6 +115,7 @@ export class World {
     if (u + cost > this.tokens.cap) return false;
     this.tokens.used.set(a.id, cost); return true;
   }
+  requestTokenPeek(a: Actor, cost = 1): boolean { if (this.tokens.used.has(a.id)) return true; let u = 0; for (const v of this.tokens.used.values()) u += v; return u + cost <= this.tokens.cap; }
   releaseToken(a: Actor) { this.tokens.used.delete(a.id); }
 
   telegraph(d: DecalOpts & { dur: number }): Telegraph {
@@ -256,7 +260,8 @@ export class World {
   }
   /** Impact spark: star + directional streaks along the hit direction. */
   spark(x: number, y: number, dx: number, dy: number, big: number, onPlayer: boolean) {
-    this.fx.push({ b: [projSprite('spark', 0, 0), projSprite('spark', 0, 1), projSprite('spark', 0, 2)], x, y, t: 0, frameMs: big ? 40 : 30, layer: Layer.Over, glow: true, sortY: y });
+    const vs = this.vfx(big ? 'spark_crit' : 'spark_normal');
+    this.fx.push({ b: vs ?? [projSprite('spark', 0, 0), projSprite('spark', 0, 1), projSprite('spark', 0, 2)], x, y, t: 0, frameMs: big ? 40 : 30, layer: Layer.Over, glow: true, sortY: y });
     const col = onPlayer ? 0xe5484d : 0xffe1a0;
     for (let k = 0; k < (big ? 9 : 5); k++) {
       const a = Math.atan2(dy, dx) + this.rng.range(-0.7, 0.7), s = this.rng.range(120, big ? 320 : 220);
@@ -270,7 +275,25 @@ export class World {
   ring(x: number, y: number, r: number, scheme: 'player' | 'enemy' | 'hazard') {
     this.telegraphs.push({ kind: 'ring', x, y, r: 4, r0: 0, scheme, progress: 1, t: 0, dur: 0.001, done: false, linger: 0.22, growTo: r } as Telegraph & { growTo: number });
   }
+  /** VFX sheet frames (anim 'play' facing 'side') as Baked[], or null if TEMP/missing. */
+  vfx(name: string): Baked[] | null {
+    const sh = getVfxSheet(name);
+    if (sh.name.startsWith('TEMP:')) return null;
+    const a = sh.anims.play?.side ?? Object.values(sh.anims)[0]?.side;
+    return a ? a.frames.map((f) => ({ canvas: f as HTMLCanvasElement, ox: a.ox, oy: a.oy })) : null;
+  }
+  get settingsFlash() { return settings.get().reduceFlashes; }
+  /** Dash afterimage: cyan silhouette of the current hunter frame, fading. */
+  afterimage(p: Actor) {
+    const r = resolveAnim(getCharacterSheet('hunter'), ['dash', 'run'], p.facing);
+    if (!r) return;
+    const f = r.anim.frames[frameAt(r.anim, 0)] as HTMLCanvasElement;
+    this.ghosts.push({ c: f, x: p.x - r.anim.ox, y: p.y - r.anim.oy, flip: r.flip, t: 0, sortY: p.y - 0.5 });
+  }
+  ghosts: Array<{ c: HTMLCanvasElement; x: number; y: number; flip: boolean; t: number; sortY: number }> = [];
   deathBurst(a: Actor) {
+    const db = this.vfx('death_burst');
+    if (db) this.addFx(db, a.x, a.y - a.hurtY, 60);
     this.burst(a.x, a.y - a.hurtY, 18, 0xffb45c, 160);
     this.burst(a.x, a.y - a.hurtY, 8, 0xe3d7bd, 90);
     this.ring(a.x, a.y, 22 + a.r * 1.5, 'hazard');
@@ -295,7 +318,7 @@ export class World {
     this.stepHitboxes(dt);
     this.stepProjectiles(dt);
     this.stepAreas(dt);
-    for (const t of this.telegraphs) { t.t += dt; t.progress = Math.min(1, t.t / t.dur); if (t.t >= t.dur + t.linger) t.done = true; const g = (t as any).growTo; if (g) t.r = 4 + (g - 4) * Math.min(1, t.t / t.linger); }
+    for (const t of this.telegraphs) { t.t += dt; t.progress = Math.min(1, t.t / t.dur); if (t.t >= t.dur + t.linger) t.done = true; const g = (t as any).growTo; if (g) t.r = 4 + (g - 4) * Math.min(1, t.t / t.linger); const gr = (t as any).grow; if (gr) { t.r = gr[0] + (gr[1] - gr[0]) * Math.min(1, t.t / t.dur); t.r0 = t.r - 7; } }
     this.telegraphs = this.telegraphs.filter((t) => !t.done);
     this.actors = this.actors.filter((a) => !a.remove);
     for (const n of this.numbers) n.t += dt;
@@ -309,6 +332,8 @@ export class World {
     this.particles = this.particles.filter((p) => p.life > 0);
     for (const f of this.fx) f.t += dt * 1000;
     this.fx = this.fx.filter((f) => f.t < f.b.length * f.frameMs);
+    for (const g of this.ghosts) g.t += dt;
+    this.ghosts = this.ghosts.filter((g) => g.t < 0.2);
   }
 
   private separate() {
@@ -443,6 +468,7 @@ export class World {
       if (p.team === 1) R.drawSprite(b.canvas, b.canvas, x - b.ox, y - z - b.oy, { sortY: y + 0.1, glow: true, alpha: 0.6, additive: true });
       if (p.light) R.light(x, y - z, p.light[0], p.light[1], p.light[2]);
     }
+    for (const g of this.ghosts) R.drawSprite(g.c, g.c, g.x, g.y, { flip: g.flip, tint: 0x4fd2e6, glow: true, alpha: 0.7 * (1 - g.t / 0.2), additive: true, sortY: g.sortY });
     for (const f of this.fx) {
       const b = f.b[Math.min(f.b.length - 1, Math.floor(f.t / f.frameMs))];
       R.drawSprite(b.canvas, b.canvas, f.x - b.ox, f.y - b.oy, { layer: f.layer, glow: f.glow, sortY: f.sortY });

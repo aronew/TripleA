@@ -1,0 +1,375 @@
+/**
+ * The hooded hunter. States: free · attack · charge · dash · hurt · dead.
+ * Movement: exponential approach (k=42 accel → 95% top speed in ~0.07 s; k=55 stop → <5% in ~0.055 s).
+ * Dash: 2 charges, 200 ms, i-frames 30–170 ms, perfect-dodge window 30–130 ms (0.25 s slow-mo + ember + sfx).
+ * Attack execution is generic over WeaponDef/MoveDef (src/game/weapons).
+ */
+import { Actor } from './entity';
+import type { World } from './world';
+import type { Input } from '../engine/input';
+import type { StatBlock } from '../shared/types';
+import { defaultStats } from './stats';
+import { placeShape } from '../engine/shapes';
+import { expK } from '../engine/math';
+import { getCharacterSheet } from '../art/characters';
+import { resolveAnim, frameAt, warpFrame } from './anim';
+import { arcSmear, thrustSmear, angIndex, type Baked } from './vfx';
+import { getSmearAnim } from '../art/vfx';
+import type { BakedAnim } from '../shared/types';
+import { Layer } from '../engine/render/renderer';
+import { totalMs, type MoveDef, type WeaponDef } from './weapons/types';
+import { BLADE } from './weapons/blade';
+import { TILE, Cell } from '../shared/types';
+
+export const DASH_MS = 200, IFRAME_START = 30, IFRAME_END = 170, PERFECT_END = 130, DASH_DIST = 78;
+export const HURT_STUN = 0.25, HURT_IFRAMES = 0.8;
+const ACCEL_K = 42, STOP_K = 55;
+
+type PState = 'free' | 'attack' | 'charge' | 'dash' | 'hurt' | 'dead';
+
+export class Player extends Actor {
+  stats: StatBlock = defaultStats();
+  weapon: WeaponDef = BLADE;
+  state: PState = 'free';
+  stateMs = 0;
+  aim = 0;
+  aimX = 0; aimY = 0;
+  input: Input | null = null;
+  move: MoveDef | null = null;
+  moveMs = 0;
+  moveAim = 0;
+  private spawned = new Set<string>();
+  private comboNext: string | null = null;
+  private comboUntil = 0;
+  chargeMs = 0;
+  chargeLevel = 0;
+  dashCharges = 2;
+  dashRecharge = 0;
+  dashDirX = 1; dashDirY = 0;
+  private perfectUsed = false;
+  ember = 0;
+  iframeUntil = 0;
+  lastSafeX = 0; lastSafeY = 0;
+  godmode = false;
+  buffs: Array<{ id: string; v: number; t: number }> = [];
+  deadMs = 0;
+  /** probe log for measurements */
+  log: Array<{ t: number; ev: string; v?: number }> = [];
+
+  constructor(x: number, y: number) {
+    super(x, y);
+    this.team = 0; this.r = 5; this.hurtR = 6; this.hurtY = 10;
+    this.hp = this.maxHp = this.stats.maxHp; this.mass = 1.2;
+    this.lastSafeX = x; this.lastSafeY = y;
+    this.dashCharges = this.stats.dashCharges;
+  }
+  get dashing() { return this.state === 'dash'; }
+  get speed() { return Math.hypot(this.vx, this.vy); }
+
+  override invulnerable(w: World): boolean {
+    if (this.dead || this.godmode) return true;
+    if (this.state === 'dash' && this.stateMs >= IFRAME_START && this.stateMs <= IFRAME_END) return true;
+    if (this.move?.iframes && this.state === 'attack' && this.moveMs >= this.move.iframes[0] && this.moveMs <= this.move.iframes[1]) return true;
+    return w.time < this.iframeUntil;
+  }
+  override armored(): boolean {
+    const m = this.move;
+    return this.state === 'attack' && !!m?.armor && this.moveMs >= m.armor[0] && this.moveMs <= m.armor[1];
+  }
+  onDodge(w: World, _i: unknown) {
+    if (this.state !== 'dash' || this.perfectUsed) return;
+    if (this.stateMs >= IFRAME_START && this.stateMs <= PERFECT_END) {
+      this.perfectUsed = true;
+      w.loop.slowmo(0.3, 0.25);
+      this.gainEmber(20, true);
+      w.sfx('perfect_dodge', this.x, this.y);
+      w.stats.perfectDodges++;
+      w.ring(this.x, this.y, 26, 'player');
+      this.log.push({ t: w.time, ev: 'perfect', v: this.stateMs });
+      w.triggers.fire('perfectDodge', w, { x: this.x, y: this.y }, w.time);
+    }
+  }
+  gainEmber(v: number, raw = false) {
+    const was = this.ember;
+    this.ember = Math.min(this.stats.emberMax, this.ember + v * (raw ? 1 : this.stats.emberGain));
+    if (was < this.stats.emberMax && this.ember >= this.stats.emberMax) this.worldRef?.sfx('ember_full');
+  }
+  heal(v: number) { this.hp = Math.min(this.maxHp, this.hp + v); this.worldRef?.sfx('heal'); }
+  addBuff(id: string, v: number, t: number) { this.buffs.push({ id, v, t }); }
+  damageBuffMult() { return this.buffs.filter((b) => b.id === 'damage').reduce((m, b) => m * b.v, 1); }
+  absorb(amount: number) {
+    for (const b of this.buffs) if (b.id === 'shield' && b.v > 0) { const a = Math.min(b.v, amount); b.v -= a; amount -= a; }
+    return amount;
+  }
+  private worldRef: World | null = null;
+
+  override onFlinch(w: World) {
+    // player hit reaction: brief stun + i-frames (armour moves keep going)
+    if (this.dead) return;
+    this.endMove(w);
+    this.state = 'hurt'; this.stateMs = 0;
+    this.iframeUntil = w.time + HURT_IFRAMES;
+    w.sfx('player_hurt', this.x, this.y);
+    w.renderer.flash = w.settingsFlash ? 0 : 0.12;
+  }
+  override onDeath(w: World) { this.state = 'dead'; this.deadMs = 0; this.endMove(w); w.sfx('player_death'); w.loop.slowmo(0.35, 0.8); }
+  override onFall(w: World) {
+    const p = w.grid.nearestFree(this.lastSafeX, this.lastSafeY, this.r, 'walk');
+    this.x = this.px = p.x; this.y = this.py = p.y;
+    this.iframeUntil = w.time + 0.6;
+    w.damage(this, { amount: 8, team: 2, weight: 'tick', kind: 'fall', canCrit: false });
+    this.flash = 6;
+  }
+
+  setWeapon(w: WeaponDef) { this.weapon = w; this.move = null; this.state = 'free'; this.comboNext = null; }
+
+  // ------------------------------------------------------------ update
+  update(w: World, dt: number) {
+    this.worldRef = w;
+    const inp = this.input!;
+    const now = w.loop.gameMs;
+    const ms = dt * 1000;
+    this.stateMs += ms;
+    for (const b of this.buffs) b.t -= dt;
+    this.buffs = this.buffs.filter((b) => b.t > 0 && !(b.id === 'shield' && b.v <= 0));
+    // dash recharge (one charge at a time)
+    if (this.dashCharges < this.stats.dashCharges) {
+      this.dashRecharge += dt / this.stats.dashCooldown;
+      if (this.dashRecharge >= 1) { this.dashRecharge = 0; this.dashCharges++; w.sfx('dash_recharge', undefined, undefined, { volume: 0.4 }); }
+    }
+    this.statuses.update(dt, this);
+    // aim
+    const stick = inp.stickAim();
+    const mv = inp.move();
+    if (stick && inp.device === 'pad') this.aim = Math.atan2(stick.y, stick.x);
+    else if (inp.device === 'kbm') this.aim = Math.atan2(this.aimY - (this.y - 8), this.aimX - this.x);
+    else if (mv.x || mv.y) this.aim = Math.atan2(mv.y, mv.x);
+
+    if (this.state === 'dead') { this.deadMs += ms; this.vx = this.vy = 0; return; }
+    const spd = this.stats.moveSpeed * this.statuses.speedMult * this.buffs.filter((b) => b.id === 'haste').reduce((m, b) => m * b.v, 1);
+    const B = inp.buffer;
+
+    switch (this.state) {
+      case 'free': {
+        const tx = mv.x * spd, ty = mv.y * spd;
+        const k = mv.x || mv.y ? ACCEL_K : STOP_K;
+        this.vx += (tx - this.vx) * expK(k, dt); this.vy += (ty - this.vy) * expK(k, dt);
+        if (!mv.x && !mv.y && this.speed < 3) this.vx = this.vy = 0;
+        if (mv.x || mv.y) this.facing = Math.atan2(mv.y, mv.x);
+        this.tryActions(w, now, true);
+        break;
+      }
+      case 'attack': this.updateMove(w, dt, now); break;
+      case 'charge': {
+        this.chargeMs += ms;
+        const H = this.weapon.heavy;
+        let lvl = 0;
+        H.levels.forEach((L, i) => { if (this.chargeMs >= L.ms) lvl = i; });
+        if (lvl > this.chargeLevel) { this.chargeLevel = lvl; const s = H.levels[lvl].sfx; if (s) w.sfx(s, this.x, this.y); this.flash = 3; w.ring(this.x, this.y, 18 + lvl * 8, 'player'); }
+        this.vx += (mv.x * spd * H.moveMult - this.vx) * expK(ACCEL_K, dt); this.vy += (mv.y * spd * H.moveMult - this.vy) * expK(ACCEL_K, dt);
+        this.facing = this.aim;
+        if (B.consume('dash', now) && this.dashCharges >= 1) { this.startDash(w, mv); break; }
+        if (!inp.held('heavy') || this.chargeMs >= H.maxMs) { B.clear('heavy'); this.startMove(w, H.levels[this.chargeLevel].move); }
+        break;
+      }
+      case 'dash': {
+        const T = DASH_MS, t = Math.min(T, this.stateMs);
+        const vmax = (3 * DASH_DIST) / (2 * T / 1000);
+        const v = vmax * (1 - (t / T) ** 2);
+        this.vx = this.dashDirX * v; this.vy = this.dashDirY * v;
+        if (Math.floor(this.stateMs / 34) !== Math.floor((this.stateMs - ms) / 34)) w.afterimage(this);
+        if (this.stateMs >= T) {
+          this.state = 'free'; this.stateMs = 0; this.walkMode = 'walk';
+          this.vx = this.dashDirX * spd * (mv.x || mv.y ? 1 : 0.3); this.vy = this.dashDirY * spd * (mv.x || mv.y ? 1 : 0.3);
+          w.triggers.fire('dashEnd', w, { x: this.x, y: this.y }, w.time);
+          this.tryActions(w, now, true);
+        }
+        break;
+      }
+      case 'hurt': {
+        this.vx *= 0.8; this.vy *= 0.8;
+        if (this.stateMs >= HURT_STUN * 1000) { this.state = 'free'; this.stateMs = 0; }
+        break;
+      }
+    }
+    this.physics(w, dt);
+    // last safe ground (for pit respawn)
+    if (this.state !== 'dash' && !w.grid.overlaps(this.x, this.y, this.r + 2, 'walk')) { this.lastSafeX = this.x; this.lastSafeY = this.y; }
+    if (this.state === 'dash' && this.stateMs >= DASH_MS - 17) this.walkMode = 'walk';
+    if (this.ember < this.stats.emberMax) void 0;
+  }
+
+  /** Priority: dash > special > heavy > light. allowCombo: light continues the combo within grace. */
+  private tryActions(w: World, now: number, _allow: boolean) {
+    const B = this.input!.buffer;
+    const mv = this.input!.move();
+    if (B.has('dash', now) && this.dashCharges >= 1) { B.consume('dash', now); this.startDash(w, mv); return; }
+    const sp = this.weapon.moves[this.weapon.special];
+    if (B.has('special', now) && this.ember >= (sp.emberCost ?? 0)) { B.consume('special', now); this.startMove(w, this.weapon.special); return; }
+    if (B.has('heavy', now)) {
+      B.consume('heavy', now);
+      if (this.input!.held('heavy')) { this.state = 'charge'; this.stateMs = 0; this.chargeMs = 0; this.chargeLevel = 0; this.move = null; return; }
+      this.startMove(w, this.weapon.heavy.levels[0].move); return;
+    }
+    if (B.has('light', now) || (this.input!.held('light') && this.weapon.moves[this.comboNext ?? this.weapon.light]?.autoRepeat)) {
+      B.consume('light', now);
+      const id = this.comboNext && w.time <= this.comboUntil ? this.comboNext : this.weapon.light;
+      this.startMove(w, id);
+    }
+  }
+
+  startDash(w: World, mv: { x: number; y: number }) {
+    this.endMove(w);
+    let dx = mv.x, dy = mv.y;
+    if (!dx && !dy) { dx = Math.cos(this.aim); dy = Math.sin(this.aim); }
+    const l = Math.hypot(dx, dy); this.dashDirX = dx / l; this.dashDirY = dy / l;
+    this.facing = Math.atan2(dy, dx);
+    this.state = 'dash'; this.stateMs = 0; this.perfectUsed = false;
+    this.dashCharges--; this.walkMode = 'fly';
+    this.comboNext = null;
+    w.sfx('dash', this.x, this.y);
+    w.triggers.fire('dash', w, { x: this.x, y: this.y }, w.time);
+    this.log.push({ t: w.time, ev: 'dash' });
+  }
+
+  startMove(w: World, id: string) {
+    const m = this.weapon.moves[id];
+    if (!m) return;
+    if (m.emberCost) { if (this.ember < m.emberCost) return; this.ember -= m.emberCost; w.triggers.fire('special', w, { x: this.x, y: this.y }, w.time); }
+    this.endMove(w);
+    this.move = m; this.moveMs = 0; this.state = 'attack'; this.stateMs = 0;
+    this.moveAim = this.aim; this.facing = this.aim;
+    this.spawned.clear();
+    this.comboNext = m.next ?? null;
+    this.log.push({ t: w.time, ev: 'move:' + id });
+  }
+  private endMove(w: World) {
+    if (this.move) { w.hitboxes = w.hitboxes.filter((h) => (h as any).owner !== this); }
+    this.move = null;
+  }
+
+  private updateMove(w: World, dt: number, now: number) {
+    const m = this.move!;
+    const as = this.stats.attackSpeed * this.statuses.speedMult;
+    const prev = this.moveMs;
+    this.moveMs += dt * 1000 * as;
+    const t = this.moveMs;
+    if (m.aimLock === 'startup' && t < m.startup) this.moveAim = this.aim;
+    this.facing = this.moveAim;
+    const ca = Math.cos(this.moveAim), sa = Math.sin(this.moveAim);
+    // movement: brake, plus step-forward impulse (stops at enemy contact)
+    const mm = m.moveMult ?? 0, mv = this.input!.move(), spd = this.stats.moveSpeed;
+    this.vx += (mv.x * spd * mm - this.vx) * expK(30, dt); this.vy += (mv.y * spd * mm - this.vy) * expK(30, dt);
+    if (m.step && t > m.step.t0 && prev < m.step.t1) {
+      const span = m.step.t1 - m.step.t0;
+      const seg = (Math.min(t, m.step.t1) - Math.max(prev, m.step.t0)) / span;
+      let d = m.step.dist * seg;
+      if (!m.step.ignoreEnemies) for (const e of w.actors) {
+        if (e === this || e.dead || e.team === 0) continue;
+        const ex = e.x - this.x, ey = e.y - this.y, fd = ex * ca + ey * sa;
+        if (fd > 0 && Math.abs(-ex * sa + ey * ca) < e.r + this.r && fd - e.r - this.r - 2 < d) d = Math.max(0, fd - e.r - this.r - 2);
+      }
+      const r = w.grid.move(this.x, this.y, this.r, ca * d, sa * d, m.step.mode ?? 'walk');
+      this.x = r.x; this.y = r.y;
+    }
+    // active-start: swing sfx, smear, camera kick
+    if (prev < m.startup && t >= m.startup) {
+      w.sfx(m.sfx, this.x, this.y, { pitch: 0.95 + w.rng.next() * 0.1 });
+      if (m.camKick) w.kick(ca, sa, m.camKick);
+    }
+    for (const s of m.smear ?? []) if (prev < s.t && t >= s.t) this.spawnSmear(w, m, s);
+    for (const sa2 of m.sfxAt ?? []) if (prev < sa2.t && t >= sa2.t) w.sfx(sa2.id, this.x, this.y);
+    // hitboxes
+    m.hits.forEach((h, i) => {
+      const key = 'h' + i;
+      if (t >= h.t0 && !this.spawned.has(key)) {
+        this.spawned.add(key);
+        const ax = this.x, ay = this.y, aim = this.moveAim;
+        const hb = w.addHitbox({
+          team: 0, life: (h.t1 - h.t0) / 1000 / as, rehit: h.rehitMs ? h.rehitMs / 1000 : undefined,
+          shape: () => placeShape(h.shape, h.anchored ? ax : this.x, h.anchored ? ay : this.y, aim),
+          info: { amount: h.dmg, team: 0, weight: h.weight, poise: h.poise, kb: h.kb, hitstop: h.hitstop, kick: h.kick, shake: h.shake, status: h.status, source: this, kind: m.kind, critBonus: h.critBonus,
+            dirX: h.kbDir === 'fwd' ? ca : undefined, dirY: h.kbDir === 'fwd' ? sa : undefined },
+          onHit: (tg, r) => { if (r.dealt > 0) this.gainEmber(h.emberGain ?? 5); if (h.kbDir === 'in') { tg.kbx = -tg.kbx; tg.kby = -tg.kby; } this.log.push({ t: w.time, ev: 'hit:' + m.id, v: r.dealt }); },
+        });
+        (hb as any).owner = this;
+      }
+    });
+    for (const [i, p] of (m.proj ?? []).entries()) {
+      const key = 'p' + i;
+      if (t >= p.t && !this.spawned.has(key)) {
+        this.spawned.add(key);
+        const n = p.count ?? 1;
+        for (let k = 0; k < n; k++) {
+          const a = this.moveAim + (n > 1 ? ((k / (n - 1)) - 0.5) * ((p.spreadDeg ?? 0) * Math.PI / 180) : 0);
+          w.spawnProjectile({ team: 0, x: this.x + Math.cos(a) * 8, y: this.y - 6 + Math.sin(a) * 8, vx: Math.cos(a) * p.speed, vy: Math.sin(a) * p.speed, r: p.r, life: p.life, kind: p.kind,
+            info: { amount: p.dmg, team: 0, weight: 'special', kb: p.kb, poise: p.poise, status: p.status, kind: m.kind, kick: 1.5 }, pierce: p.pierce ?? 0, light: [40, 0xf5822a, 1.1], source: this });
+        }
+      }
+    }
+    // cancels (buffered inputs fire the moment the window opens)
+    const B = this.input!.buffer;
+    if (t >= m.dashCancelFrom && B.has('dash', now) && this.dashCharges >= 1) { B.consume('dash', now); this.startDash(w, this.input!.move()); return; }
+    if (t >= m.comboCancelFrom) {
+      if (B.has('light', now) && m.next) { B.consume('light', now); this.startMove(w, m.next); return; }
+      if (B.has('heavy', now) || B.has('special', now)) { this.state = 'free'; this.endMove(w); this.tryActions(w, now, true); if (this.state !== 'free') return; }
+    }
+    if (t >= totalMs(m)) {
+      this.comboUntil = w.time + this.weapon.comboGraceMs / 1000;
+      this.endMove(w);
+      this.state = 'free'; this.stateMs = 0;
+      this.tryActions(w, now, true);
+    }
+  }
+
+  private spawnSmear(w: World, _m: MoveDef, s: NonNullable<MoveDef['smear']>[number]) {
+    const fm = s.frameMs ?? 40;
+    let frames: Baked[] | null = null;
+    let oy = 7;
+    if (s.vfx) {
+      const a: BakedAnim | null = getSmearAnim(s.vfx, this.moveAim, Math.cos(this.moveAim) < -0.01);
+      if (a && a.frames.length) { frames = a.frames.map((f) => ({ canvas: f as HTMLCanvasElement, ox: a.ox, oy: a.oy })); oy = 0; }
+    }
+    if (!frames) {
+      const ai = angIndex(this.moveAim), pal = s.pal ?? this.weapon.smearPal;
+      frames = [0, 1, 2].map((f) => (s.type === 'thrust' ? thrustSmear(s.fwd0 ?? 0, s.fwd1 ?? 40, s.w ?? 6, ai, f, pal) : arcSmear(s.r, s.r0 ?? s.r * 0.4, s.type === 'ring' ? 360 : s.arc ?? 150, s.dir ?? 1, ai, f, pal)));
+    }
+    w.fx.push({ b: frames, x: this.x, y: this.y - oy, t: 0, frameMs: fm, layer: Layer.World, glow: true, sortY: this.y + 2 } as any);
+  }
+
+  override statusTick(id: 'burn' | 'shock' | 'rend' | 'slow', dmg: number) { this.worldRef?.damage(this, { amount: dmg, team: 1, weight: 'tick', canCrit: false }); void id; }
+  statusProc() {}
+
+  // ------------------------------------------------------------ draw
+  draw(w: World, alpha: number) {
+    const R = w.renderer;
+    const x = this.ix(alpha), y = this.iy(alpha);
+    const sheet = getCharacterSheet('hunter');
+    const wp = this.weapon.id;
+    let keys: string[], t = this.stateMs;
+    let warp: MoveDef | null = null;
+    switch (this.state) {
+      case 'attack': keys = [`${wp}.${this.move!.anim}`, `${wp}.light1`, 'idle']; warp = this.move; break;
+      case 'charge': keys = [`${wp}.heavyCharge`, `${wp}.idle`, 'idle']; break;
+      case 'dash': keys = [`${wp}.dash`, 'dash', 'run']; break;
+      case 'hurt': keys = [`${wp}.hit`, 'hit', 'idle']; break;
+      case 'dead': keys = ['death', 'hit']; t = this.deadMs; break;
+      default: keys = this.speed > 12 ? [`${wp}.run`, 'run'] : [`${wp}.idle`, 'idle']; t = w.time * 1000;
+    }
+    const res = resolveAnim(sheet, keys, this.facing);
+    if (!res) return;
+    const a = res.anim;
+    const fi = warp ? warpFrame(a, this.moveMs, warp.startup, warp.active, warp.recovery) : frameAt(a, t);
+    const blink = w.time < this.iframeUntil && this.state !== 'dash' && Math.floor(w.time * 20) % 2 === 0;
+    let fall = 1;
+    if (this.falling > 0) fall = this.falling / 0.45;
+    R.drawSprite(a.frames[fi] as HTMLCanvasElement, (a.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - a.ox, y - a.oy + (1 - fall) * 10, {
+      flip: res.flip, flash: this.flash > 0 ? 1 : this.state === 'charge' && this.chargeLevel === 2 && Math.floor(w.time * 12) % 2 ? 0.35 : 0, alpha: (blink ? 0.45 : 1) * fall, sortY: y,
+    });
+    // lantern light + player light
+    R.light(x, y - 8, 70, 0xffb45c, 0.55);
+    R.light(x, y - 8, 26, 0x4fd2e6, 0.25);
+    if (this.state === 'charge') R.decal({ kind: 'ring', x, y, r: 14 + this.chargeLevel * 6, r0: 12 + this.chargeLevel * 6, scheme: 'player', progress: 1, alpha: 0.7 });
+
+  }
+}

@@ -8,6 +8,7 @@
  * Callers push draw commands every frame (drawSprite / drawRect / decal / light) then call render().
  */
 import * as THREE from 'three';
+THREE.ColorManagement.enabled = false;
 import { LOGICAL_W, LOGICAL_H } from '../../shared/types';
 import { Atlas, type AnyCanvas, type AtlasEntry } from './atlas';
 import { InstBatch } from './batch';
@@ -79,7 +80,7 @@ class ChunkLayer {
       const mat = new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3, vertexShader: S.CHUNK_VS, fragmentShader: S.CHUNK_FS,
         uniforms: { uCam: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(RW, RH) }, uRect: { value: new THREE.Vector4(c.x, c.y, c.canvas.width, c.canvas.height) }, uTex: { value: tex }, uBlack: { value: this.black } },
-        depthTest: false, depthWrite: false, transparent: true,
+        depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(this.geo, mat);
       mesh.frustumCulled = false;
@@ -177,7 +178,7 @@ export class Renderer {
       const m = new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs,
         uniforms: { uCam: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(RW, RH) }, ...extra },
-        depthTest: false, depthWrite: false, transparent: true, blending: blend,
+        depthTest: false, depthWrite: false, transparent: true, blending: blend, side: THREE.DoubleSide,
       });
       this.worldMats.push(m);
       return m;
