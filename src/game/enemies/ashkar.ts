@@ -6,7 +6,7 @@ import { Enemy, type EnemyAttack, type EnemyDef } from './base';
 import type { World } from '../world';
 import { placeShape } from '../../engine/shapes';
 
-const SLAM_RING_MAX = 92, SLAM_RING_T = 0.3;
+const SLAM_RING_MAX = 92, SLAM_RING_T = 0.3, SLAM_DASH_LEAD = 0.4;
 
 const enemyHit = (w: World, e: Enemy, shape: () => ReturnType<typeof placeShape>, dmg: number, kb: number, life: number, kick = 1.5) =>
   w.addHitbox({ team: 1, shape, life, info: { amount: dmg, team: 1, weight: 'heavy', kb, poise: 100, source: e, kick, kind: 'enemy' } });
@@ -93,12 +93,14 @@ export class ForgeBrute extends Enemy {
     onActive: (e, w) => {
       const cx = e.x + Math.cos(e.aimA) * 18, cy = e.y + Math.sin(e.aimA) * 18;
       w.sfx('shockwave', cx, cy); w.shake(0.3);
-      enemyHit(w, e, () => ({ k: 'circle', x: cx, y: cy, r: 30 }), 22, 260, 0.1, 3);
+      // G-012: any dash started within SLAM_DASH_LEAD before impact protects from the slam AND its ring until the ring has passed
+      const protectFrom = w.time - SLAM_DASH_LEAD;
+      const hc = enemyHit(w, e, () => ({ k: 'circle', x: cx, y: cy, r: 30 }), 22, 260, 0.1, 3); hc.dashProtectFrom = protectFrom;
       // expanding shockwave band (dash through it)
       const t0 = w.time;
       // thin expanding band (5 px): dash i-frames can pass through it; overlap per point lasts ~1-2 frames
       const ring = () => { const r = 30 + Math.min(1, (w.time - t0) / SLAM_RING_T) * (SLAM_RING_MAX - 30); return { k: 'ring' as const, x: cx, y: cy, r0: r - 5, r1: r }; };
-      w.addHitbox({ team: 1, shape: ring, life: SLAM_RING_T, dashGrace: 0.15 /* G-012: a dash through the slam stays safe from its ring for 150 ms after the dash */, info: { amount: 14, team: 1, weight: 'heavy', kb: 200, poise: 100, source: e, kick: 2, kind: 'enemy' } });
+      w.addHitbox({ team: 1, shape: ring, life: SLAM_RING_T, dashProtectFrom: protectFrom, info: { amount: 14, team: 1, weight: 'heavy', kb: 200, poise: 100, source: e, kick: 2, kind: 'enemy' } });
       w.telegraphs.push({ kind: 'ring', x: cx, y: cy, r: 30, r0: 25, progress: 1, t: 0, dur: SLAM_RING_T, done: false, linger: 0, scheme: 'enemy', grow: [30, SLAM_RING_MAX, t0] } as any);
     },
   };

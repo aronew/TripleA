@@ -360,9 +360,11 @@ export class Player extends Actor {
   /** True when an actor or wall sprite drawn in front (larger feet y) overlaps the hunter's body. */
   isOccluded(w: World): boolean {
     for (const e of w.actors) {
-      if (e === this || e.dead || e.y <= this.y + 1) continue;
-      const hw = Math.max(8, e.hurtR * 1.4), top = e.y - Math.max(16, e.hurtY * 2.6);
-      if (Math.abs(e.x - this.x) < hw + 4 && this.y - 6 > top && this.y - 20 < e.y) return true;
+      // drawn in front = larger feet y, or equal y (ties draw later-spawned actors on top) — G-013: the old +1 margin
+      // missed a brute walking INTO the hunter
+      if (e === this || e.dead || e.y < this.y) continue;
+      const hw = Math.max(8, e.hurtR * 1.7), top = e.y - Math.max(16, e.hurtY * 2.8);
+      if (Math.abs(e.x - this.x) < hw + 3 && this.y > top + 4) return true;
     }
     const uppers = (w as any).occluders as Array<{ x: number; y: number; sortY: number; canvas: HTMLCanvasElement }> | undefined;
     if (uppers) for (const u of uppers) if (u.sortY > this.y && this.x > u.x + 2 && this.x < u.x + u.canvas.width - 2 && this.y - 6 > u.y && this.y - 20 < u.y + u.canvas.height) return true;

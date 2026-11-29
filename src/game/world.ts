@@ -52,8 +52,9 @@ export interface Hitbox {
   rehit?: number;
   onHit?: (t: Actor, r: DamageResult) => void;
   dodgeable?: boolean;
-  /** a player whose dash ended less than this many seconds ago is not hit (fair window for travelling bands) */
-  dashGrace?: number;
+  /** a player whose dash STARTED at or after this world time is immune to this hitbox (dash protects from dash start
+   *  until the hitbox expires, e.g. until a travelling ring front has passed) */
+  dashProtectFrom?: number;
 }
 
 export interface Telegraph extends DecalOpts { t: number; dur: number; done: boolean; linger: number }
@@ -385,7 +386,7 @@ export class World {
         const last = h.hit.get(a.id);
         if (last !== undefined && (!h.rehit || this.time - last < h.rehit)) continue;
         if (!shapeHitsCircle(s, a.x, a.y, a.hurtR)) continue;
-        if (h.dashGrace && a === (this.player as unknown as Actor) && this.time - this.player!.dashEndT < h.dashGrace) { h.hit.set(a.id, this.time); continue; }
+        if (h.dashProtectFrom !== undefined && a === (this.player as unknown as Actor) && this.player!.dashStartT >= h.dashProtectFrom && !this.player!.invulnerable(this)) { h.hit.set(a.id, this.time); continue; }
         h.hit.set(a.id, this.time);
         const r = this.damage(a, { ...h.info, dirX: h.info.dirX ?? a.x - (h.info.source?.x ?? a.x), dirY: h.info.dirY ?? a.y - (h.info.source?.y ?? a.y) });
         if (!r.dodged) h.onHit?.(a, r);
@@ -396,7 +397,7 @@ export class World {
         const last = h.hit.get(a.id);
         if (last !== undefined && (!h.rehit || this.time - last < h.rehit)) continue;
         if (!shapeHitsCircle(s, a.x, a.y, a.hurtR)) continue;
-        if (h.dashGrace && a === (this.player as unknown as Actor) && this.time - this.player!.dashEndT < h.dashGrace) { h.hit.set(a.id, this.time); continue; }
+        if (h.dashProtectFrom !== undefined && a === (this.player as unknown as Actor) && this.player!.dashStartT >= h.dashProtectFrom && !this.player!.invulnerable(this)) { h.hit.set(a.id, this.time); continue; }
         h.hit.set(a.id, this.time);
         const r = this.damage(a, h.info);
         h.onHit?.(a, r);
