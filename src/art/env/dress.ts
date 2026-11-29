@@ -35,7 +35,7 @@ export function dressMap(map: LogicalMap): PropPlacement[] {
   put('cables', x1 - 8, y0 + 1, false, 1);
   put('vent', x0 + 1, y1 - 4, false, 0);
   // extra warm hearth sconces: braziers bracket the arena asymmetrically (west-south, east-mid)
-  put('brazier', x0, y1 - 2, true, 0);
+  put('brazier', x0, y0 + Math.round(room.h * 0.62), true, 0);
   put('brazier', x1, y0 + Math.round(room.h * 0.45), true, 1);
   return out;
 }

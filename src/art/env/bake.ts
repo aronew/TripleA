@@ -103,7 +103,7 @@ export function bakeMap(map: LogicalMap): RawLayers {
   // ---- dark foreground framing for arena maps (near-camera struts in the bottom corners, always in front)
   const ar = ctx.rooms[0];
   if (ar && ar.templateId === 'implicit') for (const side of [0, 1]) {
-    const fw = 64, fh = 150, f = new Buf(fw, fh);
+    const fw = 64, fh = 150, f = new Buf(fw, fh), fe = new Buf(fw, fh);
     const px = side ? 4 : fw - 24; // strut column
     for (let y = 0; y < fh; y++) for (let x = px; x < px + 20; x++) {
       const inner = side ? x === px : x === px + 19; // rim facing the lit arena
@@ -111,6 +111,11 @@ export function bakeMap(map: LogicalMap): RawLayers {
       f.set(x, y, inner ? ((y >> 3) & 1 ? pc('steel', 1) : pc('ember', 2)) : inner2 ? pc('ink', 3) : (x - px) % 7 === 3 ? pc('ink', 1) : pc('ink', 0));
     }
     for (let y = 20; y < fh; y += 34) for (let x = px + 3; x < px + 17; x++) { f.set(x, y, pc('steel', 0)); f.set(x, y + 1, pc('ink', 2)); }
+    // gusset plate + bolts, a clamp collar and a dim ember warning lamp: reads as an object, not a bar
+    for (let y = 0; y < 26; y++) for (let x = 0; x < 26 - y; x++) { const gx = side ? px - 1 - x : px + 20 + x; f.set(gx, 40 + y, y === 0 || x === 25 - y ? pc('ink', 2) : pc('ink', 0)); }
+    for (const by of [26, 60, 94, 128]) { f.set(px + 5, by, pc('steel', 1)); f.set(px + 14, by, pc('steel', 1)); }
+    f.rect(px - 2, 70, 24, 6, pc('ink', 1)); f.hline(px - 2, px + 21, 70, pc('steel', 0));
+    f.rect(px + 8, 84, 4, 3, pc('ember', 3)); f.hline(px + 8, px + 11, 84, pc('ember', 5));
     for (let y = 6; y < fh; y += 14) f.hline(px, px + 19, y, pc('ink', 2));
     for (let k = 0; k < 3; k++) { // sagging cables from the strut
       const span = 40 - k * 8;
@@ -120,7 +125,8 @@ export function bakeMap(map: LogicalMap): RawLayers {
       }
     }
     const wx = side ? (ar.x + ar.w) * TILE - fw + 22 : ar.x * TILE - 22;
-    uppers.push({ x: wx, y: (ar.y + ar.h) * TILE + 16 - fh, sortY: 1e6, buf: f, em: null });
+    fe.rect(side ? 12 : fw - 16, 84, 4, 3, pc('ember', 3));
+    uppers.push({ x: wx, y: (ar.y + ar.h) * TILE + 16 - fh, sortY: 1e6, buf: f, em: fe });
   }
 
   // ---- lights
@@ -318,7 +324,10 @@ function groundShadows(ctx: Ctx, g: Buf, tx: number, ty: number, ox: number, oy:
     if (tall(N)) s = Math.max(s, ly < 2 ? 2 : ly < 6 ? (ly < 4 || ((X + Y) & 1) === 0 ? 1 : 0) : 0);
     // free-standing blocks cast a long drop shadow down-right (light from the upper left)
     const ob = (dx: number, dy: number) => ctx.lay.obstacle[(ty + dy) * map.w + (tx + dx)] === 1 && cellAt(map, tx + dx, ty + dy) === Cell.Wall;
-    if ((ob(0, -1) && lx > 3) || (ob(-1, 0) && ly > 3 - 0 && lx < 12) || (ob(-1, -1) && lx < 10 && ly < 10)) s = Math.max(s, lx < 6 && ly < 10 ? 2 : 1);
+    // shaped cast shadow: the block's silhouette sheared down-right (45 deg), core 2 steps next to the block
+    if (ob(-1, 0) && lx < 12 - (ly >> 2)) s = Math.max(s, lx < 4 ? 2 : 1);
+    if (ob(0, -1) && ly < 9 && lx > (ly >> 1) + 1) s = Math.max(s, ly < 3 ? 2 : 1);
+    if (ob(-1, -1) && !ob(-1, 0) && !ob(0, -1) && lx + (ly >> 1) < 11 && ly < 9) s = Math.max(s, 1);
     if (low(N) && self !== Cell.Low) s = Math.max(s, ly < 2 ? 1 : 0);
     if (tall(Wc)) s = Math.max(s, lx < 2 ? 2 : lx < 6 ? (lx < 4 || ((X + Y) & 1) === 0 ? 1 : 0) : 0);
     if (low(Wc) && self !== Cell.Low) s = Math.max(s, lx < 3 ? 1 : 0);
@@ -347,7 +356,7 @@ function shadowEllipse(g: Buf, cx: number, cy: number, rx: number, ry: number, c
     if (d > 1 || !g.inside(x, y)) continue;
     const c = cellAt(ctx.map, (x + wx0) >> 4, (y + wy0) >> 4);
     if (!isFloorish(c)) continue;
-    if (d < 0.55 || ((x + y) & 1) === 0) g.darkenAt(x, y, d < 0.3 ? 2 : 1);
+    g.darkenAt(x, y, d < 0.45 ? 2 : 1); // shaped: solid core + solid penumbra ring
   }
 }
 

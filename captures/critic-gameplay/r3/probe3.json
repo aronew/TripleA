@@ -1,0 +1,92 @@
+{
+ "dodge": [
+  {
+   "dist": 45,
+   "pre": 250,
+   "atk": "sweep",
+   "t0": [
+    "free",
+    "windup"
+   ],
+   "hp": 100,
+   "pd": 0
+  },
+  {
+   "dist": 45,
+   "pre": 150,
+   "atk": "sweep",
+   "t0": [
+    "free",
+    "windup"
+   ],
+   "hp": 100,
+   "pd": 0
+  },
+  {
+   "dist": 45,
+   "pre": 80,
+   "atk": "slam",
+   "t0": [
+    "free",
+    "windup"
+   ],
+   "hp": 86,
+   "pd": 0
+  },
+  {
+   "dist": 45,
+   "pre": 30,
+   "atk": "slam",
+   "t0": [
+    "free",
+    "windup"
+   ],
+   "hp": 86,
+   "pd": 0
+  },
+  {
+   "dist": 62,
+   "pre": 250,
+   "atk": "slam",
+   "t0": [
+    "free",
+    "windup"
+   ],
+   "hp": 86,
+   "pd": 0
+  },
+  {
+   "dist": 62,
+   "pre": 150,
+   "atk": "slam",
+   "t0": [
+    "free",
+    "windup"
+   ],
+   "hp": 86,
+   "pd": 0
+  },
+  {
+   "dist": 62,
+   "pre": 80,
+   "atk": "slam",
+   "t0": [
+    "free",
+    "windup"
+   ],
+   "hp": 100,
+   "pd": 1
+  },
+  {
+   "dist": 62,
+   "pre": 30,
+   "atk": "slam",
+   "t0": [
+    "free",
+    "windup"
+   ],
+   "hp": 100,
+   "pd": 1
+  }
+ ]
+}

@@ -126,6 +126,7 @@ const MAKERS: Record<string, Maker> = {
     g.line(4, 21, 7, 11, m.dark); g.line(14, 21, 11, 11, m.dark); g.line(9, 21, 9, 12, m.face);
     g.ellipse(9, 9, 8, 3.5, m.face); g.hline(2, 16, 9, m.hi); g.ellipse(9, 8, 6, 2, K('ink', 1));
     for (let x = 4; x < 15; x++) g.set(x, 8, K('ember', 4));
+    box(g, 3, 15, 12, 3, 4, m); // plinth: lit top + south face
     const em = new Buf(18, 22); for (let x = 4; x < 15; x++) em.set(x, 8, K('ember', 4));
     const f = flame(10, 14, 4, b !== 'ulun');
     const p = finish(g, em, 9, 21, 1, 1, true, { shadow: { dx: 4, dy: -2, rx: 7, ry: 3 } });
@@ -142,12 +143,15 @@ const MAKERS: Record<string, Maker> = {
     return finish(g, e, 10, 23, 1, 1, true, { shadow: { dx: 4, dy: -2, rx: 8, ry: 3 }, lights: [L(0, -14, 44, 0x1fa3c2, 0.55, 0.05)] });
   },
   crate(v, b, m) {
-    const g = new Buf(16, 18);
+    const g = new Buf(16, 22);
     const wood: Mat = { ...m, top: K('bone', 3), hi: K('bone', 4), face: K('bone', 2), dark: K('bone', 1) };
-    box(g, 1, 1, 14, 5, 11, b === 'hub' || b === 'lab' ? m : wood);
-    const band = b === 'hub' || b === 'lab' ? K('ember', 2) : K('steel', 0);
-    g.vline(3, 6, 16, band); g.vline(12, 6, 16, band); g.line(4, 7, 11, 15, darken(wood.face, 1));
-    return finish(g, null, 8, 17, 1, 1, true, { shadow: { dx: 3, dy: -2, rx: 8, ry: 3 } });
+    const mm = b === 'hub' || b === 'lab' ? { ...m, top: K('steel', 2), hi: K('steel', 3), face: K('ink', 5), dark: K('ink', 3) } : wood;
+    box(g, 1, 1, 14, 6, 14, mm);
+    g.hline(2, 13, 3, darken(mm.top, 1)); // lid seam on the top
+    const band = b === 'hub' || b === 'lab' ? K('steel', 1) : K('steel', 0);
+    g.vline(3, 8, 20, band); g.vline(12, 8, 20, band); g.hline(2, 13, 13, darken(mm.face, 1));
+    if (b === 'hub' || b === 'lab') { g.rect(6, 10, 4, 2, K('ember', 2)); }
+    return finish(g, null, 8, 21, 1, 1, true, { shadow: { dx: 5, dy: -3, rx: 9, ry: 4 } });
   },
   debris(v, b, m) {
     const g = new Buf(28, 16);
@@ -252,6 +256,7 @@ const MAKERS: Record<string, Maker> = {
     const g = new Buf(16, 40), e = new Buf(16, 40);
     g.line(3, 39, 7, 30, K('steel', 0)); g.line(12, 39, 8, 30, K('ink', 4)); g.vline(8, 8, 37, K('steel', 1)); g.vline(7, 10, 36, K('steel', 2));
     g.poly([[2, 9], [13, 9], [11, 3], [4, 3]], K('steel', 1)); g.hline(4, 11, 3, K('steel', 3));
+    box(g, 2, 32, 12, 3, 5, mat('lab'));
     for (let x = 3; x < 13; x++) { g.set(x, 9, K('ember', 6)); e.set(x, 9, K('ember', 5)); g.set(x, 10, K('ember', 4)); e.set(x, 10, K('ember', 3)); }
     return finish(g, e, 8, 39, 1, 1, true, { shadow: { dx: 5, dy: -2, rx: 7, ry: 3 }, lights: [L(0, -6, 120, 0xffb45c, 1.0, 0.04)] });
   },

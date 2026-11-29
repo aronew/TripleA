@@ -129,6 +129,16 @@ per tile row into strips up to 1024 px wide, with sortY = (row+1)*16. The engine
   - Navy is still the dominant mass.
   - The drop shadows are dithered rather than shaped.
 
+## V-005 completion (lab_game_r17/r18)
+- Every dressMap prop is now in consistent 3/4: crates (6 px lit top, 14 px south face, lid seam), consoles (box plus slanted screen),
+  braziers and the work lamp (lit-top plinths with south faces). The weapon rack, screens and window are wall-face features on the 32 px north face.
+- Shadows are shaped, with no plain dither:
+  - Prop shadows are a solid 2-step core plus a solid 1-step penumbra, offset down-right.
+  - Wall blocks cast sheared silhouette wedges at 45° down-right, with a 2-step core against the block.
+- The south-west brazier moved up the west wall, out from under the HUD.
+- The foreground struts now carry a gusset plate toward the arena, bolts, a clamp collar and a dim ember warning lamp (emissive),
+  plus a rim-lit inner edge, so they read as objects.
+
 ## Known defects
 - Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
 - The bridge has no side rails.
