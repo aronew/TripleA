@@ -42,3 +42,7 @@ Gallery: /gallery/enemies.html (?strip=1&s=4&id=..., ?section=sil|lineup). Captu
 - ember_mite R3: the core is shaded in two tones (rim/bright) rather than flat.
 - slag_spitter R3: smoke is smaller and darker (ink ramp), and no longer looks like blue pixel noise.
 - Silhouette test captured (captures/enemies-art/sil_r1.png): dummy = upright cross/post; husk = forward wedge + claw; spitter = round sac + tube; brute = tall top-heavy block with stacks/fists; mite = tiny flat dome (round ball + ring in fuse). All five roles are distinguishable in black on grey. Weakest pair: husk idle vs spitter idle at 1× (similar mass), but they are separated by the tube vs the claw.
+
+### V-007 / Ashkar identity (crowd in the real lab, 5 overlapping brutes + husks)
+- R1 (crowd_r1.png): switched all Ashkar ramps off steel-blue to warm basalt/rust (ink/ember0/bone), added molten seam bands on brute plate joins, and a `topRim` pass (lib) giving each sprite a bone[4] top-plane edge. Brutes separated, but read beige/bleached on the warm lab floor.
+- R2 (crowd_r2.png): darkened the iron mid to ember0 and the barrel to ink. Each stacked brute now separates by the bone rim on its top edge, the ink outline and two glowing seam bands per body. Husks are dark crust with orange cracks. Hue family is warm, clearly apart from the cool hunter. Remaining: the stack is still a dense row at heavy overlap (gameplay separation steering would help); the seam bands are similar on every brute (no per-instance variation).

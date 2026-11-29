@@ -24,10 +24,10 @@ const one = (name: string, a: BakedAnim): BakedSheet => ({ name, anims: { play: 
 interface SmearDef { r0: number; r1: number; span: number; frames: number; ramp: string[]; ring?: boolean; thrust?: boolean }
 const EMBER = [c('ember', 3), c('ember', 5), c('ember', 6), c('ember', 7)];
 const SMEARS: Record<string, SmearDef> = {
-  blade_light1: { r0: 10, r1: 26, span: 2.6, frames: 3, ramp: EMBER },
-  blade_light2: { r0: 10, r1: 26, span: 2.6, frames: 3, ramp: EMBER },
-  blade_light3: { r0: 6, r1: 32, span: 0.35, frames: 3, ramp: EMBER, thrust: true },
-  blade_heavy: { r0: 10, r1: 34, span: 3.5, frames: 4, ramp: EMBER },
+  blade_light1: { r0: 9, r1: 29, span: 2.6, frames: 3, ramp: EMBER },
+  blade_light2: { r0: 9, r1: 29, span: 2.6, frames: 3, ramp: EMBER },
+  blade_light3: { r0: 6, r1: 35, span: 0.35, frames: 3, ramp: EMBER, thrust: true },
+  blade_heavy: { r0: 9, r1: 37, span: 3.5, frames: 4, ramp: EMBER },
   blade_ring: { r0: 14, r1: 38, span: Math.PI * 2, frames: 4, ramp: EMBER, ring: true },
 };
 
@@ -42,22 +42,22 @@ function smearAnim(d: SmearDef, aim: number, dir: number, key: string): BakedAni
       let a = Math.atan2(dy, dx) - aim;
       while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI;
       let t: number; // 0 trailing .. 1 leading
-      if (d.thrust) { const along = r * Math.cos(a), across = Math.abs(r * Math.sin(a)); if (along < d.r0 || along > d.r1 + f * 3) continue; const wdt = 3.2 * (1 - (along - d.r0) / (d.r1 - d.r0)) * (1 - fade * 0.6); if (across > wdt) continue; t = (along - d.r0) / (d.r1 - d.r0); }
+      if (d.thrust) { const along = r * Math.cos(a), across = Math.abs(r * Math.sin(a)); if (along < d.r0 || along > d.r1 + f * 3) continue; const wdt = 4.6 * (1 - (along - d.r0) / (d.r1 - d.r0)) * (1 - fade * 0.6); if (across > wdt) continue; t = (along - d.r0) / (d.r1 - d.r0); }
       else { if (!d.ring && Math.abs(a) > d.span / 2) continue; t = d.ring ? (a + Math.PI) / (2 * Math.PI) : (a * dir) / d.span + 0.5; }
       if (!d.thrust) {
-        const mid = (d.r0 + d.r1) / 2 + fade * 3, half = ((d.r1 - d.r0) / 2) * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1)) * (1 - fade * 0.7);
+        const mid = (d.r0 + d.r1) / 2 + fade * 3, half = ((d.r1 - d.r0) / 2) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 0.75 + 0.25))) * (1 - fade * 0.6);
         if (Math.abs(r - mid) > half) continue;
         if (t < fade * 0.9) continue;
         // frayed, wispy tail: break the trailing 30% into streaks along the arc
         const tailT = t - fade * 0.9;
         if (!d.ring && tailT < 0.3 && hash2(Math.round(r), 0, f + 7) * 0.85 > tailT / 0.3) continue;
         const edge = (r - (mid - half)) / (2 * half + 0.01); // outer edge brightest
-        const v = Math.min(3, Math.floor((edge * 0.6 + t * 0.6) * 3.2) - f);
+        const v = edge > 0.82 && t > 0.25 ? 3 - Math.min(1, f) : Math.min(3, Math.floor((edge * 0.7 + t * 0.5) * 3.4 + 0.4) - f);
         if (v < 0) { if (hash2(x, y, f) > 0.5) continue; }
         p.px(x, y, d.ramp[Math.max(0, v)]);
       } else p.px(x, y, d.ramp[Math.max(0, Math.min(3, Math.floor(t * 3.5) - f))]);
     }
-    p.outline(c('ember', 2));
+    p.outline(c('ember', 3));
   }, false, true, { 0: 'active' });
 }
 

@@ -69,7 +69,7 @@ export interface Area { x: number; y: number; r: number; team: Team; life: numbe
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: number; size: number; drag: number; glow: boolean; streak: boolean }
 interface SpriteFx { b: Baked[]; x: number; y: number; t: number; frameMs: number; layer: Layer; glow: boolean; sortY: number }
-interface DmgNum { x: number; y: number; text: string; t: number; crit: boolean; player: boolean; color: string }
+interface DmgNum { key: number; sum: number; x: number; y: number; text: string; t: number; crit: boolean; player: boolean; color: string }
 
 const hex = (s: string) => parseInt(s.slice(1), 16);
 
@@ -236,7 +236,7 @@ export class World {
       }
       this.spark(t.x - dx * 2, t.y - t.hurtY, dx, dy, out.crit || i.weight === 'finisher' ? 1 : 0, t.team === 0);
     }
-    if (settings.get().damageNumbers && res.dealt > 0) this.number(t.x, t.y - t.hurtY * 2 - 4, res.dealt, out.crit, t.team === 0, i.weight === 'tick' ? c('ember', 4) : undefined);
+    if (settings.get().damageNumbers && res.dealt > 0) this.number(t.x, t.y - t.hurtY * 2 - 4, res.dealt, out.crit, t.team === 0, i.weight === 'tick' ? c('ember', 4) : undefined, i.weight === 'tick' ? -1 : t.id);
     if (fromPlayer && !i.noTrigger && i.weight !== 'tick') {
       this.triggers.fire('hit', this, { x: t.x, y: t.y, target: t, amount: res.dealt }, this.time);
       if (out.crit) this.triggers.fire('crit', this, { x: t.x, y: t.y, target: t }, this.time);
@@ -259,10 +259,11 @@ export class World {
   }
 
   // ------------------------------------------------------------ fx
-  number(x: number, y: number, v: number, crit: boolean, player: boolean, color?: string) {
-    const stack = this.numbers.filter((n) => n.t < 0.35 && Math.abs(n.x - x) < 12).length;
-    y -= stack * 7;
-    this.numbers.push({ x: x + this.rng.range(-3, 3), y, text: String(v), t: 0, crit, player, color: color ?? (player ? c('crimson', 5) : crit ? c('ember', 6) : c('bone', 5)) });
+  /** Damage numbers: hits on the same target within 300 ms merge into one popping total (no overlapping stacks). */
+  number(x: number, y: number, v: number, crit: boolean, player: boolean, color?: string, key = -1) {
+    const m = key >= 0 ? this.numbers.find((n) => n.key === key && n.t < 0.3 && n.player === player) : undefined;
+    if (m) { m.sum += v; m.text = String(m.sum); m.t = 0; m.crit ||= crit; m.x = x; m.y = y; if (crit) m.color = c('ember', 6); return; }
+    this.numbers.push({ key, sum: v, x, y, text: String(v), t: 0, crit, player, color: color ?? (player ? c('crimson', 5) : crit ? c('ember', 6) : c('bone', 5)) });
     if (this.numbers.length > 40) this.numbers.shift();
   }
   particle(x: number, y: number, vx: number, vy: number, life: number, color: number, size = 1, o: { drag?: number; glow?: boolean; streak?: boolean } = {}) {

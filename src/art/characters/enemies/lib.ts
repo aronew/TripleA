@@ -356,8 +356,18 @@ export function groundShadow(p: PixelCanvas, cx: number, cy: number, rx: number,
     }
 }
 
-export function finish(f: Frame, o: FinishOpts & { clean?: boolean } = {}) {
+/** Top-plane rim: opaque pixels with empty space above get a light tone, so stacked sprites keep a readable edge. */
+export function topRim(f: Frame, hex: string, minY = 0) {
+  const D = f.a.data, w = f.w, src = D.slice();
+  for (let y = Math.max(1, minY); y < f.h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if ((src[i] >>> 24) === 255 && !(src[i - w] >>> 24) && !(f.e.data[i] >>> 24)) f.a.px(x, y, hex);
+  }
+}
+
+export function finish(f: Frame, o: FinishOpts & { clean?: boolean; rim?: string } = {}) {
   if (o.clean !== false) cleanup(f);
+  if (o.rim) topRim(f, o.rim);
   if (o.outline !== null) f.a.outline(o.outline ?? OUTLINE);
   if (o.shadow) groundShadow(f.a, o.shadow.cx, o.shadow.cy, o.shadow.rx, o.shadow.ry);
 }

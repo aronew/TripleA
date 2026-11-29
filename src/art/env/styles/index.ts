@@ -146,7 +146,7 @@ function make(p: Params, o: Partial<Style> & Pick<Style, 'floor' | 'face' | 'haz
 
 // ================================================================== LAB
 const lab = make({
-  id: 'lab', ambient: 0x60667a, fill: { color: 0xe3d7bd, intensity: 0.4 }, outline: OUT,
+  id: 'lab', ambient: 0x4e5670, fill: { color: 0x97abc6, intensity: 0.22 }, outline: OUT,
   topBase: (x, y) => {
     const s = plates(x, y, 16, 16, 0, 9);
     const b = bevel(s, x, y);
@@ -160,29 +160,42 @@ const lab = make({
   bridgeA: K('steel', 1), bridgeB: K('ink', 4),
 }, {
   floor(x, y) {
-    // warm-grey composite training mat: lighter-mid and warm so dark-blue actors separate by hue AND value
-    const s = plates(x, y, 32, 32, 0, 21);
-    const e = { l: x - s.x, r: s.x + 31 - x, t: y - s.y, b: s.y + 31 - y };
-    if (e.r === 0 || e.b === 0) return K('bone', 1);
-    if (e.t === 0 || e.l === 0) return K('bone', 3);
-    if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2)) return K('steel', 1);
-    const tone = s.id < 0.08 ? K('bone', 1) : K('bone', 2);
+    // Last Ember training deck: ink/steel plates of mixed size, teal-oxidised service panels, worn traffic lanes
+    const s = flagstone(x, y, 16, 21);
+    const e = { l: x - s.x, r: s.x + s.w - 1 - x, t: y - s.y, b: s.y + s.h - 1 - y };
+    if (e.r === 0 || e.b === 0) return K('ink', 2);
+    const svc = s.id < 0.1; // teal-oxidised service hatch
+    const tone = svc ? K('teal', 1) : s.id > 0.78 ? K('ink', 5) : s.id > 0.4 ? K('ink', 4) : K('ink', 4);
+    if (e.t === 0 || e.l === 0) return shade(tone, 1);
+    if (e.b === 1 || e.r === 1) return K('ink', 3);
+    if ((e.l === 2 || e.r === 2) && (e.t === 2 || e.b === 2) && s.w > 16) return K('steel', 0);
     let c = tone;
-    if (e.b === 1 || e.r === 1) c = darken(tone, 1);
-    if (s.id < 0.18 && e.l > 3 && e.r > 3 && e.t > 3 && e.b > 3 && ((x + 2 * y) % 6 === 0)) c = darken(tone, 1);
-    if (hash2(x, y, 5) < 0.015) c = darken(tone, 1);
+    if (svc && e.l > 3 && e.r > 3 && e.t > 3 && e.b > 3 && ((x - y) & 3) === 0) c = K('teal', 2);
+    // brushed-metal streaks, along the plate
+    if (!svc && hash2(Math.floor(x / 5), y, 11) < 0.06) c = darken(tone, 1);
+    // worn traffic lanes (low-frequency), scuffed lighter
+    const lane = vnoise(x, y, 56, 8);
+    if (lane > 0.6 && hash2(x, y, 1) < (lane - 0.6) * 1.2) c = K('steel', 0);
+    // grime gathers away from lanes
+    if (lane < 0.32 && hash2(x, y, 2) < (0.32 - lane) * 1.5) c = K('ink', 3);
     return c;
   },
   motif(room: RoomInfo, x, y, b) {
-    // painted training ring
+    // inlaid steel groove ring with teal glyph ticks (no paint, no orange)
     const q = roomPolar(room, x, y);
-    const R = q.R * 0.78;
-    const worn = hash2(x >> 1, y >> 1, 55) > 0.8;
-    const paint = (Math.abs(q.r - R) < 1) || (Math.abs(q.r - R * 0.35) < 1) || (q.r < R * 0.35 && (Math.abs(q.dx) < 0.8 || Math.abs(q.dy) < 0.8));
-    if (paint && !worn) return K('bone', 4);
-    if (Math.abs(q.r - R) < 3.5 && !worn && ((Math.floor(q.a * 20) & 1) === 0) && q.r > R) return K('ember', 3);
-    if (q.r < R - 2 && q.r > R * 0.35 + 2 && (Math.floor(q.r / 8) & 1)) return 0;
-    if (q.r < R * 0.35) return K('bone', 1);
+    const R = q.R * 0.72;
+    const d = q.r - R;
+    if (d > -0.5 && d < 0.6) return K('steel', 1);
+    if (d >= 0.6 && d < 1.6) return K('ink', 2);
+    if (d > -1.6 && d <= -0.5) return K('ink', 3);
+    const tick = ((q.a / (Math.PI / 12)) % 1 + 1) % 1;
+    if (d < -3 && d > -7 && tick < 0.06) return K('teal', 2);
+    // scorched duel centre
+    if (q.r < R * 0.3) {
+      const n = vnoise(x, y, 7, 99);
+      if (n > 0.45 && hash2(x, y, 3) < 0.5) return darken(b, 1);
+      if (q.r < 2.5) return K('steel', 0);
+    }
     return 0;
   },
   voidPx(x, y) { return stars(x, y, 3, 0.006) || K('ink', 0); },
@@ -197,6 +210,37 @@ const lab = make({
       if (u === 0) return [K('steel', 2), 0];
       if (u === w - 1) return [K('ink', 2), 0];
       return [v % 10 === 4 ? K('steel', 0) : K('steel', 1), 0];
+    }
+    if (f.feat?.kind === 'observation') {
+      const u = x - f.feat.x0, w = f.feat.x1 - f.feat.x0;
+      if (v >= 3 && v < h - 4) {
+        if (u < 3 || u >= w - 3 || v < 5 || v >= h - 6) return [u === 0 || v === 3 ? K('steel', 3) : u < 3 || v < 5 ? K('steel', 1) : K('ink', 3), 0];
+        if ((u - 3) % 24 === 0) return [K('steel', 0), 0]; // mullions
+        // planet Ashkar rising in the lower right of the window
+        const px = w * 0.66, py = h + 14, pr = 26;
+        const dd = Math.hypot(u - px, v - py);
+        if (dd < pr) {
+          const lit = (u - px) + (v - py) < -12;
+          const band = Math.sin(v * 0.9 + u * 0.15) > 0.6;
+          const col = lit ? (band ? K('ember', 5) : K('ember', 4)) : band ? K('ember', 2) : K('ember', 1);
+          return [col, darken(col, 1)];
+        }
+        if (dd < pr + 2) return [K('ember', 1), K('ember', 0)];
+        const st = stars(x * 5, v * 7, 21, 0.06);
+        if (st) return [st, darken(st, 1)];
+        return [hash2(x >> 2, v >> 2, 3) > 0.85 ? K('ink', 1) : K('ink', 0), 0];
+      }
+    }
+    if (f.feat?.kind === 'rack') {
+      const u = x - f.feat.x0, w = f.feat.x1 - f.feat.x0;
+      if (v >= 4 && v < h - 4 && u >= 1 && u < w - 1) {
+        if (v === 4 || v === h - 5) return [K('steel', 2), 0];
+        const slot = (u - 2) % 7;
+        if (slot === 3 && v > 6 && v < h - 7) return [v < 10 ? K('steel', 4) : K('steel', 2), 0]; // blade
+        if (slot === 3 && v === h - 7) return [K('ember', 2), 0];
+        if ((slot === 2 || slot === 4) && v === 12) return [K('steel', 1), 0]; // crossguard
+        return [K('ink', 2), 0];
+      }
     }
     if (f.feat?.kind === 'screen') {
       const u = x - f.feat.x0, w = f.feat.x1 - f.feat.x0;
@@ -220,11 +264,24 @@ const lab = make({
     return [pad === 1 ? K('steel', 0) : K('ink', 4), 0];
   },
   features(tx0, tx1, row) {
+    const len = tx1 - tx0 + 1;
+    if (len >= 20) {
+      // asymmetric composition: wide observation window off-centre (landmark), weapon rack + screens elsewhere
+      const ow = 96, cx = (tx0 + Math.round(len * 0.62)) * 16;
+      const out: Feature[] = [{ kind: 'observation', x0: cx - ow / 2, x1: cx + ow / 2, seed: 0.3 }];
+      out.push({ kind: 'buttress', x0: cx - ow / 2 - 12, x1: cx - ow / 2, seed: 0.1 }, { kind: 'buttress', x0: cx + ow / 2, x1: cx + ow / 2 + 12, seed: 0.2 });
+      const rx = (tx0 + Math.round(len * 0.2)) * 16;
+      out.push({ kind: 'rack', x0: rx - 22, x1: rx + 22, seed: 0.4 });
+      out.push({ kind: 'screen', x0: (tx0 + 2) * 16 + 2, x1: (tx0 + 2) * 16 + 22, seed: 0.5 });
+      out.push({ kind: 'screen', x0: (tx1 - 2) * 16 - 6, x1: (tx1 - 2) * 16 + 14, seed: 0.7 });
+      return out;
+    }
     return layFeatures(tx0, tx1, row, 12, 6, [{ kind: 'screen', w: 20, weight: 2 }, { kind: 'none', w: 0, weight: 1 }]);
   },
   featureLight(f) {
-    if (f.kind === 'screen') return { dx: 0, dy: 10, radius: 44, color: 0x1fa3c2, intensity: 0.45 };
-    if (f.kind === 'buttress') return { dx: 0, dy: 12, radius: 70, color: 0xc7d4e6, intensity: 0.5 };
+    if (f.kind === 'screen') return { dx: 0, dy: 10, radius: 40, color: 0x1fa3c2, intensity: 0.4 };
+    if (f.kind === 'observation') return { dx: 12, dy: 30, radius: 170, color: 0xcf5114, intensity: 0.55, flicker: 0.02 };
+    if (f.kind === 'rack') return { dx: 0, dy: 16, radius: 80, color: 0xffb45c, intensity: 0.7, flicker: 0.04 };
     return null;
   },
 });

@@ -15,8 +15,8 @@ import {
 const W = 32, OX = 16, OY = 28;
 
 // 3-tone materials (shadow / mid / light) per the shared style recipe
-const CRUST = R(['ink', 3], ['bone', 1], ['bone', 2]);
-const LIMB = R(['ink', 1], ['ink', 3], ['bone', 1]);
+const CRUST = R(['ink', 2], ['ember', 0], ['bone', 2]);
+const LIMB = R(['ink', 1], ['ember', 0], ['bone', 1]);
 const TALON = R(['bone', 2], ['bone', 3], ['bone', 4]);
 
 interface Pose {
@@ -152,7 +152,7 @@ function drawHusk(p: Pose): Frame {
   f.glow(exx + 1, eyy, p.eye > 0.45 ? ee : eb, eb);
   if (p.eye > 0.7) f.glow(exx - 1, eyy, intent(p.eye * 0.6)[1], eb);
 
-  finish(f, { shadow: { cx: 13 + p.bx * 0.7, cy: OY, rx: 8, ry: 2 } });
+  finish(f, { rim: K('bone', 4), shadow: { cx: 13 + p.bx * 0.7, cy: OY, rx: 8, ry: 2 } });
 
   // smear (unoutlined, emissive): claw rake arc from overhead to forward-down
   if (p.smear !== undefined && p.smear > 0) {

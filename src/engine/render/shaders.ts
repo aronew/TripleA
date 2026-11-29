@@ -96,7 +96,8 @@ flat in vec4 vA; flat in vec4 vB; flat in vec4 vC;
 layout(location = 0) out vec4 oAlb;
 layout(location = 1) out vec4 oEm;
 vec4 outColor;
-void emit(bool shadow) { if (shadow) { oAlb = outColor; oEm = vec4(0.0, 0.0, 0.0, outColor.a); } else { oAlb = vec4(0.0); oEm = outColor; } }
+// emissive alpha is the glow mask: telegraphs/decals write a=0 so they stay crisp pixel shapes (no bloom halo)
+void emit(bool shadow) { if (shadow) { oAlb = outColor; oEm = vec4(0.0, 0.0, 0.0, 0.0); } else { oAlb = vec4(0.0); oEm = vec4(outColor.rgb, 0.0); } }
 ${BAYER}
 const float PI = 3.14159265;
 void main() {
@@ -241,8 +242,8 @@ void main() {
   for (int i = 0; i < 6; i++) {
     float a = float(i) * 1.0472;
     vec2 d = vec2(cos(a), sin(a));
-    c += texture(tSrc, vUv + d * 2.0 * uTexel).rgb * 0.11;
-    c += texture(tSrc, vUv + vec2(d.y, -d.x) * 5.0 * uTexel).rgb * 0.055;
+    vec4 a = texture(tSrc, vUv + d * 2.0 * uTexel), b = texture(tSrc, vUv + vec2(d.y, -d.x) * 5.0 * uTexel);
+    c += a.rgb * a.a * 0.11 + b.rgb * b.a * 0.055;
   }
   c = max(c - 0.12, 0.0) * 1.3;
   outColor = vec4(c, 1.0);

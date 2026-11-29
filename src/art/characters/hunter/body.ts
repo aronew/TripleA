@@ -85,7 +85,7 @@ export function hunterMats(rig: Rig3D) {
   const m = (x: Mat) => rig.addMat(x);
   return {
     cloak: m({ tones: [c('ink', 3), c('ink', 4), c('ink', 5), c('steel', 0)], th: [0.16, 0.44, 0.68], inner: [c('bone', 1), c('bone', 2), c('bone', 2)], line: c('ink', 2), fold: 5 }),
-    cape: m({ tones: [c('ink', 3), c('ink', 4), c('ink', 5), c('steel', 0)], th: [-0.05, 0.38, 0.72], inner: [c('bone', 1), c('bone', 2), c('bone', 3)], line: c('ink', 2), fold: 5 }),
+    cape: m({ tones: [c('bone', 2), c('bone', 3), c('bone', 4), c('bone', 5)], th: [-0.05, 0.38, 0.75], inner: [c('bone', 1), c('bone', 2), c('bone', 3)], line: c('bone', 1), fold: 5 }),
     armour: m({ tones: [c('ink', 2), c('steel', 0), c('steel', 1)], th: [0.1, 0.55, 2], line: c('ink', 1) }),
     pants: m({ tones: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('ink', 1) }),
     boot: m({ tones: [c('steel', 0), c('steel', 1), c('steel', 2), c('steel', 3)], th: [0.0, 0.45, 0.85], line: c('ink', 2) }),
@@ -270,14 +270,15 @@ function drawWeapon(rig: Rig3D, M: HunterMats, w: WeaponArchetype, pose: Pose) {
       rig.mark(add(H, mul(D, -1.7)), c('bone', 3), W, 2);
       rig.line3(add(H, mul(D, -1.3)), add(H, mul(D, 0.4)), c('bone', 2), M.leather, W, 2);
       rig.line3(add(add(H, mul(D, 0.9)), mul(pp, -1.6)), add(add(H, mul(D, 0.9)), mul(pp, 1.6)), c('steel', 2), M.metal, W, 2, 0.3);
-      const L = 12.5;
-      for (let i = 0; i <= 26; i++) {
-        const t = i / 26;
+      const L = 13.5;
+      const hot = glow > 0 ? (glow >= 1 ? c('ember', 7) : c('ember', 6)) : c('ember', 5);
+      for (let i = 0; i <= 30; i++) {
+        const t = i / 30;
         const curve = Math.sin(t * Math.PI * 0.85) * 0.7;
         const p = add(add(H, mul(D, 1.4 + t * L)), [0, 0, curve * 0.35]);
-        const back = add(p, mul(pp, -0.55));
-        rig.mark(back, c('steel', 1), W, 2, WT, M.metal);
-        rig.mark(add(p, mul(pp, 0.4)), t > 0.92 ? c('ember', 6) : emberEdge, W, glowFlag, WT, M.ember);
+        rig.mark(add(p, mul(pp, -1.0)), c('steel', 2), W, 2, WT, M.metal);
+        rig.mark(p, c('steel', 4), W, 2, WT, M.metal);
+        rig.mark(add(p, mul(pp, 1.0)), t > 0.9 ? c('ember', 7) : hot, W, 3, WT, M.ember);
       }
       rig.mark(add(H, mul(D, 1.4 + L + 0.6)), glow > 0 ? c('ember', 7) : c('steel', 4), W, glowFlag, WT, M.ember);
       break;

@@ -386,7 +386,7 @@ export class Player extends Actor {
       flip: res.flip, flash: this.flash > 0 ? 1 : this.state === 'charge' && this.chargeLevel === 2 && Math.floor(w.time * 12) % 2 ? 0.35 : 0, alpha: (blink ? 0.45 : 1) * fall, sortY: y,
     });
     // lantern light + player light
-    R.light(x, y - 8, 70, 0xffb45c, 0.55);
+    R.light(x, y - 8, 96, 0xffb45c, 0.75); // ember lantern: the player's own warm pool
     R.light(x, y - 8, 26, 0x4fd2e6, 0.25);
     if (this.state === 'charge') R.decal({ kind: 'ring', x, y, r: 14 + this.chargeLevel * 6, r0: 12 + this.chargeLevel * 6, scheme: 'player', progress: 1, alpha: 0.7 });
 

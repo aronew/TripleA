@@ -59,7 +59,8 @@ export class LabScene implements Scene {
     ctx.renderer.setStaticLights(this.mapLights.filter((l) => (l.flicker ?? 0) < 0.06), map.w * TILE, map.h * TILE);
     this.mapLights = this.mapLights.filter((l) => (l.flicker ?? 0) >= 0.06);
     const amb = hexRgb(layers.ambient);
-    const mx = Math.max(...amb, 0.01), k = Math.max(1, 0.78 / mx);
+    // mood (V-002): ambient sits low (max channel 0.5) so authored map lights + the lantern form real pools
+    const mx = Math.max(...amb, 0.01), k = 0.5 / mx;
     ctx.renderer.ambient = amb.map((v) => Math.min(1, v * k)) as [number, number, number];
     this.player = new Player(map.playerStart.x * TILE + 8, map.playerStart.y * TILE + 8);
     this.player.input = ctx.input;
@@ -150,14 +151,14 @@ export class LabScene implements Scene {
     const ctx = this.ctx.renderer.uiCtx, w = this.world, p = this.player;
     ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
     w.drawOverlay(ctx, vx, vy, drawText as any);
-    for (const a of w.actors) if (a instanceof TrainingDummy && !a.dead) {
-      drawText(ctx, `DPS ${a.dps(w.time).toFixed(0)}`, Math.round(a.x - vx), Math.round(a.y - vy - 44), { align: 'center', outline: true, color: '#e3d7bd' });
+    if (this.panelOpen) for (const a of w.actors) if (a instanceof TrainingDummy && !a.dead) {
+      drawText(ctx, `DPS ${a.dps(w.time).toFixed(0)}`, Math.round(a.x - vx), Math.round(a.y - vy - 44), { align: 'center', outline: true, color: '#6c84a6' });
     }
     this.lagHp += (p.hp - this.lagHp) * 0.05;
     try {
       drawHUD(ctx, { hp: p.hp, maxHp: p.maxHp, lagHp: this.lagHp, ember: p.ember, emberMax: p.stats.emberMax, specialCost: 50, emberSegments: 2,
         dashCharges: p.dashCharges, dashMax: p.stats.dashCharges, dashRecharge: p.dashRecharge, statuses: p.statuses.list().map((s) => ({ ...s, kind: 'debuff' as const })),
-        scrap: 0, ash: 0, weapon: p.weapon.id, device: this.ctx.input.device, time: w.time, objective: 'COMBAT LAB  F1 tools  F2 hitboxes' });
+        scrap: 0, ash: 0, weapon: p.weapon.id, device: this.ctx.input.device, time: w.time });
     } catch (e) {
       ctx.fillStyle = '#b7243a'; ctx.fillRect(8, 8, Math.round(100 * p.hp / p.maxHp), 4);
       ctx.fillStyle = '#f5822a'; ctx.fillRect(8, 14, Math.round(100 * p.ember / p.stats.emberMax), 2);
@@ -191,6 +192,7 @@ export class LabScene implements Scene {
 sprites ${this.ctx.renderer.stats.sprites} lights ${this.ctx.renderer.stats.lights}
 enemies ${w.enemies().length} tokens ${[...w.tokens.used.values()].reduce((a, b) => a + b, 0)}/${w.tokens.cap}
 player DPS(5s) ${dps.toFixed(1)}  god ${p.godmode}
+dummy DPS(3s) ${w.actors.filter((a) => a instanceof TrainingDummy).map((a) => (a as TrainingDummy).dps(w.time).toFixed(0)).join(',')}
 state ${p.state} ${p.stateMs.toFixed(0)}ms
 move ${m ? `${m.id} t=${p.moveMs.toFixed(0)} S${m.startup}/A${m.active}/R${m.recovery} total ${totalMs(m)}
  combo≥${m.comboCancelFrom} dash≥${m.dashCancelFrom}` : '-'}

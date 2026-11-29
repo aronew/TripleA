@@ -17,12 +17,12 @@ import {
 } from './lib';
 
 const W = 64, OX = 32, OY = 58;
-const IRON = R(['ink', 2], ['bone', 1], ['steel', 1]);        // foundry iron: warm mid, cold lit edge       // dark armour plate
-const IRON_D = R(['ink', 1], ['ink', 3], ['steel', 0]);       // far-side / shadowed iron
-const BELLY = R(['ink', 2], ['bone', 0], ['bone', 1]);        // furnace barrel
-const HELM = R(['ink', 2], ['steel', 1], ['steel', 2]);
+const IRON = R(['ink', 2], ['ember', 0], ['bone', 2]);       // foundry iron: scorched, warm (Ashkar, not player steel)       // dark armour plate
+const IRON_D = R(['ink', 1], ['ember', 0], ['bone', 1]);       // far-side / shadowed iron
+const BELLY = R(['ink', 1], ['ink', 3], ['ember', 0]);        // furnace barrel
+const HELM = R(['ember', 0], ['bone', 2], ['bone', 4]);
 const STACK = R(['ink', 1], ['ink', 3], ['ink', 5]);
-const SPEC = K('steel', 3);
+const SPEC = K('bone', 5);
 const RUST = K('ember', 2);
 
 type Pt = [number, number];
@@ -188,12 +188,18 @@ function drawBrute(p: Pose): Frame {
       }
     }
   }
+  // molten seams along the plate joins (emissive): break up overlapping brutes and say 'Ashkar'
+  for (const [a, b] of [[T(-11, -11), T(11, -11)], [T(-10, -2), T(10, -3)]] as Array<[Pt, Pt]>)
+    for (let k = 0; k <= 22; k++) {
+      const x = Math.round(lerp(a[0], b[0], k / 22)), y = Math.round(lerp(a[1], b[1], k / 22));
+      if (torso.isSet(x, y) && f.a.get(x, y) === torso.get(x, y) && (k % 5 !== 2)) f.glow(x, y, heat(0.35 + p.furnace * 0.3)[1]);
+    }
   // stack embers
   const s1t = T(-10, -29), s2t = T(-4, -26);
   f.glow(Math.round(s1t[0]), Math.round(s1t[1]) + 1, heat(p.furnace * 0.8)[1]);
   f.glow(Math.round(s2t[0]), Math.round(s2t[1]) + 1, heat(p.furnace * 0.6)[1]);
 
-  finish(f, { shadow: { cx: 31 + p.bx * 0.8, cy: OY, rx: 15, ry: 3.5 } });
+  finish(f, { rim: K('bone', 4), shadow: { cx: 31 + p.bx * 0.8, cy: OY, rx: 15, ry: 3.5 } });
 
   // smoke (drawn after outline: soft puffs, not part of the silhouette)
   if (p.smoke !== undefined && !isNaN(p.smoke)) {

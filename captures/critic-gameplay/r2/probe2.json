@@ -1,0 +1,420 @@
+{
+ "solo_cinder_husk": [
+  "s hp100 free t1 pd0@1400",
+  "s hp100 free t0 pd0@1633",
+  "i hp100 free t0 pd0@1750",
+  "w hp100 free t1 pd0@1917",
+  "a hp100 free t1 pd0@2300",
+  "a hp100 free t0 pd0@2383",
+  "a hp88 hurt* t0 pd0@2467",
+  "r hp88 hurt* t0 pd0@2483",
+  "r hp88 free* t0 pd0@2733",
+  "i hp88 free* t0 pd0@2967",
+  "i hp88 free t0 pd0@3300",
+  "w hp88 free t1 pd0@3883",
+  "a hp88 free t1 pd0@4267",
+  "a hp76 hurt* t1 pd0@4333",
+  "a hp76 hurt* t0 pd0@4350",
+  "r hp76 hurt* t0 pd0@4450",
+  "r hp76 free* t0 pd0@4600",
+  "i hp76 free* t0 pd0@4933",
+  "i hp76 free t0 pd0@5150",
+  "w hp76 free t1 pd0@5850",
+  "a hp76 free t1 pd0@6233",
+  "a hp64 hurt* t1 pd0@6283",
+  "a hp64 hurt* t0 pd0@6317",
+  "r hp64 hurt* t0 pd0@6417",
+  "r hp64 free* t0 pd0@6550",
+  "i hp64 free* t0 pd0@6900",
+  "i hp64 free t0 pd0@7100",
+  "w hp64 free t1 pd0@7817"
+ ],
+ "solo_slag_spitter": [
+  "s hp100 free t1 pd0@1383",
+  "s hp100 free t0 pd0@1617",
+  "i hp100 free t0 pd0@1733",
+  "w hp100 free t2 pd0@1900",
+  "a hp100 free t3 pd0@2500",
+  "a hp100 free t1 pd0@2583",
+  "r hp100 free t1 pd0@2633",
+  "i hp100 free t1 pd0@3067",
+  "i hp90 hurt* t1 pd0@3350",
+  "i hp90 hurt* t0 pd0@3433",
+  "i hp90 free* t0 pd0@3617",
+  "i hp90 free t0 pd0@4167",
+  "i hp86 free t0 pd0@4367",
+  "i hp84 free t0 pd0@4383",
+  "i hp78 free t0 pd0@4867",
+  "i hp76 free t0 pd0@4900",
+  "w hp76 free t2 pd0@5067",
+  "w hp68 free t2 pd0@5367",
+  "w hp66 free t2 pd0@5417",
+  "a hp66 free t3 pd0@5667",
+  "a hp66 free t1 pd0@5750",
+  "r hp66 free t1 pd0@5800",
+  "r hp56 free t1 pd0@5867",
+  "r hp54 free t1 pd0@5933",
+  "i hp54 free t1 pd0@6233",
+  "i hp44 free t1 pd0@6367",
+  "i hp34 hurt* t1 pd0@6517",
+  "i hp34 hurt* t0 pd0@6600",
+  "i hp34 free* t0 pd0@6783",
+  "i hp34 free t0 pd0@7333",
+  "i hp24 free t0 pd0@7367",
+  "i hp22 free t0 pd0@7550",
+  "i hp12 free t0 pd0@7867",
+  "i hp10 free t0 pd0@8067"
+ ],
+ "solo_forge_brute": [
+  "s hp100 free t1 pd0@1383",
+  "s hp100 free t0 pd0@1617",
+  "i hp100 free t0 pd0@1733",
+  "w hp100 free t2 pd0@2233",
+  "a hp78 hurt* t3 pd0@2950",
+  "a hp78 hurt* t1 pd0@3033",
+  "a hp78 free* t0 pd0@3233",
+  "r hp78 free* t0 pd0@3283",
+  "r hp78 free t0 pd0@3783",
+  "i hp78 free t0 pd0@3950",
+  "w hp78 free t1 pd0@5250",
+  "a hp60 hurt* t1 pd0@5800",
+  "a hp60 hurt* t0 pd0@5883",
+  "r hp60 hurt* t0 pd0@5950",
+  "r hp60 free* t0 pd0@6067",
+  "i hp60 free* t0 pd0@6450",
+  "i hp60 free t0 pd0@6617",
+  "w hp60 free t2 pd0@7467"
+ ],
+ "solo_ember_mite": [
+  "s hp100 free t1 pd0@1400",
+  "s hp100 free t0 pd0@1633",
+  "i hp100 free t0 pd0@1750",
+  "w hp100 free t1 pd0@2167",
+  " hp86 hurt* t2 pd0@2700",
+  " hp86 hurt* t1 pd0@2767",
+  " hp86 hurt* t0 pd0@2917",
+  " hp86 free* t0 pd0@2967",
+  " hp86 free t0 pd0@3517"
+ ],
+ "dodge": [
+  {
+   "id": "cinder_husk",
+   "off": -150,
+   "w0": 2050,
+   "hpEnd": 100,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1400",
+    "s hp100 free t0 pd0@1617",
+    "i hp100 free t0 pd0@1733",
+    "w hp100 free t1 pd0@2050",
+    "w hp100 dash t1 pd0@2233",
+    "w hp100 dash* t1 pd0@2283",
+    "a hp100 free t1 pd0@2433",
+    "a hp100 free t0 pd0@2517",
+    "r hp100 free t0 pd0@2633",
+    "i hp100 free t0 pd0@3100"
+   ]
+  },
+  {
+   "id": "cinder_husk",
+   "off": -80,
+   "w0": 2283,
+   "hpEnd": 100,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1417",
+    "s hp100 free t0 pd0@1633",
+    "i hp100 free t0 pd0@1750",
+    "w hp100 free t1 pd0@2283",
+    "w hp100 dash t1 pd0@2550",
+    "w hp100 dash* t1 pd0@2600",
+    "a hp100 dash* t1 pd0@2683",
+    "a hp100 free t0 pd0@2750",
+    "r hp100 free t0 pd0@2850",
+    "i hp100 free t0 pd0@3333"
+   ]
+  },
+  {
+   "id": "cinder_husk",
+   "off": -30,
+   "w0": 2233,
+   "hpEnd": 100,
+   "pd": 1,
+   "trace": [
+    "s hp100 free t1 pd0@1417",
+    "s hp100 free t0 pd0@1617",
+    "i hp100 free t0 pd0@1733",
+    "w hp100 free t1 pd0@2233",
+    "w hp100 dash t1 pd0@2533",
+    "a hp100 dash* t2 pd1@2617",
+    "a hp100 dash* t1 pd1@2667",
+    "a hp100 dash t1 pd1@2717",
+    "a hp100 free t1 pd1@2733",
+    "r hp100 free t1 pd1@2767",
+    "r hp100 free t0 pd1@2800",
+    "i hp100 free t0 pd1@3267"
+   ]
+  },
+  {
+   "id": "cinder_husk",
+   "off": 0,
+   "w0": 2067,
+   "hpEnd": 100,
+   "pd": 1,
+   "trace": [
+    "s hp100 free t1 pd0@1400",
+    "s hp100 free t0 pd0@1600",
+    "i hp100 free t0 pd0@1717",
+    "w hp100 free t1 pd0@2067",
+    "a hp100 dash* t1 pd0@2450",
+    "a hp100 dash* t2 pd1@2500",
+    "a hp100 dash* t1 pd1@2533",
+    "a hp100 free t1 pd1@2617",
+    "r hp100 free t1 pd1@2667",
+    "r hp100 free t0 pd1@2717",
+    "i hp100 free t0 pd1@3117"
+   ]
+  },
+  {
+   "id": "cinder_husk",
+   "off": 40,
+   "w0": 2100,
+   "hpEnd": 100,
+   "pd": 1,
+   "trace": [
+    "s hp100 free t1 pd0@1400",
+    "s hp100 free t0 pd0@1617",
+    "i hp100 free t0 pd0@1733",
+    "w hp100 free t1 pd0@2100",
+    "a hp100 free t1 pd0@2483",
+    "a hp100 dash t1 pd0@2500",
+    "a hp100 dash* t2 pd1@2533",
+    "a hp100 dash* t1 pd1@2567",
+    "r hp100 dash* t1 pd1@2667",
+    "r hp100 dash t1 pd1@2683",
+    "r hp100 free t1 pd1@2700",
+    "r hp100 free t0 pd1@2767",
+    "i hp100 free t0 pd1@3150"
+   ]
+  },
+  {
+   "id": "forge_brute",
+   "off": -150,
+   "w0": 2283,
+   "hpEnd": 100,
+   "pd": 1,
+   "trace": [
+    "s hp100 free t1 pd0@1400",
+    "s hp100 free t0 pd0@1617",
+    "i hp100 free t0 pd0@1733",
+    "w hp100 free t1 pd0@2283",
+    "w hp100 dash t1 pd0@2800",
+    "a hp100 dash* t2 pd1@2833",
+    "a hp100 dash* t1 pd1@2917",
+    "r hp100 dash t1 pd1@2983",
+    "r hp100 free t1 pd1@3000",
+    "r hp100 free t0 pd1@3067",
+    "i hp100 free t0 pd1@3483"
+   ]
+  },
+  {
+   "id": "forge_brute",
+   "off": -80,
+   "w0": 2433,
+   "hpEnd": 82,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1450",
+    "s hp100 free t0 pd0@1667",
+    "i hp100 free t0 pd0@1800",
+    "w hp100 free t1 pd0@2433",
+    "a hp82 hurt* t1 pd0@2983",
+    "a hp82 hurt* t0 pd0@3067",
+    "r hp82 hurt* t0 pd0@3133",
+    "r hp82 free* t0 pd0@3250",
+    "i hp82 free* t0 pd0@3633",
+    "i hp82 free t0 pd0@3800"
+   ]
+  },
+  {
+   "id": "forge_brute",
+   "off": -30,
+   "w0": 2383,
+   "hpEnd": 82,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1433",
+    "s hp100 free t0 pd0@1650",
+    "i hp100 free t0 pd0@1767",
+    "w hp100 free t1 pd0@2383",
+    "a hp82 hurt* t1 pd0@2917",
+    "a hp82 hurt* t0 pd0@3000",
+    "r hp82 hurt* t0 pd0@3067",
+    "r hp82 free* t0 pd0@3183",
+    "i hp82 free* t0 pd0@3567",
+    "i hp82 free t0 pd0@3733"
+   ]
+  },
+  {
+   "id": "forge_brute",
+   "off": 0,
+   "w0": 2383,
+   "hpEnd": 82,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1400",
+    "s hp100 free t0 pd0@1633",
+    "i hp100 free t0 pd0@1733",
+    "w hp100 free t1 pd0@2383",
+    "a hp82 hurt* t1 pd0@2933",
+    "a hp82 hurt* t0 pd0@3017",
+    "r hp82 hurt* t0 pd0@3083",
+    "r hp82 free* t0 pd0@3200",
+    "i hp82 free* t0 pd0@3583",
+    "i hp82 free t0 pd0@3750"
+   ]
+  },
+  {
+   "id": "forge_brute",
+   "off": 40,
+   "w0": 2417,
+   "hpEnd": 82,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1400",
+    "s hp100 free t0 pd0@1617",
+    "i hp100 free t0 pd0@1733",
+    "w hp100 free t1 pd0@2417",
+    "a hp82 hurt* t1 pd0@2967",
+    "a hp82 hurt* t0 pd0@3067",
+    "r hp82 hurt* t0 pd0@3117",
+    "r hp82 free* t0 pd0@3233",
+    "i hp82 free* t0 pd0@3633",
+    "i hp82 free t0 pd0@3817"
+   ]
+  },
+  {
+   "id": "ember_mite",
+   "off": -150,
+   "w0": 2217,
+   "hpEnd": 100,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1467",
+    "s hp100 free t0 pd0@1667",
+    "i hp100 free t0 pd0@1783",
+    "w hp100 free t1 pd0@2217",
+    "w hp100 dash t1 pd0@2567",
+    "w hp100 dash* t1 pd0@2617",
+    " hp100 dash t2 pd0@2750",
+    " hp100 free t2 pd0@2767",
+    " hp100 free t1 pd0@2817",
+    " hp100 free t0 pd0@2967"
+   ]
+  },
+  {
+   "id": "ember_mite",
+   "off": -80,
+   "w0": 2100,
+   "hpEnd": 100,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1417",
+    "s hp100 free t0 pd0@1600",
+    "i hp100 free t0 pd0@1717",
+    "w hp100 free t1 pd0@2100",
+    "w hp100 dash t1 pd0@2517",
+    "w hp100 dash* t1 pd0@2550",
+    " hp100 dash* t2 pd0@2650",
+    " hp100 dash t1 pd0@2700",
+    " hp100 free t1 pd0@2717",
+    " hp100 free t0 pd0@2850"
+   ]
+  },
+  {
+   "id": "ember_mite",
+   "off": -30,
+   "w0": 2017,
+   "hpEnd": 100,
+   "pd": 1,
+   "trace": [
+    "s hp100 free t1 pd0@1383",
+    "s hp100 free t0 pd0@1600",
+    "i hp100 free t0 pd0@1717",
+    "w hp100 free t1 pd0@2017",
+    "w hp100 dash t1 pd0@2467",
+    "w hp100 dash* t1 pd0@2517",
+    " hp100 dash* t3 pd1@2567",
+    " hp100 dash* t2 pd1@2617",
+    " hp100 dash t2 pd1@2650",
+    " hp100 free t2 pd1@2683",
+    " hp100 free t0 pd1@2767"
+   ]
+  },
+  {
+   "id": "ember_mite",
+   "off": 0,
+   "w0": 2233,
+   "hpEnd": 100,
+   "pd": 1,
+   "trace": [
+    "s hp100 free t1 pd0@1400",
+    "s hp100 free t0 pd0@1617",
+    "i hp100 free t0 pd0@1733",
+    "w hp100 free t1 pd0@2233",
+    "w hp100 dash t1 pd0@2717",
+    " hp100 dash* t3 pd1@2783",
+    " hp100 dash* t2 pd1@2833",
+    " hp100 dash t2 pd1@2900",
+    " hp100 free t2 pd1@2933",
+    " hp100 free t0 pd1@2983"
+   ]
+  },
+  {
+   "id": "ember_mite",
+   "off": 40,
+   "w0": 2067,
+   "hpEnd": 86,
+   "pd": 0,
+   "trace": [
+    "s hp100 free t1 pd0@1417",
+    "s hp100 free t0 pd0@1650",
+    "i hp100 free t0 pd0@1750",
+    "w hp100 free t1 pd0@2067",
+    " hp86 hurt* t2 pd0@2600",
+    " hp86 hurt* t1 pd0@2667",
+    " hp86 hurt* t0 pd0@2817",
+    " hp86 free* t0 pd0@2867",
+    " hp86 free t0 pd0@3433"
+   ]
+  }
+ ],
+ "wall": [
+  {
+   "x": 97,
+   "y": 95,
+   "hp": 100,
+   "solid": "?"
+  },
+  {
+   "x": 21,
+   "y": 37,
+   "hp": 100,
+   "solid": "?"
+  },
+  {
+   "x": 492,
+   "y": 37,
+   "hp": 100,
+   "solid": "?"
+  },
+  {
+   "x": 97,
+   "y": 95,
+   "hp": 100,
+   "solid": "?"
+  }
+ ],
+ "errs": []
+}

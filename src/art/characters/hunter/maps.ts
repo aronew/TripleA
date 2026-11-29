@@ -30,7 +30,7 @@ export const HOOD_MAPS: Record<Facing, HoodMap> = {
       '.433222221.',
       '.32LLLLL21.',
       '32Lvvvvvl21',
-      '32vvvgcvv21',
+      '32vvggcvv21',
       '32vvvvvvv11',
       '.2lwvvvwl1.',
       '..2111111..',
@@ -46,7 +46,7 @@ export const HOOD_MAPS: Record<Facing, HoodMap> = {
       '.332222221.',
       '.3222LLLL1.',
       '3322Lvvvvl1',
-      '3222vvvgcv1',
+      '3222vvggcv1',
       '3222vvvvvw.',
       '.221lwvvwl.',
       '..111111...',
@@ -62,7 +62,7 @@ export const HOOD_MAPS: Record<Facing, HoodMap> = {
       '..33222222.',
       '..3222222LL',
       '.33222222lv',
-      '.3222222lvg',
+      '.3222222lgg',
       '.2222221lvc',
       '.12222lwvw.',
       '..1111111..',
@@ -103,13 +103,13 @@ export const HOOD_MAPS: Record<Facing, HoodMap> = {
 };
 
 /** Lantern 3x5: k frame, s cap, o glass, y/Y core. */
-export const LANTERN_MAP = ['.k.', 'ksk', 'oyo', 'oYo', 'kok'];
+export const LANTERN_MAP = ['.k.', 'ksk', 'oyo', 'yYy', 'oYo', 'kok'];
 
 export function lanternLegend(glow: number): Record<string, string | [string, number]> {
   return {
     k: [c('bone', 1), 2],
     s: [c('steel', 1), 2],
-    o: [glow > 0.3 ? c('ember', 5) : c('ember', 4), E],
+    o: [glow > 0.3 ? c('ember', 6) : c('ember', 5), E],
     y: [glow > 0.6 ? c('ember', 7) : c('ember', 6), E],
     Y: [glow > 0.15 ? c('ember', 6) : c('ember', 5), E],
   };

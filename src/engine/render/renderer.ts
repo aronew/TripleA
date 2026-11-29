@@ -149,7 +149,7 @@ export class Renderer {
   /** composite params */
   ambient: [number, number, number] = [0.5, 0.52, 0.6];
   glow = 0.9;
-  vignette = 0.42;
+  vignette = 0.6;
   lowHp = 0;
   slow = 0;
   flash = 0;
@@ -398,7 +398,7 @@ export class Renderer {
 
     gl.setViewport(0, 0, RW, RH);
     if (this.profile) { const g = this.gl.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, this.px1); this.pt = performance.now(); }
-    gl.setRenderTarget(this.rtScene); gl.setClearColor(0x000000, 1); gl.clear(); gl.render(this.sceneMain, this.cam);
+    gl.setRenderTarget(this.rtScene); gl.setClearColor(0x000000, 0); gl.clear(); gl.render(this.sceneMain, this.cam);
     this.mark('scene(mrt)');
     const [ar, ag, ab] = this.ambient;
     gl.setRenderTarget(this.rtLight); gl.setClearColor(new THREE.Color(ar / 2, ag / 2, ab / 2), 1); gl.clear(); if (this.passes.lights) gl.render(this.sceneLight, this.cam);
