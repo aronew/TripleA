@@ -5,13 +5,13 @@ Rule: do not start a milestone's expansion work while its central gameplay is br
 ## M1 — Combat laboratory — ACCEPTED 2026-11-29 (at threshold)
 Evidence: gameplay critic round 5 (all ≥3, G-001..G-013 verified), visual critic round 3 (all ≥3, no open S2); see docs/QUALITY_LEDGER.md. Carried forward: V-014, V-015, V-016 (S3/S4), slam dodge band ~400 ms → tighten to ~300 ms in balance pass. Scope: Ember Sabre only; other weapons are M3.
 Acceptance criteria (each needs runtime evidence, either a capture or a probe log):
-- [ ] The player moves with acceleration and deceleration: reaches 95% of top speed in ≤ 0.10 s and stops in ≤ 0.08 s. Aim follows the mouse or the right stick.
-- [ ] The Ember Sabre has a 3-hit light combo, a chargeable heavy and an Ember special. The input buffer is 150 ms, and cancel windows are documented.
-- [ ] Dash: 2 charges, 0.20 s, i-frames 0.03–0.17 s, perfect-dodge detection. It can cancel attack recovery.
-- [ ] Hit-stop, enemy flash, knockback, poise and stagger, damage numbers, layered impact SFX, restrained camera kick.
-- [ ] At least 4 enemy behaviours in the lab (melee rusher, ranged caster, heavy bruiser, swarm/exploder), each with a readable windup ≥ 300 ms.
-- [ ] Lab tools: spawn menu, a dummy with a DPS readout, invulnerability toggle and time scale.
-- [ ] 60 fps in headless Chromium (software GL) with 20 enemies on screen. Hardware is recorded in the ledger.
+- [x] The player moves with acceleration and deceleration: reaches 95% of top speed in ≤ 0.10 s and stops in ≤ 0.08 s. Aim follows the mouse or the right stick.
+- [x] The Ember Sabre has a 3-hit light combo, a chargeable heavy and an Ember special. The input buffer is 150 ms, and cancel windows are documented.
+- [x] Dash: 2 charges, 0.20 s, i-frames 0.03–0.17 s, perfect-dodge detection. It can cancel attack recovery.
+- [x] Hit-stop, enemy flash, knockback, poise and stagger, damage numbers, restrained camera kick. (Layered impact SFX NOT yet verified — audio deferred to wave 3 at user request.)
+- [x] At least 4 enemy behaviours in the lab (melee rusher, ranged caster, heavy bruiser, swarm/exploder), each with a readable windup ≥ 300 ms.
+- [x] Lab tools: spawn menu, a dummy with a DPS readout, invulnerability toggle and time scale.
+- [x] 60 fps in headless Chromium (software GL) with 20 enemies on screen. Hardware is recorded in the ledger.
 
 ## M2 — Vertical slice
 - [ ] Hub *The Last Ember* (walkable) with 4 NPCs, a shop, the smith, a star-chart departure and a training-ring entrance.
