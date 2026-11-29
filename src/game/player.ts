@@ -23,7 +23,7 @@ import { TILE, Cell } from '../shared/types';
 
 export const DASH_MS = 200, IFRAME_START = 30, IFRAME_END = 170, PERFECT_END = 130, DASH_DIST = 78;
 export const HURT_STUN = 0.25, HURT_IFRAMES = 0.8;
-const ACCEL_K = 42, STOP_K = 55;
+const ACCEL_K = 42, STOP_K = 75;
 
 type PState = 'free' | 'attack' | 'charge' | 'dash' | 'hurt' | 'dead';
 
@@ -47,6 +47,7 @@ export class Player extends Actor {
   dashRecharge = 0;
   dashDirX = 1; dashDirY = 0;
   private perfectUsed = false;
+  private wasInv = false;
   ember = 0;
   iframeUntil = 0;
   lastSafeX = 0; lastSafeY = 0;
@@ -173,12 +174,14 @@ export class Player extends Actor {
         break;
       }
       case 'dash': {
+        { const inv = this.stateMs >= IFRAME_START && this.stateMs <= IFRAME_END; if (inv !== this.wasInv) { this.log.push({ t: w.time, ev: inv ? 'iframe_on' : 'iframe_off', v: Math.round(this.stateMs) }); this.wasInv = inv; } }
         const T = DASH_MS, t = Math.min(T, this.stateMs);
         const vmax = (3 * DASH_DIST) / (2 * T / 1000);
         const v = vmax * (1 - (t / T) ** 2);
         this.vx = this.dashDirX * v; this.vy = this.dashDirY * v;
         if (Math.floor(this.stateMs / 34) !== Math.floor((this.stateMs - ms) / 34)) w.afterimage(this);
-        if (this.stateMs >= T) {
+        if (this.stateMs >= T - 0.5) {
+          this.log.push({ t: w.time, ev: 'dash_end', v: Math.round(this.stateMs) }); this.wasInv = false;
           this.state = 'free'; this.stateMs = 0; this.walkMode = 'walk';
           this.vx = this.dashDirX * spd * (mv.x || mv.y ? 1 : 0.3); this.vy = this.dashDirY * spd * (mv.x || mv.y ? 1 : 0.3);
           w.triggers.fire('dashEnd', w, { x: this.x, y: this.y }, w.time);

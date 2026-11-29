@@ -1,0 +1,103 @@
+{
+ "topSpeed": 132,
+ "timeTo95ms": 83,
+ "stopMs": 50,
+ "dash": {
+  "durationMs": 183,
+  "iframeFirstMs": 17,
+  "iframeLastMs": 183
+ },
+ "comboLog": [
+  "3.550 move:light1",
+  "3.633 hit:light1 18",
+  "3.717 move:light2",
+  "3.783 hit:light2 11",
+  "3.900 move:light3",
+  "4.017 hit:light3 20"
+ ],
+ "kill_cinder_husk": "0.9s real",
+ "kill_slag_spitter": "0.9s real",
+ "kill_forge_brute": "7.9s real",
+ "kill_ember_mite": "0.3s real",
+ "perf20": [
+  {
+   "fps": 32,
+   "frameMs": 31.25,
+   "stepMs": 0.19999999995343387,
+   "renderMs": 1.8000000000465661,
+   "gameMs": 17866.666666666537,
+   "sprites": 240,
+   "decals": 7,
+   "lights": 7,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  },
+  {
+   "fps": 34.836462163731326,
+   "frameMs": 28.705555555555595,
+   "stepMs": 0.20000000018626451,
+   "renderMs": 1.8999999999068677,
+   "gameMs": 18366.666666666573,
+   "sprites": 253,
+   "decals": 7,
+   "lights": 7,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  },
+  {
+   "fps": 39.99999999999999,
+   "frameMs": 25.000000000000004,
+   "stepMs": 0.19999999995343387,
+   "renderMs": 1.8999999999068677,
+   "gameMs": 18883.333333333278,
+   "sprites": 242,
+   "decals": 6,
+   "lights": 7,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  },
+  {
+   "fps": 36.778939217963455,
+   "frameMs": 27.189473684210643,
+   "stepMs": 0.20000000018626451,
+   "renderMs": 2,
+   "gameMs": 19399.99999999998,
+   "sprites": 246,
+   "decals": 6,
+   "lights": 8,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  },
+  {
+   "fps": 40,
+   "frameMs": 25,
+   "stepMs": 0.19999999995343387,
+   "renderMs": 2,
+   "gameMs": 19900.00000000002,
+   "sprites": 223,
+   "decals": 4,
+   "lights": 8,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  },
+  {
+   "fps": 36.77893921796372,
+   "frameMs": 27.189473684210448,
+   "stepMs": 0.19999999995343387,
+   "renderMs": 1.8000000000465661,
+   "gameMs": 20433.33333333339,
+   "sprites": 245,
+   "decals": 7,
+   "lights": 9,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  }
+ ],
+ "errors": []
+}

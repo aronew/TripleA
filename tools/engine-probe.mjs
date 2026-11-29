@@ -14,7 +14,7 @@ const G = (js) => page.evaluate(js);
 const out = {};
 // sample player speed every rAF while holding D
 const sampleWhile = async (fn, ms) => {
-  await G(`window.__s=[];(function f(){const p=__game.player;__s.push([performance.now(),p.speed,p.state,p.inv,p.move,p.moveMs,__engine.loop.gameMs]);if(!window.__stop)requestAnimationFrame(f)})();window.__stop=false`);
+  await G(`window.__stop=false;window.__s=[];(function f(){const p=__game.player;__s.push([performance.now(),p.speed,p.state,p.inv,p.move,p.moveMs,__engine.loop.gameMs]);if(!window.__stop)requestAnimationFrame(f)})()`);
   await fn(); await page.waitForTimeout(ms); await G('window.__stop=true'); return G('__s');
 };
 await G('__game.godmode(true)');
@@ -36,6 +36,20 @@ const dStart = ds.length ? ds[0][6] - ds[0][2 + 0] * 0 : 0;
 const inv = s.filter((x) => x[2] === 'dash' && x[3]);
 out.dash = ds.length ? { durationMs: Math.round(Math.max(...ds.map((x) => x[6])) - ds[0][6] + 16.7), iframeFirstMs: inv.length ? Math.round(inv[0][6] - ds[0][6] + 16.7) : null, iframeLastMs: inv.length ? Math.round(inv[inv.length - 1][6] - ds[0][6] + 16.7) : null } : null;
 void dStart;
+out.dashLog = (await G('__game.log')).filter((l) => /dash|iframe/.test(l.ev)).map((l) => `${l.ev}@${l.v ?? ''}`);
+// --- perfect dodge: husk lunges at us, dash into it ~100 ms before its active frame
+await G(`__game.clear(); __game.godmode(false); __game.world().player.hp=100; __game.teleport(320, 200); __game.spawn('cinder_husk', 360, 200)`);
+let pd = false;
+for (let k = 0; k < 120 && !pd; k++) {
+  const e = await G('__game.enemies()');
+  if (e[0] && e[0].state === 'windup') {
+    const ws = await G('__game.world().enemies()[0].stateMs');
+    if (ws > 290) { await G(`__game.key('KeyD',true);__game.key('Space',true)`); await page.waitForTimeout(50); await G(`__game.key('KeyD',false);__game.key('Space',false)`); await page.waitForTimeout(400); pd = true; }
+  }
+  await page.waitForTimeout(16);
+}
+out.perfectDodge = { perfectDodges: (await G('__game.stats')).perfectDodges, hp: (await G('__game.player')).hp, log: (await G('__game.log')).filter((l) => /perfect/.test(l.ev)).map((l) => `perfect@dashMs=${l.v}`) };
+await G('__game.godmode(true)');
 // --- light combo on dummy
 await G('__game.teleport(26*16+8-26, 11*16+8)');
 await page.mouse.move(1000, 360);
@@ -69,7 +83,7 @@ for (const id of ['cinder_husk', 'slag_spitter', 'forge_brute', 'ember_mite']) {
 await G(`__game.clear(); __game.teleport(20*16, 12*16); for (let i=0;i<20;i++) __game.spawn(['cinder_husk','slag_spitter','forge_brute','ember_mite'][i%4])`);
 await page.waitForTimeout(3000);
 const samples = [];
-for (let i = 0; i < 6; i++) { await page.waitForTimeout(500); samples.push(await G('({fps:__game.fps, ...__game.timing, n: __game.counts.enemies})')); }
+for (let i = 0; i < 6; i++) { await page.waitForTimeout(500); samples.push(await G('({fps:__game.fps, ...__game.timing, n: __game.counts.enemies, lowRes: __engine.renderer.lowResOutput})')); }
 out.perf20 = samples;
 await page.screenshot({ path: 'captures/engine/probe_20enemies.png' });
 out.errors = errs.slice(0, 10);

@@ -177,7 +177,7 @@ export abstract class Enemy extends Actor {
     let dy = 0;
     if (this.falling > 0) { alphaV = this.falling / 0.45; dy = (1 - alphaV) * 12; }
     const shake = this.state === 'stagger' ? (Math.floor(w.time * 30) % 2 ? 1 : -1) : 0;
-    w.renderer.drawSprite(an.frames[fi] as HTMLCanvasElement, (an.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - an.ox + shake, y - an.oy + dy, { flip: r.flip, flash: this.flash > 0 ? 1 : 0, alpha: alphaV, sortY: y });
+    w.renderer.drawSprite(an.frames[fi] as HTMLCanvasElement, (an.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - an.ox + shake, y - an.oy + dy, { flip: r.flip, flash: this.flash > 0 ? (this.heavy ? 0.65 : 1) : 0, alpha: alphaV, sortY: y });
     if (this.state === 'windup' && !this.dead) w.renderer.light(x, y - this.hurtY, 30, 0xe5484d, 0.4 + 0.5 * (this.stateMs / (this.atk?.windup ?? 1)));
     this.drawStatus(w, x, y);
   }

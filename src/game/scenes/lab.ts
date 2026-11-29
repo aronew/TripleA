@@ -54,8 +54,10 @@ export class LabScene implements Scene {
       { x: 20 * TILE, y: 12 * TILE, radius: 220, color: 0x4f9e8f, intensity: 0.35 },
       { x: 20 * TILE, y: 18 * TILE, radius: 90, color: 0x9a6ad0, intensity: 0.35 },
     ];
+    // exposure: the env ambient is a hue; normalise so the brightest channel is ~0.78 (lit areas go >1 via lights)
     const amb = hexRgb(layers.ambient);
-    ctx.renderer.ambient = amb;
+    const mx = Math.max(...amb, 0.01), k = Math.max(1, 0.78 / mx);
+    ctx.renderer.ambient = amb.map((v) => Math.min(1, v * k)) as [number, number, number];
     this.player = new Player(map.playerStart.x * TILE + 8, map.playerStart.y * TILE + 8);
     this.player.input = ctx.input;
     this.world.player = this.player;

@@ -194,7 +194,7 @@ export class World {
     if (t.statuses.rend && i.weight === 'heavy' && fromPlayer) { t.hp -= 8; res.dealt += 8; }
     if (fromPlayer) { this.stats.dealt += res.dealt; this.stats.log.push({ t: this.time, d: res.dealt }); (t as any).onDamageLog?.(res.dealt, this.time); }
     if (t.team === 0) this.stats.taken += res.dealt;
-    if (i.weight !== 'tick' || amount > 0) t.flash = i.weight === 'tick' ? 2 : 5;
+    if (i.weight !== 'tick' || amount > 0) t.flash = i.weight === 'tick' ? 1 : settings.get().reduceFlashes ? 1 : 2;
     // direction
     let dx = i.dirX ?? 0, dy = i.dirY ?? 0;
     if (!dx && !dy && i.source) { dx = t.x - i.source.x; dy = t.y - i.source.y; }
@@ -248,7 +248,9 @@ export class World {
 
   // ------------------------------------------------------------ fx
   number(x: number, y: number, v: number, crit: boolean, player: boolean, color?: string) {
-    this.numbers.push({ x: x + this.rng.range(-4, 4), y, text: String(v), t: 0, crit, player, color: color ?? (player ? c('crimson', 5) : crit ? c('ember', 6) : c('bone', 5)) });
+    const stack = this.numbers.filter((n) => n.t < 0.35 && Math.abs(n.x - x) < 12).length;
+    y -= stack * 7;
+    this.numbers.push({ x: x + this.rng.range(-3, 3), y, text: String(v), t: 0, crit, player, color: color ?? (player ? c('crimson', 5) : crit ? c('ember', 6) : c('bone', 5)) });
     if (this.numbers.length > 40) this.numbers.shift();
   }
   particle(x: number, y: number, vx: number, vy: number, life: number, color: number, size = 1, o: { drag?: number; glow?: boolean; streak?: boolean } = {}) {
@@ -318,7 +320,7 @@ export class World {
     this.stepHitboxes(dt);
     this.stepProjectiles(dt);
     this.stepAreas(dt);
-    for (const t of this.telegraphs) { t.t += dt; t.progress = Math.min(1, t.t / t.dur); if (t.t >= t.dur + t.linger) t.done = true; const g = (t as any).growTo; if (g) t.r = 4 + (g - 4) * Math.min(1, t.t / t.linger); const gr = (t as any).grow; if (gr) { t.r = gr[0] + (gr[1] - gr[0]) * Math.min(1, t.t / t.dur); t.r0 = t.r - 7; } }
+    for (const t of this.telegraphs) { t.t += dt; t.progress = Math.min(1, t.t / t.dur); if (t.t >= t.dur + t.linger) t.done = true; const g = (t as any).growTo; if (g) { t.r = 4 + (g - 4) * Math.min(1, t.t / t.linger); t.r0 = Math.max(0, t.r - 3); t.alpha = 1 - Math.min(1, t.t / t.linger) * 0.6; } const gr = (t as any).grow; if (gr) { t.r = gr[0] + (gr[1] - gr[0]) * Math.min(1, t.t / t.dur); t.r0 = t.r - 7; } }
     this.telegraphs = this.telegraphs.filter((t) => !t.done);
     this.actors = this.actors.filter((a) => !a.remove);
     for (const n of this.numbers) n.t += dt;
@@ -488,7 +490,7 @@ export class World {
       const k = n.t / (n.crit ? 0.8 : 0.6);
       const y = n.y - 10 * Math.min(1, k * 2.2) - vy, x = n.x - vx;
       if (k > 0.75 && Math.floor(n.t * 30) % 2) continue;
-      drawText(ctx, n.crit ? n.text + '!' : n.text, Math.round(x), Math.round(y), { color: n.color, align: 'center', outline: true, font: 'num', scale: n.crit ? 2 : 1 });
+      drawText(ctx, n.crit ? n.text + '!' : n.text, Math.round(x), Math.round(y), { color: n.color, align: 'center', outline: true, font: 'num', scale: 1 });
     }
     if (!this.debugHitboxes) return;
     ctx.lineWidth = 1;

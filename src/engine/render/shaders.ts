@@ -154,11 +154,11 @@ void main() {
   vec3 col;
   float pulse = 0.75 + 0.25 * step(0.5, fract(time * (prog > 0.8 ? 8.0 : 3.0)));
   if (edge) col = edgeC * pulse;
-  else if (filled) col = mix(fillC * 1.6, hatchC * 1.5, hatch);
-  else col = hatch > 0.5 ? hatchC * 0.7 : fillC * 0.55;
+  else if (filled) col = mix(fillC * 1.2, hatchC * 1.1, hatch);
+  else col = hatch > 0.5 ? hatchC * 0.55 : fillC * 0.35;
   // leading edge of the fill gets a bright pixel band
   if (!edge && abs(fillT - prog) < 0.04 && prog < 0.999) col = edgeC * 0.8;
-  if (prog >= 1.0) col = mix(col, edgeC * 1.4, 0.5);
+  if (prog >= 1.0) col = edge ? edgeC * 1.3 : col * 1.25;
   outColor = vec4(col * alpha, 1.0);
 }`;
 

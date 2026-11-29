@@ -1,0 +1,114 @@
+{
+ "topSpeed": 132,
+ "timeTo95ms": 67,
+ "stopMs": 67,
+ "dash": {
+  "durationMs": 200,
+  "iframeFirstMs": 17,
+  "iframeLastMs": 200
+ },
+ "dashLog": [
+  "dash@",
+  "iframe_on@33",
+  "iframe_off@183",
+  "dash_end@217"
+ ],
+ "perfectDodge": {
+  "perfectDodges": 0,
+  "hp": 100,
+  "log": []
+ },
+ "comboLog": [
+  "5.350 move:light1",
+  "5.433 hit:light1 18",
+  "5.517 move:light2",
+  "5.583 hit:light2 11",
+  "5.717 move:light3",
+  "5.833 hit:light3 20"
+ ],
+ "kill_cinder_husk": "1.0s real",
+ "kill_slag_spitter": "1.0s real",
+ "kill_forge_brute": "8.3s real",
+ "kill_ember_mite": "0.4s real",
+ "perf20": [
+  {
+   "fps": 40.65040650406486,
+   "frameMs": 24.600000000000108,
+   "stepMs": 0.10000000009313226,
+   "renderMs": 1.5999999998603016,
+   "gameMs": 20133.33333333337,
+   "sprites": 237,
+   "decals": 7,
+   "lights": 8,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 16
+  },
+  {
+   "fps": 40.64253919101988,
+   "frameMs": 24.60476190476194,
+   "stepMs": 0.20000000018626451,
+   "renderMs": 1.5999999998603016,
+   "gameMs": 20650.000000000073,
+   "sprites": 252,
+   "decals": 4,
+   "lights": 6,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 16
+  },
+  {
+   "fps": 39.37746109131827,
+   "frameMs": 25.395238095238057,
+   "stepMs": 0.39999999990686774,
+   "renderMs": 1.6999999999534339,
+   "gameMs": 21166.666666666777,
+   "sprites": 242,
+   "decals": 6,
+   "lights": 9,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 16
+  },
+  {
+   "fps": 40,
+   "frameMs": 25,
+   "stepMs": 0.10000000009313226,
+   "renderMs": 1.8999999999068677,
+   "gameMs": 21633.333333333478,
+   "sprites": 282,
+   "decals": 8,
+   "lights": 7,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  },
+  {
+   "fps": 38,
+   "frameMs": 26.31578947368421,
+   "stepMs": 0,
+   "renderMs": 2,
+   "gameMs": 22166.66666666685,
+   "sprites": 232,
+   "decals": 4,
+   "lights": 10,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  },
+  {
+   "fps": 37.99999999999999,
+   "frameMs": 26.315789473684216,
+   "stepMs": 0.10000000009313226,
+   "renderMs": 1.6999999999534339,
+   "gameMs": 22683.333333333554,
+   "sprites": 240,
+   "decals": 4,
+   "lights": 8,
+   "chunks": 6,
+   "drawCalls": 1,
+   "n": 15
+  }
+ ],
+ "errors": []
+}

@@ -79,7 +79,7 @@ export class SlagSpitter extends Enemy {
 
 // ------------------------------------------------------------ forge brute: armoured slam + sweep
 export class ForgeBrute extends Enemy {
-  readonly def: EnemyDef = { id: 'forge_brute', hp: 240, speed: 30, r: 12, armor: 0.3, poise: 110, heavy: true, kbResist: 0.85, mass: 6, material: 'metal' };
+  readonly def: EnemyDef = { id: 'forge_brute', hp: 240, speed: 30, r: 14, armor: 0.3, poise: 110, heavy: true, kbResist: 0.85, mass: 6, material: 'metal' };
   readonly slam: EnemyAttack = {
     id: 'slam', windup: 700, active: 450, recovery: 650, cooldown: 1300, range: 70, tokenCost: 2,
     anim: { windup: 'windup_slam', attack: 'attack_slam' }, sfxWindup: 'enemy_windup_heavy',
