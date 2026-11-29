@@ -184,7 +184,7 @@ export class World {
     for (let k = 1; k <= n; k++) {
       const t = k / n, j = k === n ? 0 : 3;
       const nx = x0 + (x1 - x0) * t + this.rng.range(-j, j), ny = y0 + (y1 - y0) * t + this.rng.range(-j, j);
-      this.beams.push({ x0: px, y0: py, x1: nx, y1: ny, w: 1, t: 0.07, max: 0.07 });
+      this.beams.push({ x0: px, y0: py, x1: nx, y1: ny, w: 2, t: 0.11, max: 0.11 });
       px = nx; py = ny;
     }
   }
@@ -282,7 +282,7 @@ export class World {
       }
       this.spark(t.x - dx * 2, t.y - t.hurtY, dx, dy, out.crit || i.weight === 'finisher' ? 1 : 0, t.team === 0);
     }
-    if (settings.get().damageNumbers && res.dealt > 0) this.number(t.x, t.y - t.hurtY * 2 - 4, res.dealt, out.crit, t.team === 0, i.weight === 'tick' ? c('ember', 4) : undefined, i.weight === 'tick' ? -1 : t.id);
+    if (settings.get().damageNumbers && res.dealt > 0) this.number(t.x, t.y - t.hurtY * 2 - 4, res.dealt, out.crit, t.team === 0, i.weight === 'tick' ? c('ember', 4) : undefined, i.weight === 'tick' ? t.id + 1e6 : t.id);
     if (fromPlayer && !i.noTrigger && i.weight !== 'tick') {
       this.triggers.fire('hit', this, { x: t.x, y: t.y, target: t, amount: res.dealt }, this.time);
       if (out.crit) this.triggers.fire('crit', this, { x: t.x, y: t.y, target: t }, this.time);
@@ -560,8 +560,10 @@ export class World {
         // tracer: bright head + coloured tail, length scales with speed (rasterised in the low-res target)
         const ang = Math.atan2(p.vy, p.vx), L = Math.min(p.tracer ?? 8, 2 + p.t * 900), zz = p.z ?? 0;
         const cx = x - Math.cos(ang) * L / 2, cy = y - zz - Math.sin(ang) * L / 2;
-        R.drawRect(cx - L / 2, cy - (p.width ?? 1) / 2, L, p.width ?? 1, p.color ?? 0xa6f0f7, { rot: ang, layer: Layer.Over, additive: true });
-        R.drawRect(x - 1, y - zz - 1, 2, 2, 0xffffff, { layer: Layer.Over, glow: true });
+        const wd = (p.width ?? 1) + 1;
+        R.drawRect(cx - L / 2, cy - wd / 2, L, wd, p.color ?? 0xa6f0f7, { rot: ang, layer: Layer.Over, additive: true, alpha: 0.8 });
+        const hx = x - Math.cos(ang) * 2, hy = y - zz - Math.sin(ang) * 2;
+        R.drawRect(hx - 3, hy - 0.5, 6, 1, 0xffffff, { rot: ang, layer: Layer.Over, glow: true });
         if (p.light) R.light(x, y - zz, p.light[0], p.light[1], p.light[2]);
         continue;
       }

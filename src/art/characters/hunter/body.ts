@@ -140,9 +140,9 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
     set(M.cloak, { tones: [c('crimson', 1), c('crimson', 2), c('crimson', 3)], th: [0.12, 0.6, 2], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0), fold: 5 });
     set(M.trim, { tones: [c('crimson', 0), c('crimson', 1), c('crimson', 2)], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0) });
     set(M.cape, { tones: [c('crimson', 1), c('crimson', 2), c('crimson', 3), c('bone', 2)], th: [0.0, 0.55, 0.85], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0), fold: 5 });
-    set(M.armour, { tones: [c('ink', 2), c('ink', 3), c('steel', 0)], th: [0.1, 0.5, 2], line: c('ink', 1) });
+    set(M.armour, { tones: [c('ink', 2), c('ink', 4), c('steel', 1)], th: [0.05, 0.45, 2], line: c('ink', 1) });
     set(M.sleeve, { tones: [c('ink', 2), c('ink', 3), c('ink', 4)], th: [0.05, 0.5, 2], line: c('ink', 1) });
-    set(M.pants, { tones: [c('ink', 1), c('ink', 2), c('ink', 3)], line: c('ink', 0) });
+    set(M.pants, { tones: [c('ink', 2), c('ink', 3), c('ink', 4)], line: c('ink', 1) });
   }
   const ceramic = rig.addMat({ tones: [c('bone', 3), c('bone', 4), c('bone', 5)], th: [0.0, 0.45, 2], line: c('bone', 2) });
   const weapon = pose.showWeapon ? opts.weapon ?? null : null;
@@ -221,6 +221,13 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
     rig.ellipsoid(wr, 1.15, 1.15, 1.15, M.glove, part);
   }
 
+  if (rook) {
+    for (const s of [-1, 1] as const) {
+      const hip: V3 = [pel[0], pel[1] + s * 1.7, pel[2]];
+      const [knee] = ik(hip, s < 0 ? pose.footL : pose.footR, 5.4, 5.0, [1, s * 0.25, 0]);
+      rig.ellipsoid(add(knee, [0.7, 0, -0.2]), 1.2, 1.4, 1.5, ceramic, s < 0 ? PART.legL : PART.legR);
+    }
+  }
   if (rook && tier >= 1) {
     for (const s of [-1, 1] as const) {
       const sh = shoulder(s);
@@ -234,11 +241,6 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
         const [elb, wr] = ik(sh, hand, 4.4, 4.3, [-0.6, s * 1, -0.6]);
         rig.tube(add(elb, mul(sub(wr, elb), 0.3)), add(elb, mul(sub(wr, elb), 0.85)), 1.4, 1.35, ceramic, s < 0 ? PART.armL : PART.armR);
       }
-    }
-    for (const s of [-1, 1] as const) {
-      const hip: V3 = [pel[0], pel[1] + s * 1.7, pel[2]];
-      const [knee] = ik(hip, s < 0 ? pose.footL : pose.footR, 5.4, 5.0, [1, s * 0.25, 0]);
-      rig.ellipsoid(add(knee, [0.7, 0, 0]), 1.1, 1.3, 1.3, ceramic, s < 0 ? PART.legL : PART.legR);
     }
     if (tier >= 2) rig.ellipsoid([chest[0] - 0.6, chest[1], chest[2] + 1.6], 2.6, 3.6, 1.2, ceramic, PART.cape); // gorget/collar
   }

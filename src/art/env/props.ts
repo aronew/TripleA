@@ -263,36 +263,51 @@ const MAKERS: Record<string, Maker> = {
 
   // ---------------------------------------------------------------- THE LAST EMBER decks (wave 2)
   dropship(v, b, m) {
-    // Hangar landmark: a battered wedge dropship on landing struts, seen 3/4 from the south. v&1 = damaged (tarp + open panel)
-    const W = 116, H = 84, g = new Buf(W, H), e = new Buf(W, H);
-    const hull = (x: number, y: number) => {
-      const u = x / W;
-      return y < 40 - Math.abs(u - 0.5) * 30 ? 0 : 1;
-    };
-    // landing struts
-    for (const lx of [18, 96]) { g.line(lx, 60, lx - 4, 80, K('steel', 1)); g.line(lx + 1, 60, lx - 3, 80, K('ink', 3)); box(g, lx - 9, 78, 10, 2, 3, { ...m, top: K('steel', 1), hi: K('steel', 2), face: K('ink', 4), dark: K('ink', 2) }); }
-    // hull top (lit) and south face (darker), wedge nose to the right
-    g.poly([[8, 30], [30, 12], [86, 12], [112, 34], [106, 44], [10, 44]], K('steel', 2));
-    g.poly([[10, 44], [106, 44], [104, 64], [14, 64]], K('ink', 5));
-    for (let y = 12; y < 44; y++) for (let x = 0; x < W; x++) if (g.get(x, y) === K('steel', 2)) {
-      if ((x - 20) % 18 === 0) g.set(x, y, K('steel', 1));
-      if (y === 24) g.set(x, y, K('steel', 1));
-      if (x < 40 && y < 22) g.set(x, y, K('steel', 3));
+    // Hangar landmark (8x4 footprint): a battered wedge dropship on landing struts, 3/4 from the south.
+    // Drawn with a coordinate scale (not pixel scaling) so pixel density stays native. v&1 = damaged (tarp + open panel)
+    const S = 1.55, W = 180, H = 132, g = new Buf(W, H), e = new Buf(W, H);
+    const P = (pts: Array<[number, number]>) => pts.map(([x, y]) => [Math.round(x * S), Math.round(y * S)] as [number, number]);
+    const steel: Mat = { ...m, top: K('steel', 1), hi: K('steel', 2), face: K('ink', 4), dark: K('ink', 2) };
+    for (const lx of [18, 96]) { const X = Math.round(lx * S); g.line(X, Math.round(60 * S), X - 6, Math.round(80 * S), K('steel', 1)); g.line(X + 1, Math.round(60 * S), X - 5, Math.round(80 * S), K('ink', 3)); g.line(X + 2, Math.round(60 * S), X - 4, Math.round(80 * S), K('ink', 3)); box(g, X - 14, Math.round(78 * S), 16, 3, 5, steel); }
+    const topPoly = P([[8, 30], [30, 12], [86, 12], [112, 34], [106, 44], [10, 44]]);
+    const facePoly = P([[10, 44], [106, 44], [104, 64], [14, 64]]);
+    g.poly(topPoly, K('steel', 2)); g.poly(facePoly, K('ink', 5));
+    const yTop0 = Math.round(12 * S), yFace0 = Math.round(44 * S), yFace1 = Math.round(64 * S);
+    for (let y = yTop0; y < yFace0; y++) for (let x = 0; x < W; x++) if (g.get(x, y) === K('steel', 2)) {
+      const u = x - Math.round(20 * S);
+      if (u % 26 === 0) g.set(x, y, K('steel', 1));
+      else if (u % 26 === 1) g.set(x, y, K('steel', 3));
+      if (y === Math.round(24 * S) || y === Math.round(34 * S)) g.set(x, y, K('steel', 1));
+      if (x < 62 && y < 34) g.set(x, y, (x + y) % 9 === 0 ? K('steel', 2) : K('steel', 3)); // lit nose-left plating
+      if (hash2(x >> 2, y >> 2, 5) > 0.9) g.set(x, y, K('steel', 1)); // scorch / wear patches
+      if (y > yFace0 - 3) g.set(x, y, K('steel', 1));
     }
-    for (let y = 44; y < 64; y++) for (let x = 0; x < W; x++) if (g.get(x, y) === K('ink', 5)) {
-      if (y === 44) g.set(x, y, K('steel', 3));
-      else if ((x - 14) % 14 === 0) g.set(x, y, K('ink', 3));
-      else if (y > 58) g.set(x, y, K('ink', 4));
+    for (let y = yFace0; y < yFace1; y++) for (let x = 0; x < W; x++) if (g.get(x, y) === K('ink', 5)) {
+      const u = x - Math.round(14 * S);
+      if (y === yFace0) g.set(x, y, K('steel', 3));
+      else if (u % 20 === 0) g.set(x, y, K('ink', 3));
+      else if (y > yFace1 - 8) g.set(x, y, K('ink', 4));
+      if ((u % 20 === 4 || u % 20 === 15) && (y - yFace0) % 8 === 3) g.set(x, y, K('steel', 1)); // rivets
     }
-    // cockpit canopy (cyan dim glass) and hull stripe (crimson = Rook's colour family? keep ember livery)
-    g.poly([[78, 16], [100, 30], [92, 34], [74, 22]], K('cyan', 0)); g.line(80, 18, 96, 29, K('cyan', 2));
-    for (let x = 16; x < 100; x++) { g.set(x, 50, K('ember', 2)); g.set(x, 51, K('ember', 1)); }
-    // engine glow at the tail
-    g.rect(8, 46, 6, 12, K('ink', 1)); for (let y = 48; y < 56; y++) { g.set(9, y, K('ember', 4)); e.set(9, y, K('ember', 4)); g.set(10, y, K('ember', 5)); e.set(10, y, K('ember', 5)); }
-    // ramp lowered at the front
-    g.poly([[44, 64], [72, 64], [76, 76], [40, 76]], K('steel', 0)); for (let y = 66; y < 76; y += 3) g.hline(42, 74, y, K('ink', 3));
-    if (v & 1) { g.poly([[30, 14], [60, 13], [64, 40], [26, 42]], K('bone', 2)); g.line(30, 14, 26, 42, K('bone', 3)); g.rect(60, 54, 12, 8, K('ink', 1)); g.set(66, 57, K('ember', 5)); e.set(66, 57, K('ember', 5)); }
-    return finish(g, e, 58, 82, 6, 3, true, { shadow: { dx: 10, dy: -6, rx: 54, ry: 9 }, sortInset: 20, lights: [L(-49, -30, 48, 0xf5822a, 0.6, 0.1), L(0, -4, 90, 0x97abc6, 0.35)] });
+    // hull livery stripe + registration plate
+    for (let x = Math.round(16 * S); x < Math.round(100 * S); x++) { g.set(x, Math.round(50 * S), K('ember', 2)); g.set(x, Math.round(50 * S) + 1, K('ember', 1)); }
+    g.rect(Math.round(24 * S), Math.round(53 * S), 22, 7, K('ink', 2)); for (let i = 0; i < 4; i++) g.rect(Math.round(24 * S) + 2 + i * 5, Math.round(53 * S) + 2, 3, 3, K('bone', 3));
+    // cockpit canopy with reflection
+    g.poly(P([[78, 16], [100, 30], [92, 34], [74, 22]]), K('cyan', 0)); g.line(Math.round(80 * S), Math.round(18 * S), Math.round(96 * S), Math.round(29 * S), K('cyan', 2)); g.line(Math.round(81 * S), Math.round(20 * S), Math.round(90 * S), Math.round(26 * S), K('cyan', 1));
+    // dorsal antenna + sensor mast
+    g.vline(Math.round(50 * S), Math.round(4 * S), Math.round(14 * S), K('steel', 3)); g.set(Math.round(50 * S), Math.round(4 * S), K('ember', 5)); e.set(Math.round(50 * S), Math.round(4 * S), K('ember', 5));
+    // engine nacelle glow at the tail
+    const ex = Math.round(6 * S), ey = Math.round(46 * S);
+    g.rect(ex, ey, 10, 20, K('ink', 1)); for (let y = ey + 3; y < ey + 17; y++) for (let x = ex + 2; x < ex + 6; x++) { const c = x === ex + 3 ? K('ember', 6) : K('ember', 4); g.set(x, y, c); e.set(x, y, c); }
+    // boarding ramp lowered at the front
+    g.poly(P([[44, 64], [72, 64], [76, 77], [40, 77]]), K('steel', 0)); for (let y = yFace1 + 3; y < Math.round(77 * S); y += 4) g.hline(Math.round(42 * S), Math.round(74 * S), y, K('ink', 3));
+    g.hline(Math.round(40 * S), Math.round(76 * S), Math.round(77 * S), K('steel', 2));
+    if (v & 1) {
+      g.poly(P([[30, 14], [60, 13], [64, 40], [26, 42]]), K('bone', 2)); g.line(Math.round(30 * S), Math.round(14 * S), Math.round(26 * S), Math.round(42 * S), K('bone', 3));
+      for (let k = 0; k < 6; k++) g.line(Math.round((32 + k * 5) * S), Math.round(14 * S), Math.round((30 + k * 5) * S), Math.round(41 * S), K('bone', 1));
+      g.rect(Math.round(60 * S), Math.round(54 * S), 18, 12, K('ink', 1)); g.set(Math.round(66 * S), Math.round(57 * S), K('ember', 5)); e.set(Math.round(66 * S), Math.round(57 * S), K('ember', 5));
+    }
+    return finish(g, e, 90, 128, 8, 4, true, { shadow: { dx: 16, dy: -8, rx: 80, ry: 12 }, sortInset: 30, lights: [L(-78, -50, 70, 0xf5822a, 0.7, 0.1), L(0, -6, 130, 0x97abc6, 0.35), L(0, -100, 30, 0xf5822a, 0.4, 0.5)] });
   },
   nav_table(v, b, m) {
     // Bridge: holographic planet-select table (three colony worlds orbiting a gate ring)

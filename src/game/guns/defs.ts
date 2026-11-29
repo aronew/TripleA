@@ -15,12 +15,12 @@ export const CARBINE: GunDef = {
   primary: {
     mode: 'auto', rate: 9, dmg: 6, speed: 540, r: 3, life: 0.7, kb: 40, poise: 5,
     bloom: { base: 1.5, per: 0.7, max: 7, recover: 18 }, heat: 4.6,
-    recoil: 2, kick: 0.6, sfx: 'carbine_fire', tracer: { len: 10, color: 0xa6f0f7 }, shells: 1, muzzle: 'small', moveMult: 0.85,
+    recoil: 2, kick: 0.6, sfx: 'carbine_fire', tracer: { len: 16, color: 0x4fd2e6 }, shells: 1, muzzle: 'small', moveMult: 0.85,
   },
   alt: {
     mode: 'burst', rate: 2.2, dmg: 9, speed: 600, r: 3, life: 0.7, kb: 110, poise: 22, burst: { count: 3, gapMs: 55 },
     bloom: { base: 0.6, per: 0.4, max: 3, recover: 18 }, heat: 6,
-    recoil: 3, kick: 1.2, sfx: 'carbine_alt', tracer: { len: 13, color: 0xe8feff, width: 2 }, shells: 1, muzzle: 'big', moveMult: 0.7,
+    recoil: 3, kick: 1.2, sfx: 'carbine_alt', tracer: { len: 20, color: 0xa6f0f7, width: 2 }, shells: 1, muzzle: 'big', moveMult: 0.7,
   },
 };
 
@@ -30,7 +30,7 @@ export const SCATTER: GunDef = {
   muzzleDist: 15, core: 0xffb45c,
   primary: {
     mode: 'semi', rate: 1.6, dmg: 4.5, speed: 470, r: 3, life: 0.32, kb: 150, poise: 8, pellets: 8, fanDeg: 30,
-    heat: 17, recoil: 5, kick: 2.6, shake: 0.08, sfx: 'scatter_fire', tracer: { len: 7, color: 0xffe1a0 }, shells: 1, muzzle: 'big', moveMult: 0.75,
+    heat: 17, recoil: 5, kick: 2.6, shake: 0.08, sfx: 'scatter_fire', tracer: { len: 9, color: 0xffb45c }, shells: 1, muzzle: 'big', moveMult: 0.75,
   },
   alt: {
     mode: 'semi', rate: 1.1, dmg: 30, speed: 620, r: 4, life: 0.6, pierce: 3, kb: 280, poise: 60, heat: 26,

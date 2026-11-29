@@ -354,7 +354,8 @@ const hub = make({
     if (s.id < 0.05) { const lx = x - s.x, ly = y - s.y; if (lx > 2 && lx < 29 && ly > 2 && ly < 13 && (x & 1) && (y % 3 === 0)) return K('ember', 0); }
     return 0;
   },
-  motif(room, x, y) {
+  motif(room, x, y, b) {
+    const d = ((): Col => {
     const tid = room.templateId;
     if (tid === 'hub_training') return lab.motif!(room, x, y, K('ink', 4));
     if (tid === 'hub_hangar') {
@@ -389,6 +390,9 @@ const hub = make({
       return ((x + y) % 4 === 0) ? K('ink', 4) : K('bone', 1);
     }
     return 0;
+    })();
+    if (d) return d;
+    return hubDeckMaterial(room.templateId, x, y, b);
   },
   voidPx(x, y) { return stars(x, y, 17, 0.02) || (fbm(x, y, 80, 2) > 0.7 ? dith(x, y, K('ink', 0), K('ink', 1), 0.4) : K('ink', 0)); },
   hazard: plasma,
@@ -793,6 +797,51 @@ verge.bankPitH = 6;
 
 /** hub growth state used while baking a hub map (0 damaged · 1 partly repaired · 2 restored) */
 export const HUB = { state: 2 };
+
+
+/** Per-deck floor materials for The Last Ember (Eastward-style: each place has its own ground) */
+function hubDeckMaterial(tid: string, x: number, y: number, b: Col): Col {
+  const wear = hash2(x, y, 31);
+  switch (tid) {
+    case 'hub_bridge': { // polished dark command tiles with a teal hairline grid
+      const u = ((x % 16) + 16) % 16, v = ((y % 16) + 16) % 16;
+      if (u === 0 || v === 0) return K('teal', 0);
+      if (u === 1 || v === 1) return K('ink', 4);
+      return wear < 0.03 ? K('ink', 4) : (u + v) === 24 ? K('ink', 4) : K('ink', 3);
+    }
+    case 'hub_hangar': { // diamond-tread deck, oil stains, painted bay lines
+      const u = ((x % 32) + 32) % 32, v = ((y % 32) + 32) % 32;
+      if (u === 0 || v === 0) return K('ink', 2);
+      const tread = ((x + 2 * y) % 6 === 0) || ((x - 2 * y) % 6 === 0 && (x + y) % 2 === 0);
+      const oil = vnoise(x, y, 20, 41) > 0.68;
+      if (oil) return tread ? K('ink', 2) : K('ink', 3);
+      return tread ? K('steel', 0) : K('ink', 4);
+    }
+    case 'hub_armory': { // heavy grating over a dark sump, ember spill under the forge side
+      const u = ((x % 8) + 8) % 8;
+      if (u === 0 || u === 1) return K('steel', 0);
+      return (y & 1) ? K('ink', 2) : K('ink', 3);
+    }
+    case 'hub_engineering': { // hex grating
+      const vv = voronoi(x, y, 6, 3);
+      if (vv.d2 - vv.d1 < 1.2) return K('steel', 0);
+      return vv.id > 0.85 ? K('ember', 0) : K('ink', 3);
+    }
+    case 'hub_quarters': { // warm salvaged deck planks
+      const row = Math.floor(y / 6), off = (row * 13) % 24;
+      const u = ((x + off) % 24 + 24) % 24, v = ((y % 6) + 6) % 6;
+      if (v === 0) return K('ink', 2);
+      if (u === 0) return K('bone', 0);
+      return hash2(Math.floor((x + off) / 24), row, 7) > 0.5 ? (v === 1 ? K('bone', 2) : K('bone', 1)) : (v === 1 ? K('bone', 1) : K('bone', 0));
+    }
+    case 'hub_medbay': { // clean pale tiles
+      const u = ((x % 12) + 12) % 12, v = ((y % 12) + 12) % 12;
+      if (u === 0 || v === 0) return K('ink', 5);
+      return u === 1 || v === 1 ? K('steel', 2) : K('steel', 1);
+    }
+  }
+  return 0;
+}
 
 const STYLES: Record<BiomeId, Style> = { lab, hub, ashkar, ulun, verge };
 export function getStyle(b: BiomeId): Style { return STYLES[b] ?? lab; }

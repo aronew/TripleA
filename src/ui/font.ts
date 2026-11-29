@@ -49,7 +49,7 @@ function buildFont(id: FontId, src: Record<string, string>, rows: number, cap: n
 export const FONTS: Record<FontId, FontDef> = {
   body: buildFont('body', BODY_GLYPHS, 9, 7, 9, 1, false),
   head: buildFont('head', HEAD_GLYPHS, 12, 11, 14, 1, true),
-  num: buildFont('num', NUM_GLYPHS, 7, 7, 9, 0, false),
+  num: buildFont('num', NUM_GLYPHS, 7, 7, 9, 1, false),
 };
 
 function glyphFor(f: FontDef, ch: string): Glyph {

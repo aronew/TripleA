@@ -149,7 +149,7 @@ export function availableQuests(save: SaveData, giver?: QuestGiver): QuestDef[] 
   return QUESTS.filter((q) => (!giver || q.giver === giver) && questState(save, q.id) === 'available');
 }
 
-/** Accept; progress starts at 0, except objectives already satisfied by lifetime state (boss/floor/upgrade). */
+/** Accept; progress starts at 0, except boss/floor/upgrade already satisfied (completes) and lore (codex counted). */
 export function acceptQuest(save: SaveData, id: string): SaveData | null {
   if (!QUEST_DEFS[id] || questState(save, id) !== 'available') return null;
   const q = QUEST_DEFS[id];
@@ -158,10 +158,14 @@ export function acceptQuest(save: SaveData, id: string): SaveData | null {
   const already = (o.type === 'boss' && !!lt.bossKills[o.bossId])
     || (o.type === 'floor' && lt.deepestFloor[o.planet] >= o.floor)
     || (o.type === 'upgrade' && lt.highestUpgrade >= o.level);
+  // lore objectives credit fragments already in the codex (finding lore before meeting Ilo still counts)
+  const start = o.type === 'lore'
+    ? save.progress.codex.filter((c) => { const l = LORE_BY_ID[c]; return l && l.where !== 'hub' && (!o.planet || l.where === o.planet); }).length
+    : 0;
   const qp = save.progress.quests;
-  const quests = already
+  const quests = already || start >= questGoal(q)
     ? { ...qp, completed: [...qp.completed, id] }
-    : { ...qp, active: { ...qp.active, [id]: 0 } };
+    : { ...qp, active: { ...qp.active, [id]: start } };
   return { ...save, progress: { ...save.progress, quests } };
 }
 

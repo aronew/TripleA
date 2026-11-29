@@ -1,12 +1,14 @@
 // Enemy-AI probe: real input (virtual keys) against real attacks in the combat lab.
 // node tools/enemy-ai-probe.mjs [port=5131] [part=all|dodge|boss|fight]  -> captures/enemy-ai/probe.json + PNGs
-import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = process.argv[2] ?? '5131', part = process.argv[3] ?? 'all';
-const vite = spawn('npx', ['vite', '--port', port, '--strictPort'], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 4000));
+// own vite instance with HMR + file watching off: other agents edit the tree concurrently (reloads kill the probe)
+const { createServer } = await import('vite');
+const server = await createServer({ server: { port: +port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+await server.listen();
+const vite = { kill: () => server.close() };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = []; page.on('pageerror', (e) => errors.push(e.message));
@@ -109,4 +111,4 @@ if (part === 'fight') {
 }
 writeFileSync(`captures/enemy-ai/probe_${part}.json`, JSON.stringify(out, null, 1));
 console.log(JSON.stringify(out, null, 1).slice(0, 6000));
-await browser.close(); vite.kill();
+await browser.close(); await vite.kill(); process.exit(0);

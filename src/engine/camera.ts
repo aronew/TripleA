@@ -39,10 +39,17 @@ export class Camera {
       this.y = b.y1 - b.y0 < LOGICAL_H ? (b.y0 + b.y1) / 2 : Math.max(b.y0 + hh, Math.min(b.y1 - hh, this.y));
     }
     // critically-damped-ish spring for kick
+    // stiff spring: integrate in fixed 1/240 s substeps (semi-implicit) so long frames on slow machines can't blow it up
     const k = 520, d = 34;
-    this.kvx += (-k * this.kx - d * this.kvx) * realDt;
-    this.kvy += (-k * this.ky - d * this.kvy) * realDt;
-    this.kx += this.kvx * realDt; this.ky += this.kvy * realDt;
+    let left = Math.min(realDt, 0.1);
+    while (left > 1e-6) {
+      const h = Math.min(left, 1 / 240);
+      this.kvx += (-k * this.kx - d * this.kvx) * h; this.kvy += (-k * this.ky - d * this.kvy) * h;
+      this.kx += this.kvx * h; this.ky += this.kvy * h;
+      left -= h;
+    }
+    const km = Math.hypot(this.kx, this.ky);
+    if (km > 10) { this.kx *= 10 / km; this.ky *= 10 / km; }
     this.trauma = Math.max(0, this.trauma - realDt * 2.2);
   }
 

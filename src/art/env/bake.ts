@@ -373,7 +373,7 @@ function stampClip(g: Buf, e: Buf, s: DecalStamp, x: number, y: number) {
 const WARM: Record<number, Col> = {};
 function warmOf(c: Col): Col {
   if (c in WARM) return WARM[c];
-  const pairs: Array<[Col, Col]> = [[pc('ink', 2), pc('bone', 0)], [pc('ink', 3), pc('bone', 1)], [pc('ink', 4), pc('bone', 1)], [pc('ink', 5), pc('bone', 2)], [pc('steel', 0), pc('bone', 2)], [pc('steel', 1), pc('bone', 3)], [pc('teal', 1), pc('teal', 2)], [pc('teal', 2), pc('teal', 3)]];
+  const pairs: Array<[Col, Col]> = [[pc('ink', 1), pc('ember', 0)], [pc('ink', 2), pc('bone', 0)], [pc('ink', 3), pc('bone', 0)], [pc('ink', 4), pc('bone', 1)], [pc('ink', 5), pc('bone', 1)], [pc('steel', 0), pc('bone', 2)], [pc('steel', 1), pc('bone', 2)], [pc('bone', 1), pc('bone', 2)], [pc('bone', 2), pc('bone', 2)], [pc('bone', 3), pc('bone', 3)], [pc('teal', 1), pc('teal', 2)], [pc('teal', 2), pc('teal', 2)]];
   let out = shade(c, 1);
   for (const [a, b] of pairs) if (a === c) out = b;
   WARM[c] = out;

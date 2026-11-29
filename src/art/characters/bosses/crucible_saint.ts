@@ -128,6 +128,14 @@ function drawSaint(p: Pose): Frame {
       sPoly(L, [S(90, 66), S(97, 58), S(101, 80), S(92, 84)], IRON, { bias: 0.1 });
     });
   }
+  // hanging reliquary chains with ember lamps from the belt (break up the robe plane)
+  for (const [cxo, len] of [[-16, 18], [0, 26], [14, 14]] as Array<[number, number]>) {
+    const [x0, y0] = S(80 + cxo, 98);
+    f.part((Lc) => { for (let k = 0; k < len; k++) Lc.px(Math.round(x0 + Math.sin(k * 0.3) * 0.6), Math.round(y0 + k), k % 2 ? K('steel', 1) : K('steel', 2)); sEllipse(Lc, x0, y0 + len + 2, 2.5, 3, R(['ink', 1], ['ember', 0], ['bone', 2])); });
+    f.glow(Math.round(x0), Math.round(y0 + len + 2), heat(p.melt)[1]);
+  }
+  // shoulder finials (spiked)
+  f.part((Lf) => { const [x, y] = S(58, 52); sPoly(Lf, [[x - 4, y + 2], [x + 3, y + 2], [x - 3, y - 9]], IRON, { bias: 0.15 }); });
   // ---------------- head: mask + mitre crown (split + burning in P2)
   const [hx, hy] = S(81, 44);
   f.part((L) => {

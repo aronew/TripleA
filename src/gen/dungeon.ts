@@ -93,7 +93,7 @@ function buildGraph(cfg: FloorConfig, rng: Rng) {
 
   // leaves
   let nEvents = rng.int(cfg.events[0], cfg.events[1]);
-  if (!cfg.boss && L >= 9 && nEvents > 0 && rng.chance(0.5)) {
+  if (!cfg.boss && L >= 9 && nEvents > 0 && rng.chance(0.75)) {
     // break the combat chain with a main-path event around the middle
     const i = Math.floor(L / 2) + rng.int(-1, 0);
     if (nodes[i].kind === 'combat') { nodes[i].kind = 'event'; nEvents--; }

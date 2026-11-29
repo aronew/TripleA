@@ -1,0 +1,11 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Procgen gallery</title>
+<style>body{background:#080c16;color:#c7d4e6;font:12px monospace;margin:8px}canvas{image-rendering:pixelated;border:1px solid #256462}select,input,button{background:#141d33;color:#e3d7bd;border:1px solid #256462;font:12px monospace}#stats{white-space:pre;max-width:420px;display:inline-block;vertical-align:top;margin-left:8px}</style>
+</head><body>
+<div>planet <select id="planet"><option>ashkar</option><option>ulun</option><option>verge</option></select>
+floor <select id="floor"><option>0</option><option>1</option><option>2</option></select>
+seed <input id="seed" value="1" size="10"> <button id="prev">&lt;</button><button id="next">&gt;</button>
+scale <select id="scale"><option>2</option><option selected>3</option><option>4</option></select></div>
+<canvas id="cv"></canvas><div id="stats"></div>
+<script type="module" src="./gen.ts"></script>
+</body></html>

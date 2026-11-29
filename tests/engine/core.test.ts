@@ -78,3 +78,13 @@ describe('damage, poise, hit-stop', () => {
     for (let i = 0; i < 62; i++) s.update(1 / 60, host); expect(dmg).toBe(20);
   });
 });
+
+import { Camera } from '../../src/engine/camera';
+describe('camera kick spring', () => {
+  it('stays bounded with long frames and many kicks', () => {
+    const c = new Camera();
+    for (let i = 0; i < 200; i++) { c.kick(1, 0, 3); c.update(0.1); }
+    const v = c.view();
+    expect(Math.abs(v.x - (c.x - 320))).toBeLessThan(12);
+  });
+});

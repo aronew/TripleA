@@ -81,8 +81,8 @@ export class TitleScreen extends Screen<TitleView> {
       const x = (i * 97) % SCREEN_W, y = (i * 57 + (i % 7) * 13) % SCREEN_H;
       fill(ctx, x, y, 1, 1, i % 11 === 0 ? R.steel[2] : R.ink[4]);
     }
-    const pcx = 320, pcy = 560, pr = 330;
-    for (let y = 230; y < SCREEN_H; y++) for (let x = 0; x < SCREEN_W; x += 1) {
+    const pcx = 320, pcy = 640, pr = 360;
+    for (let y = 270; y < SCREEN_H; y++) for (let x = 0; x < SCREEN_W; x += 1) {
       const d = Math.hypot(x - pcx, y - pcy);
       if (d > pr) continue;
       const edge = pr - d;

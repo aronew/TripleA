@@ -1,0 +1,153 @@
+{
+ "errors": [],
+ "dodge": [
+  {
+   "id": "slag_spitter",
+   "lead": -1,
+   "dashAt": null,
+   "dmg": 8
+  },
+  {
+   "id": "slag_spitter",
+   "lead": 8,
+   "dashAt": 17,
+   "dmg": 8
+  },
+  {
+   "id": "slag_spitter",
+   "lead": 16,
+   "dashAt": 26,
+   "dmg": 0
+  },
+  {
+   "id": "slag_spitter",
+   "lead": 24,
+   "dashAt": 31,
+   "dmg": 0
+  },
+  {
+   "id": "slag_spitter",
+   "lead": 32,
+   "dashAt": 40,
+   "dmg": 0
+  },
+  {
+   "id": "slag_spitter",
+   "lead": 48,
+   "dashAt": 58,
+   "dmg": 0
+  },
+  {
+   "id": "slag_spitter",
+   "lead": 64,
+   "dashAt": 71,
+   "dmg": 0
+  },
+  {
+   "id": "forge_brute",
+   "lead": -1,
+   "dashAt": null,
+   "dmg": 10
+  },
+  {
+   "id": "forge_brute",
+   "lead": 8,
+   "dashAt": 17,
+   "dmg": 10
+  },
+  {
+   "id": "forge_brute",
+   "lead": 16,
+   "dashAt": 25,
+   "dmg": 0
+  },
+  {
+   "id": "forge_brute",
+   "lead": 24,
+   "dashAt": 33,
+   "dmg": 0
+  },
+  {
+   "id": "forge_brute",
+   "lead": 32,
+   "dashAt": 41,
+   "dmg": 0
+  },
+  {
+   "id": "forge_brute",
+   "lead": 48,
+   "dashAt": 56,
+   "dmg": 0
+  },
+  {
+   "id": "forge_brute",
+   "lead": 64,
+   "dashAt": 71,
+   "dmg": 0
+  },
+  {
+   "id": "crucible_saint",
+   "lead": -1,
+   "dashAt": null,
+   "dmg": 10
+  },
+  {
+   "id": "crucible_saint",
+   "lead": 8,
+   "dashAt": 17,
+   "dmg": 0
+  },
+  {
+   "id": "crucible_saint",
+   "lead": 16,
+   "dashAt": 23,
+   "dmg": 0
+  },
+  {
+   "id": "crucible_saint",
+   "lead": 24,
+   "dashAt": 32,
+   "dmg": 10
+  },
+  {
+   "id": "crucible_saint",
+   "lead": 32,
+   "dashAt": 42,
+   "dmg": 10
+  },
+  {
+   "id": "crucible_saint",
+   "lead": 48,
+   "dashAt": 56,
+   "dmg": 10
+  },
+  {
+   "id": "crucible_saint",
+   "lead": 64,
+   "dashAt": 72,
+   "dmg": 10
+  }
+ ],
+ "windup": [
+  {
+   "id": "cinder_husk",
+   "atk": "lunge",
+   "windupToDamageMs": 467
+  },
+  {
+   "id": "forge_brute",
+   "atk": "slam",
+   "windupToDamageMs": 733
+  },
+  {
+   "id": "censer_knight",
+   "atk": "swing",
+   "windupToDamageMs": 600
+  },
+  {
+   "id": "ember_mite",
+   "atk": "boom",
+   "windupToDamageMs": 467
+  }
+ ]
+}

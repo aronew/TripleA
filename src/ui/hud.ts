@@ -85,7 +85,7 @@ export function drawHUD(ctx: Ctx2D, hud: HudView): void {
   const low = hud.hp / Math.max(1, hud.maxHp) <= 0.3 && hud.hp > 0;
   if (low) lowHpEdge(ctx, hud.time, reduce);
   drawVitals(ctx, hud, reduce, low);
-  drawStatuses(ctx, hud.statuses, 8, 307);
+  drawStatuses(ctx, hud.statuses, 44, 302);
   if (hud.objective) drawObjective(ctx, hud.objective, tracker.objectiveT);
   if (hud.boss) drawBossBar(ctx, hud.boss, hud.time, reduce);
   let ry = 8;
@@ -99,7 +99,7 @@ export function drawHUD(ctx: Ctx2D, hud: HudView): void {
 
 // ---------------------------------------------------------------- vitals
 
-const BX = 40; // bars left
+const BX = 44; // bars left
 const HP_Y = 322;
 const HP_W = 132;
 
@@ -126,7 +126,7 @@ function drawVitals(ctx: Ctx2D, h: HudView, reduce: boolean, low: boolean) {
   if (ready) {
     const b = bindingFor('ability', h.device);
     const bw = bindingWidth(b, h.device);
-    drawBinding(ctx, b, fx + fs - bw + 3, fy + fs - GLYPH_H + 4, h.device);
+    drawBinding(ctx, b, fx + fs - bw + 3, fy - 5, h.device);
   }
 
   // ---- HP
@@ -272,9 +272,9 @@ export function drawStatuses(ctx: Ctx2D, list: StatusView[], x: number, y: numbe
     if (s.stacks && s.stacks > 1) {
       const txt = `${s.stacks}`;
       const tw = measureText(txt, 'num');
-      drawText(ctx, txt, cx + 13 - tw, y + 7, { font: 'num', color: R.bone[5], outline: true });
+      drawText(ctx, txt, cx + 15 - tw, y + 8, { font: 'num', color: R.bone[5], outline: true });
     }
-    cx += 15;
+    cx += 17;
   }
 }
 
@@ -283,7 +283,7 @@ export function drawStatuses(ctx: Ctx2D, list: StatusView[], x: number, y: numbe
 function drawObjective(ctx: Ctx2D, text: string, t: number) {
   const k = ease.out(t / 0.3);
   const x = 8 - Math.round((1 - k) * 12), y = 8;
-  const lines = wrapText(text, 180);
+  const lines = wrapText(text, 240);
   const w = Math.max(...lines.map((l) => measureText(l))) + 22;
   veil(ctx, 0.6 * k, R.ink[0], { x: x - 2, y: y - 2, w: w + 4, h: lines.length * 9 + 15 });
   vline(ctx, x, y, lines.length * 9 + 10, R.ember[4]);
@@ -411,7 +411,7 @@ export function drawMapRooms(ctx: Ctx2D, m: MinimapView, ox: number, oy: number,
 }
 
 export function drawMinimap(ctx: Ctx2D, m: MinimapView, x: number, y: number, w: number, h: number, time: number) {
-  const s = m.scale ?? 0.5;
+  const s = m.scale ?? 0.75;
   cutRect(ctx, x + 2, y + 2, w, h, 3, R.ink[0]);
   cutRect(ctx, x, y, w, h, 3, COL.edge);
   cutRect(ctx, x + 1, y + 1, w - 2, h - 2, 2, R.ink[1]);
@@ -477,7 +477,7 @@ export function drawPrompt(ctx: Ctx2D, p: PromptView, device: HudView['device'],
 // ---------------------------------------------------------------- toasts
 
 function drawToasts(ctx: Ctx2D, list: ToastView[]) {
-  let y = 288;
+  let y = 268;
   const scale = settings.get().textScale;
   for (const t of list.slice(-5).reverse()) {
     if (t.age > TOAST_LIFE) continue;
@@ -581,8 +581,8 @@ export function drawDamageNumber(ctx: Ctx2D, n: number, x: number, y: number, t:
     fill(ctx, xx + w / 2 + 3, yy + 3, 2, 1, sc);
     fill(ctx, xx, yy - 4, 1, 2, sc);
   }
-  drawText(ctx, txt, xx, yy, { font: 'num', color: col, align: 'center', outline: o.crit ? R.ember[1] : true });
-  if (o.crit) drawText(ctx, txt, xx, yy, { font: 'num', color: col, align: 'center', outline: false });
+  drawText(ctx, txt, xx, yy, { font: 'num', color: col, align: 'center', outline: true });
+  if (o.crit) { const w = measureText(txt, 'num'); hline(ctx, xx - Math.round(w / 2), yy + 9, w, R.ember[4]); }
   return true;
 }
 
