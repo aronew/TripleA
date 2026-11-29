@@ -1,0 +1,3 @@
+pair1_quiet: left=REF(../reference/hades_08.jpg) right=OURS
+pair2_crowd: left=REF(../reference/dreadhunter_08.jpg) right=OURS
+pair3_combat: left=REF(../reference/hades_00.jpg) right=OURS
