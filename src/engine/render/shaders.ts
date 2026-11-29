@@ -1,0 +1,304 @@
+/** GLSL (WebGL2 / GLSL 3.00 es) for the pixel renderer. World px -> clip via uCam (int top-left) / uRes. */
+
+const BAYER = /* glsl */ `
+float bayer4(vec2 p) {
+  int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0));
+  int i = y * 4 + x;
+  int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+  return (float(m[i]) + 0.5) / 16.0;
+}`;
+
+const WORLD_VS_HEAD = /* glsl */ `
+uniform vec2 uCam;
+uniform vec2 uRes;
+vec4 worldToClip(vec2 w) {
+  return vec4((w.x - uCam.x) / uRes.x * 2.0 - 1.0, 1.0 - (w.y - uCam.y) / uRes.y * 2.0, 0.0, 1.0);
+}`;
+
+// ------------------------------------------------------------------ sprites
+export const SPRITE_VS = /* glsl */ `
+${WORLD_VS_HEAD}
+in vec4 aRect;  // x, y (top-left world px), w, h
+in vec4 aUV;    // texel x, y, w, h
+in vec4 aP;     // layer, flipX, alpha, flash
+in vec4 aTint;  // r, g, b, rotation
+out vec2 vLocal;
+flat out vec4 vUV;
+flat out vec4 vP;
+flat out vec4 vTint;
+void main() {
+  vec2 q = position.xy;
+  vec2 lp = q * aRect.zw;
+  float r = aTint.w;
+  if (r != 0.0) {
+    vec2 c = aRect.zw * 0.5;
+    vec2 d = lp - c;
+    float cs = cos(r), sn = sin(r);
+    lp = c + vec2(d.x * cs - d.y * sn, d.x * sn + d.y * cs);
+  }
+  gl_Position = worldToClip(aRect.xy + lp);
+  vLocal = q; vUV = aUV; vP = aP; vTint = aTint;
+}`;
+
+export const SPRITE_FS = /* glsl */ `
+precision highp sampler2DArray;
+uniform sampler2DArray uAtlas;
+uniform int uMode; // 0 = normal (dithered alpha), 1 = additive (alpha scales intensity)
+in vec2 vLocal;
+flat in vec4 vUV;
+flat in vec4 vP;
+flat in vec4 vTint;
+out vec4 outColor;
+${BAYER}
+void main() {
+  vec2 s = clamp(vLocal, 0.0, 0.99999);
+  if (vP.y > 0.5) s.x = 0.99999 - s.x;
+  ivec2 tc = ivec2(floor(vUV.xy + s * vUV.zw));
+  vec4 c = texelFetch(uAtlas, ivec3(tc, int(vP.x + 0.5)), 0);
+  if (c.a < 0.5) discard;
+  vec3 col = c.rgb * vTint.rgb;
+  col = mix(col, vec3(1.0, 0.98, 0.94), vP.w);
+  if (uMode == 1) {
+    outColor = vec4(col * vP.z, 1.0);
+  } else {
+    if (vP.z < 0.999 && vP.z <= bayer4(gl_FragCoord.xy)) discard;
+    outColor = vec4(col, 1.0);
+  }
+}`;
+
+// ------------------------------------------------------------------ decals (telegraphs, shadows, rings)
+/**
+ * kind: 0 circle, 1 sector, 2 lane rect, 3 ring, 4 shadow ellipse, 5 soft disc (ground glow)
+ * aA = (cx, cy, kind, angle); aB = (r0 / hw / ry, r1 / len / rx, halfAngle, progress); aC = (scheme, time, alpha, flags)
+ * scheme: 0 enemy (crimson), 1 player (cyan), 2 hazard (ember), 3 high-contrast enemy, 4 void/slow
+ */
+export const DECAL_VS = /* glsl */ `
+${WORLD_VS_HEAD}
+in vec4 aRect;
+in vec4 aA;
+in vec4 aB;
+in vec4 aC;
+out vec2 vWorld;
+flat out vec4 vA; flat out vec4 vB; flat out vec4 vC;
+void main() {
+  vec2 w = aRect.xy + position.xy * aRect.zw;
+  gl_Position = worldToClip(w);
+  vWorld = w; vA = aA; vB = aB; vC = aC;
+}`;
+
+export const DECAL_FS = /* glsl */ `
+in vec2 vWorld;
+flat in vec4 vA; flat in vec4 vB; flat in vec4 vC;
+out vec4 outColor;
+${BAYER}
+const float PI = 3.14159265;
+void main() {
+  vec2 pix = floor(vWorld);
+  vec2 p = pix + 0.5 - vA.xy;
+  int kind = int(vA.z + 0.5);
+  float ang = vA.w;
+  float d = length(p);
+  float prog = vB.w;
+  float time = vC.y;
+  float alpha = vC.z;
+  if (kind == 4) { // shadow ellipse: ink[0] ~45%, dithered edge
+    vec2 e2 = p / vec2(vB.y, vB.x);
+    float e = length(e2);
+    if (e > 1.0) discard;
+    if (e > 0.62 && (e - 0.62) / 0.38 > bayer4(pix)) discard;
+    outColor = vec4(0.016, 0.024, 0.043, 0.5 * alpha);
+    return;
+  }
+  if (kind == 5) { // soft disc glow, dithered falloff
+    float t = d / vB.y;
+    if (t > 1.0) discard;
+    float f = (1.0 - t);
+    if (f * f < bayer4(pix) * 0.9) discard;
+    vec3 c5 = vC.x < 0.5 ? vec3(0.9, 0.28, 0.30) : vC.x < 1.5 ? vec3(0.31, 0.82, 0.90) : vec3(0.96, 0.51, 0.16);
+    outColor = vec4(c5 * alpha * 0.55, 1.0);
+    return;
+  }
+  bool inside = false, edge = false;
+  float fillT = 0.0;
+  float ca = cos(ang), sa = sin(ang);
+  float u = p.x * ca + p.y * sa, v = -p.x * sa + p.y * ca;
+  float ew = vC.x > 2.5 && vC.x < 3.5 ? 2.0 : 1.0; // edge width (high contrast = 2px)
+  if (kind == 0) {
+    inside = d <= vB.y; edge = d > vB.y - ew; fillT = d / vB.y;
+  } else if (kind == 1) {
+    float da = abs(mod(atan(p.y, p.x) - ang + PI, 2.0 * PI) - PI);
+    inside = d <= vB.y && d >= vB.x && da <= vB.z;
+    edge = d > vB.y - ew || (vB.x > 0.0 && d < vB.x + ew) || ((vB.z - da) * d < ew && vB.z < PI - 0.01);
+    fillT = (d - vB.x) / max(1.0, vB.y - vB.x);
+  } else if (kind == 2) {
+    inside = u >= 0.0 && u <= vB.y && abs(v) <= vB.x;
+    edge = u < ew || u > vB.y - ew || abs(v) > vB.x - ew;
+    fillT = u / vB.y;
+  } else if (kind == 3) {
+    inside = d >= vB.x && d <= vB.y;
+    edge = d < vB.x + ew || d > vB.y - ew;
+    fillT = (d - vB.x) / max(1.0, vB.y - vB.x);
+  }
+  if (!inside) discard;
+  vec3 edgeC, fillC, hatchC;
+  int sch = int(vC.x + 0.5);
+  if (sch == 1) { edgeC = vec3(0.31, 0.82, 0.90); fillC = vec3(0.05, 0.23, 0.32); hatchC = vec3(0.07, 0.42, 0.55); }
+  else if (sch == 2) { edgeC = vec3(0.96, 0.51, 0.16); fillC = vec3(0.36, 0.11, 0.035); hatchC = vec3(0.58, 0.19, 0.05); }
+  else if (sch == 4) { edgeC = vec3(0.60, 0.42, 0.82); fillC = vec3(0.15, 0.08, 0.25); hatchC = vec3(0.25, 0.14, 0.40); }
+  else if (sch == 3) { edgeC = vec3(1.0, 0.54, 0.49); fillC = vec3(0.29, 0.05, 0.10); hatchC = vec3(0.72, 0.14, 0.23); }
+  else { edgeC = vec3(0.90, 0.28, 0.30); fillC = vec3(0.13, 0.024, 0.05); hatchC = vec3(0.49, 0.08, 0.15); }
+  // moving diagonal hatching (shape + motion cue, not colour only)
+  float hatch = mod(pix.x + pix.y - floor(time * 24.0), 7.0) < 2.0 ? 1.0 : 0.0;
+  bool filled = fillT <= prog;
+  vec3 col;
+  float pulse = 0.75 + 0.25 * step(0.5, fract(time * (prog > 0.8 ? 8.0 : 3.0)));
+  if (edge) col = edgeC * pulse;
+  else if (filled) col = mix(fillC * 1.6, hatchC * 1.5, hatch);
+  else col = hatch > 0.5 ? hatchC * 0.7 : fillC * 0.55;
+  // leading edge of the fill gets a bright pixel band
+  if (!edge && abs(fillT - prog) < 0.04 && prog < 0.999) col = edgeC * 0.8;
+  if (prog >= 1.0) col = mix(col, edgeC * 1.4, 0.5);
+  outColor = vec4(col * alpha, 1.0);
+}`;
+
+// ------------------------------------------------------------------ lights
+export const LIGHT_VS = /* glsl */ `
+${WORLD_VS_HEAD}
+in vec4 aRect;
+in vec4 aL;   // cx, cy, radius, intensity
+in vec4 aCol; // r, g, b, bands
+out vec2 vWorld;
+flat out vec4 vL; flat out vec4 vCol;
+void main() {
+  vec2 w = aRect.xy + position.xy * aRect.zw;
+  gl_Position = worldToClip(w);
+  vWorld = w; vL = aL; vCol = aCol;
+}`;
+
+export const LIGHT_FS = /* glsl */ `
+in vec2 vWorld;
+flat in vec4 vL; flat in vec4 vCol;
+out vec4 outColor;
+${BAYER}
+void main() {
+  vec2 pix = floor(vWorld);
+  float d = length(pix + 0.5 - vL.xy) / vL.z;
+  if (d >= 1.0) discard;
+  float f = pow(1.0 - d, 1.5);
+  float B = vCol.w;
+  float x = f * B;
+  float band = floor(x);
+  // dithered 1-pixel-ish transition between bands keeps the pixel character without hard rings
+  if (fract(x) > 0.7 && (fract(x) - 0.7) / 0.3 > bayer4(pix)) band += 1.0;
+  float q = band / B;
+  outColor = vec4(vCol.rgb * vL.w * q * 0.5, 1.0);
+}`;
+
+// ------------------------------------------------------------------ chunks (ground)
+export const CHUNK_VS = /* glsl */ `
+${WORLD_VS_HEAD}
+uniform vec4 uRect;
+out vec2 vUv;
+void main() {
+  vec2 w = uRect.xy + position.xy * uRect.zw;
+  gl_Position = worldToClip(w);
+  vUv = position.xy;
+}`;
+export const CHUNK_FS = /* glsl */ `
+uniform sampler2D uTex;
+uniform float uBlack;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  vec4 c = texture(uTex, vec2(vUv.x, 1.0 - vUv.y));
+  if (c.a < 0.5) discard;
+  outColor = vec4(c.rgb * (1.0 - uBlack), 1.0);
+}`;
+
+// ------------------------------------------------------------------ fullscreen
+export const FS_VS = /* glsl */ `
+out vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+export const GLOW_DOWN_FS = /* glsl */ `
+uniform sampler2D tSrc;
+uniform vec2 uTexel;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  vec3 c = vec3(0.0);
+  for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) c += texture(tSrc, vUv + vec2(float(x) - 0.5, float(y) - 0.5) * uTexel).rgb;
+  c /= 16.0;
+  // only bright emissive contributes
+  c = max(c - 0.12, 0.0) * 1.3;
+  outColor = vec4(c, 1.0);
+}`;
+
+export const BLUR_FS = /* glsl */ `
+uniform sampler2D tSrc;
+uniform vec2 uDir;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  vec3 c = texture(tSrc, vUv).rgb * 0.227;
+  c += texture(tSrc, vUv + uDir * 1.38).rgb * 0.316;
+  c += texture(tSrc, vUv - uDir * 1.38).rgb * 0.316;
+  c += texture(tSrc, vUv + uDir * 3.23).rgb * 0.07;
+  c += texture(tSrc, vUv - uDir * 3.23).rgb * 0.07;
+  outColor = vec4(c, 1.0);
+}`;
+
+export const COMPOSITE_FS = /* glsl */ `
+uniform sampler2D tAlb;
+uniform sampler2D tEm;
+uniform sampler2D tLight;
+uniform sampler2D tGlow;
+uniform float uGlow;
+uniform float uVig;
+uniform float uLowHp;
+uniform float uSlow;
+uniform float uTime;
+uniform float uFlash;
+uniform vec2 uRes;
+uniform float uPad;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  vec3 a = texture(tAlb, vUv).rgb;
+  vec3 l = texture(tLight, vUv).rgb * 2.0;
+  vec3 e = texture(tEm, vUv).rgb;
+  vec3 g = texture(tGlow, vUv).rgb;
+  vec3 c = a * l + e + g * uGlow;
+  vec2 vv = (vUv * uRes - uPad) / (uRes - 2.0 * uPad) - 0.5;
+  float r = length(vv * vec2(1.0, 0.78));
+  float vig = smoothstep(0.32, 0.78, r);
+  c *= 1.0 - uVig * vig;
+  if (uSlow > 0.0) {
+    float y = dot(c, vec3(0.3, 0.55, 0.15));
+    c = mix(c, vec3(y * 0.75, y * 0.98, y * 1.12), uSlow * 0.45);
+    c += vec3(0.05, 0.32, 0.4) * uSlow * vig * 0.6;
+  }
+  if (uLowHp > 0.0) {
+    float pulse = 0.6 + 0.4 * sin(uTime * 5.0);
+    c = mix(c, vec3(0.45, 0.05, 0.1), uLowHp * vig * pulse * 0.7);
+  }
+  c += vec3(uFlash);
+  outColor = vec4(c, 1.0);
+}`;
+
+export const FINAL_FS = /* glsl */ `
+uniform sampler2D tComp;
+uniform sampler2D tUi;
+uniform vec2 uOff;   // texel offset into padded target (pad + camera fraction)
+uniform vec2 uRes;   // padded size
+uniform vec2 uView;  // logical view size
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  vec2 lp = vec2(vUv.x, 1.0 - vUv.y) * uView; // logical px from top-left
+  vec2 tp = lp + uOff;
+  vec3 c = texture(tComp, vec2(tp.x / uRes.x, 1.0 - tp.y / uRes.y)).rgb;
+  vec4 ui = texture(tUi, vUv);
+  c = mix(c, ui.rgb, ui.a);
+  outColor = vec4(c, 1.0);
+}`;

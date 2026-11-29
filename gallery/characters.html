@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ASH CIRCUIT — Characters Gallery</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #080c16; color: #e3d7bd; font: 12px/1.4 monospace; }
+  h1 { font-size: 16px; margin: 8px 12px; color: #ffb45c; }
+  h2 { font-size: 13px; margin: 14px 12px 4px; color: #e3d7bd; border-bottom: 1px solid #256462; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px; align-items: flex-end; }
+  .cell { background: #0d1322; border: 1px solid #141d33; padding: 3px; text-align: center; }
+  .cell.active { border-color: #e5484d; box-shadow: 0 0 0 1px #e5484d; }
+  .cell.step { border-color: #357f78; }
+  canvas { image-rendering: pixelated; display: block; margin: 0 auto; }
+  .meta { color: #6c84a6; font-size: 10px; }
+  .controls { padding: 4px 12px; color: #97abc6; display: flex; flex-wrap: wrap; gap: 4px; }
+  .controls a { color: #4fd2e6; text-decoration: none; padding: 1px 4px; border: 1px solid #141d33; }
+  .controls a.on { background: #126c8c; color: #e8feff; }
+  .lbl { color: #97abc6; font-size: 10px; }
+</style>
+</head>
+<body>
+<h1>ASH CIRCUIT — hunter &amp; NPCs</h1>
+<div class="controls" id="sheets"></div>
+<div class="controls" id="anims"></div>
+<div id="root"></div>
+<script type="module" src="./characters.ts"></script>
+</body>
+</html>

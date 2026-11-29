@@ -145,6 +145,8 @@ export interface StatBlock {
   lifeOnKill: number;
   scrapFind: number; // multiplier
   bossDamage: number; // multiplier vs bosses
+  /** (systems, optional) loot luck: shifts rarity weights toward rarer tiers. 0 = none. */
+  luck?: number;
 }
 
 /** Event-driven augment hooks executed by the combat system. */
@@ -162,7 +164,12 @@ export interface TriggerEffect {
   params: Record<string, number | string>;
 }
 
-export interface Modifier { id: string; value: number }
+export interface Modifier {
+  id: string;
+  value: number;
+  /** (systems, optional) rolled tier 1..3, used for reforge/tooltips */
+  tier?: number;
+}
 
 export interface ItemInstance {
   uid: string;
@@ -171,6 +178,8 @@ export interface ItemInstance {
   rarity: Rarity;
   level: number; // upgrade level 0..5
   mods: Modifier[];
+  /** (systems, optional) item level from planet/floor (1..12); scales implicits. Defaults to 1. */
+  ilvl?: number;
 }
 
 export interface Loadout {

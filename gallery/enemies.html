@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ASH CIRCUIT — Enemy & Boss Gallery</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #080c16; color: #e3d7bd; font: 12px/1.4 monospace; }
+  h1 { font-size: 16px; margin: 8px 12px; color: #ffb45c; }
+  h2 { font-size: 13px; margin: 14px 12px 4px; color: #e3d7bd; border-bottom: 1px solid #256462; }
+  h3 { font-size: 11px; margin: 4px 0; color: #97abc6; font-weight: normal; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px; align-items: flex-end; }
+  .cell { background: #0d1322; border: 1px solid #141d33; padding: 4px; text-align: center; }
+  .cell.active { border-color: #b7243a; }
+  canvas { image-rendering: pixelated; display: block; margin: 0 auto; }
+  .meta { color: #6c84a6; font-size: 10px; }
+  .grey { background: #6c84a6; }
+  .controls { padding: 4px 12px; color: #97abc6; }
+  .controls a { color: #4fd2e6; margin-right: 8px; }
+  #lineup { margin: 4px 12px; border: 1px solid #256462; }
+</style>
+</head>
+<body>
+<h1>ASH CIRCUIT — enemies &amp; bosses</h1>
+<div class="controls" id="controls"></div>
+<div id="root"></div>
+<script type="module" src="./enemies.ts"></script>
+</body>
+</html>
