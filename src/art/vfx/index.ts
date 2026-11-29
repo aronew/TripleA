@@ -42,7 +42,18 @@ function smearAnim(d: SmearDef, aim: number, dir: number, key: string): BakedAni
       let a = Math.atan2(dy, dx) - aim;
       while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI;
       let t: number; // 0 trailing .. 1 leading
-      if (d.thrust) { const along = r * Math.cos(a), across = Math.abs(r * Math.sin(a)); if (along < d.r0 || along > d.r1 + f * 3) continue; const wdt = 4.6 * (1 - (along - d.r0) / (d.r1 - d.r0)) * (1 - fade * 0.6); if (across > wdt) continue; t = (along - d.r0) / (d.r1 - d.r0); }
+      if (d.thrust) {
+        const along = r * Math.cos(a), across = Math.abs(r * Math.sin(a));
+        const L0 = d.r0 + f * 6, L1 = d.r1 + f * 2;
+        if (along < L0 || along > L1) continue;
+        const u = (along - L0) / (L1 - L0); // 0 tail .. 1 tip
+        const wdt = 4.2 * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.95)) * (1 - fade * 0.55);
+        if (across > wdt) continue;
+        if (u < 0.35 && hash2(Math.round(across * 2), 1, f) * 0.9 > u / 0.35) continue; // streaked tail
+        const core = across < wdt * 0.35 ? 3 : across < wdt * 0.7 ? 2 : 1;
+        p.px(x, y, d.ramp[Math.max(0, core - f)]);
+        continue;
+      }
       else { if (!d.ring && Math.abs(a) > d.span / 2) continue; t = d.ring ? (a + Math.PI) / (2 * Math.PI) : (a * dir) / d.span + 0.5; }
       if (!d.thrust) {
         const mid = (d.r0 + d.r1) / 2 + fade * 3, half = ((d.r1 - d.r0) / 2) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 0.75 + 0.25))) * (1 - fade * 0.6);
