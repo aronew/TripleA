@@ -37,7 +37,7 @@ const link = (over: Record<string, string>) => {
 };
 document.getElementById('sheets')!.innerHTML = listCharacterSheets().filter((n) => n.startsWith('rook') || n.startsWith('npc_'))
   .map((n) => `<a class="${n === sheetName ? 'on' : ''}" href="${link({ sheet: n, anim: 'idle' })}">${n}</a>`).join('') +
-  ['all', 'live', 'contact', 'overview', 'mock', 'guns'].map((s) => `<a class="${s === section ? 'on' : ''}" href="${link({ section: s })}">[${s}]</a>`).join('');
+  ['all', 'live', 'contact', 'overview', 'mock', 'guns', 'npcs'].map((s) => `<a class="${s === section ? 'on' : ''}" href="${link({ section: s })}">[${s}]</a>`).join('');
 document.getElementById('anims')!.innerHTML = animKeys.map((k) => `<a class="${k === animKey ? 'on' : ''}" href="${link({ anim: k })}">${k}</a>`).join('');
 
 // ---------------------------------------------------------------- floor backdrop (logical px)
@@ -189,6 +189,15 @@ if (section === 'zoom') {
       cell.appendChild(cv);
       r.appendChild(cell);
     });
+  }
+}
+
+if (section === 'npcs') {
+  h2('crew + survivors — idle / talk, down / side, 3x');
+  const r = row();
+  for (const n of listCharacterSheets().filter((x) => x.startsWith('npc_'))) {
+    const sh = getCharacterSheet(n);
+    for (const k of ['idle', 'talk']) for (const f of ['down', 'side'] as Facing[]) { const a = sh.anims[k]?.[f]; if (a) liveCell(r, a, 3, `${n.slice(4)} ${k} ${f}`); }
   }
 }
 

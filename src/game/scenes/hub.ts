@@ -181,7 +181,7 @@ export class HubScene extends PlayBase {
       if (!r.ok) { this.toast(r.error === 'cantAfford' ? 'Not enough scrap.' : 'Sold out.', R.crimson[4]); return; }
       this.stock = r.stock;
       session.save.wallet.scrap = r.scrap;
-      if (r.item) session.save.pack.push(r.item);
+      if (r.offer?.item) session.save.pack.push(r.offer.item);
       session.persist(); s.close(); this.toast(`Bought ${o.item ? itemName(o.item) : 'flask'} → pack`, R.cyan[4]); this.shop();
     } }));
   }
