@@ -40,3 +40,17 @@ import { getVfxSheet, listVfxSheets, getSmearAnim } from '@/art/vfx';
 
 ## Critique log
 (rounds appended below)
+
+### Round 1 (hunter idle): the cloak read as a blobby column with flat mid-tone, vertical fold-stripe noise, invisible tatters and no legs in front view. Fixed with an A-line cloak (topR 3.2 → hemR 7), front hem raised to u 9.4 with a 0.85 rad cut-away (boots and torso read), tatters 3.2 px deep at the back, and cloth thresholds raised for clear left-light/right-shadow planes. The lantern was moved outside the cloak edge.
+### Round 2 (blade.light1 + VFX): the blade arc reads well: the windup coils behind the right shoulder, the impact frame stretches the ember edge across the body, and the follow-through drops. Sparks are crisp, and smears are clean crescents correct at all 16 angles. Weaknesses: the side-view tatters are still subtle, dust f0 is a flat steel blob, the smear trailing end is rounded rather than wispy, the `up` facing has little detail, and the cloak lining barely shows in side view. Versus Hades/Dead Cells: less secondary motion and less hand-placed accent detail per frame.
+
+## Final report (wave 1)
+Files: src/art/characters/index.ts, hunter/{rig3d,body,maps,anims,attacks,index}.ts, npcs/index.ts (stub), src/art/vfx/index.ts, gallery/characters.{html,ts}, gallery/vfx.{html,ts}, captures/hunter-vfx/*.png
+Hunter (`getCharacterSheet('hunter')`), 48x48, origin (24,42), facings down/downSide/side/upSide/up, lazily baked per anim+facing:
+idle 4f loop · run 8f loop ('step' on f0, f4) · dash 4f · hit 3f · death 10f (last frame held) · spawn 8f.
+blade.light1 6f (active f2) · light2 5f (active f1) · light3 6f (active f2) · heavyCharge 4f loop · heavy 5f (active f1) · special 6f (active f2) · blade.idle/run/dash/hit.
+Other weapon keys exist but are TEMP (blade poses) until wave 2. NPCs: TEMP placeholder.
+VFX (`getVfxSheet`, anim 'play'/'side', never mirror): spark_normal 4f, spark_crit 5f, spark_heavy 6f, dust_step 4f, dust_dash 5f, dust_land 5f, death_burst 8f, proj_ember_wave 4f loop (faces +x, rotate in the low-res target), proj_slag_glob 3f loop, spawn_portal 8x75ms = 600 ms ('spawn' on f7).
+Smears: blade_light1, blade_light2, blade_light3 (thrust), blade_heavy, blade_ring (360). Each is pre-baked at 16 angles: anims a0..a15, plus m0..m15 for a mirrored sprite. Use `getSmearAnim(name, aimRad, mirrored)`. The origin is the hunter's feet, the arc sits at chest height (-10 px), radii run 10→26 for lights, 34 for heavy and 38 for the ring, and 'active' is on f0, so spawn the smear on the hunter's 'active' event.
+Emissive: the lantern, visor and the hot blade edge are in hunter emissive; all VFX are fully emissive except dust. `HUNTER_LANTERN_OFFSET[facing]` gives the LightDef position.
+Ground shadow is baked into hunter frames, so the engine must not draw another.

@@ -1,0 +1,486 @@
+/**
+ * World: entities, map collision, hitboxes, projectiles, ground areas, telegraphs, FX, damage pipeline,
+ * attack tokens, triggers, camera/hit-stop/audio hooks. See docs/agents/engine.md for the public API.
+ */
+import { TILE, type LogicalMap, type StatusId, type DamageType } from '../shared/types';
+import { CollisionGrid } from '../engine/collision';
+import { Camera } from '../engine/camera';
+import type { GameLoop } from '../engine/loop';
+import { Layer, type Renderer, type DecalOpts } from '../engine/render/renderer';
+import { shapeHitsCircle, shapeBounds, type Shape } from '../engine/shapes';
+import { Rng } from '../engine/rng';
+import { Actor, type Team } from './entity';
+import { computeDamage, applyPoise, hitstopFrames, type HitWeight } from './combat/damage';
+import { TriggerSystem } from './combat/triggers';
+import { projSprite, angIndex, type Baked } from './vfx';
+import { c } from '../art/core/palette';
+import { audio } from '../audio';
+import { settings } from '../ui';
+import type { Player } from './player';
+
+export interface DamageInfo {
+  amount: number;
+  team: Team;
+  weight: HitWeight;
+  type?: DamageType;
+  source?: Actor | null;
+  poise?: number;
+  kb?: number;
+  dirX?: number; dirY?: number;
+  canCrit?: boolean; forceCrit?: boolean;
+  critBonus?: number;
+  hitstop?: number;
+  kick?: number; shake?: number;
+  status?: { id: StatusId; chance: number; stacks?: number };
+  noTrigger?: boolean;
+  kind?: string;
+  sfx?: string;
+}
+export interface DamageResult { dealt: number; crit: boolean; killed: boolean; stagger: boolean; flinch: boolean; dodged: boolean }
+
+export interface Hitbox {
+  team: Team;
+  shape: () => Shape;
+  info: DamageInfo;
+  life: number; // s remaining
+  hit: Map<number, number>; // target id -> time hit (s)
+  rehit?: number;
+  onHit?: (t: Actor, r: DamageResult) => void;
+  dodgeable?: boolean;
+}
+
+export interface Telegraph extends DecalOpts { t: number; dur: number; done: boolean; linger: number }
+
+export interface Projectile {
+  team: Team; x: number; y: number; px: number; py: number; vx: number; vy: number;
+  r: number; life: number; kind: string; info: DamageInfo; pierce: number; hit: Set<number>;
+  lob?: { sx: number; sy: number; tx: number; ty: number; dur: number; t: number; h: number; tele: Telegraph };
+  onLand?: (w: World, p: Projectile) => void;
+  light?: [number, number, number];
+  dead?: boolean; t: number; source?: Actor | null; returnTo?: Actor | null;
+}
+
+export interface Area { x: number; y: number; r: number; team: Team; life: number; max: number; tick: number; tickT: number; dmg: number; status?: StatusId; scheme: 'hazard' | 'void' | 'player'; pull?: number; hit?: Set<number> }
+
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: number; size: number; drag: number; glow: boolean; streak: boolean }
+interface SpriteFx { b: Baked[]; x: number; y: number; t: number; frameMs: number; layer: Layer; glow: boolean; sortY: number }
+interface DmgNum { x: number; y: number; text: string; t: number; crit: boolean; player: boolean; color: string }
+
+const hex = (s: string) => parseInt(s.slice(1), 16);
+
+export class World {
+  grid: CollisionGrid;
+  camera = new Camera();
+  rng = new Rng(77);
+  actors: Actor[] = [];
+  player: Player | null = null;
+  hitboxes: Hitbox[] = [];
+  projectiles: Projectile[] = [];
+  areas: Area[] = [];
+  telegraphs: Telegraph[] = [];
+  particles: Particle[] = [];
+  fx: SpriteFx[] = [];
+  numbers: DmgNum[] = [];
+  triggers = new TriggerSystem();
+  tokens = { cap: 3, used: new Map<number, number>() };
+  time = 0; // game seconds
+  realTime = 0;
+  debugHitboxes = false;
+  stats = { dealt: 0, taken: 0, kills: 0, perfectDodges: 0, log: [] as Array<{ t: number; d: number }> };
+  onKill: ((a: Actor) => void) | null = null;
+
+  constructor(public map: LogicalMap, public renderer: Renderer, public loop: GameLoop) {
+    this.grid = new CollisionGrid(map.w, map.h, map.cells);
+    this.camera.bounds = { x0: 0, y0: -32, x1: map.w * TILE, y1: map.h * TILE };
+  }
+
+  // ------------------------------------------------------------ hooks
+  sfx(id: string, x?: number, y?: number, opts: { pitch?: number; volume?: number } = {}) {
+    try { audio.play(id, { x, y, ...opts }); } catch { /* audio optional */ }
+  }
+  hitstop(frames: number) { this.loop.hitstop(frames); }
+  kick(dx: number, dy: number, px: number) { this.camera.kick(dx, dy, px); }
+  shake(a: number) { this.camera.shake(a); }
+
+  add<T extends Actor>(a: T): T { this.actors.push(a); return a; }
+  enemies(): Actor[] { return this.actors.filter((a) => a.team === 1 && !a.dead); }
+
+  /** Attack tokens: at most `cap` cost units of enemies commit to attacks at once. */
+  requestToken(a: Actor, cost = 1): boolean {
+    if (this.tokens.used.has(a.id)) return true;
+    let u = 0; for (const v of this.tokens.used.values()) u += v;
+    if (u + cost > this.tokens.cap) return false;
+    this.tokens.used.set(a.id, cost); return true;
+  }
+  releaseToken(a: Actor) { this.tokens.used.delete(a.id); }
+
+  telegraph(d: DecalOpts & { dur: number }): Telegraph {
+    const hc = settings.get().highContrastTelegraphs;
+    const t: Telegraph = { ...d, scheme: d.scheme ?? (hc ? 'enemyHC' : 'enemy'), t: 0, done: false, linger: 0.09 };
+    this.telegraphs.push(t); return t;
+  }
+
+  addHitbox(h: Omit<Hitbox, 'hit'>): Hitbox { const hb = { ...h, hit: new Map() }; this.hitboxes.push(hb); return hb; }
+
+  spawnProjectile(p: Omit<Projectile, 'px' | 'py' | 'hit' | 't'>): Projectile {
+    const q: Projectile = { ...p, px: p.x, py: p.y, hit: new Set(), t: 0 };
+    this.projectiles.push(q); return q;
+  }
+  /** Lobbed enemy projectile with a landing telegraph that fills during flight. */
+  lob(team: Team, sx: number, sy: number, tx: number, ty: number, dur: number, info: DamageInfo, splashR: number, onLand?: (w: World, p: Projectile) => void, source?: Actor) {
+    const tele = this.telegraph({ kind: 'circle', x: tx, y: ty, r: splashR, dur });
+    return this.spawnProjectile({ team, x: sx, y: sy, vx: 0, vy: 0, r: splashR, life: dur + 0.1, kind: 'enemy_glob', info, pierce: 0, lob: { sx, sy, tx, ty, dur, t: 0, h: 46, tele }, onLand, light: [28, 0xf5822a, 0.8], source });
+  }
+  playerBolt(x: number, y: number, a: number, speed: number, dmg: number) {
+    this.spawnProjectile({ team: 0, x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: 3, life: 0.8, kind: 'coil_bolt', info: { amount: dmg, team: 0, weight: 'light', kb: 60, poise: 4, noTrigger: true }, pierce: 0, light: [16, 0x4fd2e6, 0.7], source: this.player });
+  }
+  addArea(a: Omit<Area, 'tickT' | 'max'>) { this.areas.push({ ...a, max: a.life, tickT: 0 }); }
+
+  applyStatus(t: Actor, id: StatusId, stacks = 1) {
+    if (t.dead) return;
+    const ok = t.statuses.apply(id, stacks, t.team === 1 ? (this.player?.stats.statusPower ?? 1) : 1);
+    if (ok) { this.sfx(`${id}_apply`, t.x, t.y); if (t.team === 1) this.triggers.fire('statusApplied', this, { x: t.x, y: t.y, target: t }, this.time); }
+  }
+
+  explode(x: number, y: number, r: number, dmg: number, kb: number, status?: StatusId, team: Team = 0) {
+    this.sfx(r > 50 ? 'explosion_large' : 'explosion_small', x, y);
+    this.ring(x, y, r, team === 0 ? 'player' : 'enemy');
+    this.burst(x, y, 14, team === 0 ? 0xffb45c : 0xf5822a, 140);
+    for (const a of this.actors) {
+      if (a.dead || a.team === team || a.team === 2) continue;
+      if (Math.hypot(a.x - x, a.y - y) <= r + a.hurtR) this.damage(a, { amount: dmg, team, weight: 'heavy', kb, dirX: a.x - x, dirY: a.y - y, poise: dmg, noTrigger: true, status: status ? { id: status, chance: 1 } : undefined, shake: 0.2 });
+    }
+  }
+  chain(from: Actor | null, x: number, y: number, count: number, range: number, dmg: number, status: StatusId = 'shock') {
+    const seen = new Set<number>(from ? [from.id] : []);
+    let cx = x, cy = y;
+    for (let i = 0; i < count; i++) {
+      let best: Actor | null = null, bd = range;
+      for (const a of this.enemies()) { if (seen.has(a.id)) continue; const d = Math.hypot(a.x - cx, a.y - cy); if (d < bd) { bd = d; best = a; } }
+      if (!best) break;
+      seen.add(best.id);
+      this.streak(cx, cy - 6, best.x, best.y - 6, 0xa6f0f7);
+      this.damage(best, { amount: dmg, team: 0, weight: 'light', noTrigger: true, status: { id: status, chance: 1 }, canCrit: false });
+      cx = best.x; cy = best.y;
+    }
+    this.sfx('shock_chain', x, y);
+  }
+
+  // ------------------------------------------------------------ damage pipeline
+  damage(t: Actor, i: DamageInfo): DamageResult {
+    const res: DamageResult = { dealt: 0, crit: false, killed: false, stagger: false, flinch: false, dodged: false };
+    if (t.dead) return res;
+    if (i.kind !== 'fall' && t.invulnerable(this)) {
+      res.dodged = true;
+      if (t === (this.player as unknown as Actor)) this.player!.onDodge(this, i);
+      return res;
+    }
+    const fromPlayer = i.team === 0 && this.player !== null;
+    const st = this.player?.stats;
+    const roll = this.rng.next();
+    const staggered = (t as any).staggered === true;
+    let mult = 1;
+    if (fromPlayer && st && i.weight !== 'tick') mult = st.damageMult * (i.kind === 'heavy' ? st.heavyMult : i.kind === 'special' ? st.specialMult : st.lightMult) * this.player!.damageBuffMult();
+    const out = computeDamage({ base: i.amount, mult, critChance: fromPlayer && st ? st.critChance + (i.critBonus ?? 0) : 0, critMult: st?.critMult ?? 1.5, armor: t.team === 0 ? (st?.armor ?? 0) : t.armor, rend: t.statuses.rend, staggered, roll, forceCrit: i.forceCrit, canCrit: fromPlayer && i.canCrit !== false && i.weight !== 'tick' });
+    let amount = out.amount;
+    if (t === (this.player as unknown as Actor)) amount = this.player!.absorb(amount);
+    if (i.kind === 'fall') amount = t.team === 0 ? 8 : t.hp;
+    t.hp -= amount;
+    res.dealt = amount; res.crit = out.crit;
+    if (t.statuses.rend && i.weight === 'heavy' && fromPlayer) { t.hp -= 8; res.dealt += 8; }
+    if (fromPlayer) { this.stats.dealt += res.dealt; this.stats.log.push({ t: this.time, d: res.dealt }); (t as any).onDamageLog?.(res.dealt, this.time); }
+    if (t.team === 0) this.stats.taken += res.dealt;
+    if (i.weight !== 'tick' || amount > 0) t.flash = i.weight === 'tick' ? 2 : 5;
+    // direction
+    let dx = i.dirX ?? 0, dy = i.dirY ?? 0;
+    if (!dx && !dy && i.source) { dx = t.x - i.source.x; dy = t.y - i.source.y; }
+    if (!dx && !dy) dy = 1;
+    const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+    if (i.weight !== 'tick') {
+      const armored = t.armored(this);
+      const p = applyPoise(t, armored ? 0 : (i.poise ?? 0));
+      res.flinch = p.flinch && !armored; res.stagger = p.stagger;
+      if (i.kb && (res.flinch || !t.heavy)) t.impulse(dx, dy, i.kb);
+      else if (i.kb && t.heavy) t.impulse(dx, dy, i.kb * 0.25);
+      if (res.flinch || res.stagger) t.onFlinch(this, res.stagger);
+      if (res.stagger && t.team === 1) this.sfx('enemy_stagger', t.x, t.y);
+    }
+    if (i.status && this.rng.next() < i.status.chance) this.applyStatus(t, i.status.id, i.status.stacks ?? 1);
+    if (fromPlayer && st && t.team === 1 && i.weight !== 'tick') for (const sid of ['burn', 'shock', 'rend', 'slow'] as StatusId[]) if (st.statusChance[sid] > 0 && this.rng.next() < st.statusChance[sid]) this.applyStatus(t, sid);
+    // feel: hit-stop, kick, shake, sfx, sparks, numbers
+    const involvesPlayer = fromPlayer || t.team === 0;
+    if (i.weight !== 'tick' && involvesPlayer) {
+      this.hitstop(i.hitstop !== undefined ? i.hitstop + (out.crit ? 2 : 0) : hitstopFrames(i.weight, out.crit, t.team === 0 ? 2 : 0));
+      if (i.kick) this.kick(dx, dy, i.kick);
+      if (i.shake) this.shake(i.shake);
+      if (fromPlayer) {
+        this.sfx(i.sfx ?? (t.material === 'metal' ? 'hit_metal' : t.material === 'stone' ? 'hit_stone' : 'hit_flesh'), t.x, t.y);
+        if (i.weight === 'heavy' || i.weight === 'finisher') this.sfx('hit_heavy', t.x, t.y);
+        if (out.crit) this.sfx('crit', t.x, t.y);
+      }
+      this.spark(t.x - dx * 2, t.y - t.hurtY, dx, dy, out.crit || i.weight === 'finisher' ? 1 : 0, t.team === 0);
+    }
+    if (settings.get().damageNumbers && res.dealt > 0) this.number(t.x, t.y - t.hurtY * 2 - 4, res.dealt, out.crit, t.team === 0, i.weight === 'tick' ? c('ember', 4) : undefined);
+    if (fromPlayer && !i.noTrigger && i.weight !== 'tick') {
+      this.triggers.fire('hit', this, { x: t.x, y: t.y, target: t, amount: res.dealt }, this.time);
+      if (out.crit) this.triggers.fire('crit', this, { x: t.x, y: t.y, target: t }, this.time);
+      if (i.kind === 'heavy' || i.kind === 'light') this.triggers.fire(i.kind, this, { x: t.x, y: t.y, target: t }, this.time);
+    }
+    if (t.team === 0 && res.dealt > 0) this.triggers.fire('damaged', this, { x: t.x, y: t.y, source: i.source ?? null }, this.time);
+    if (t.hp <= 0) {
+      t.hp = 0; t.dead = true; res.killed = true;
+      t.onDeath(this);
+      if (t.team === 1) {
+        this.stats.kills++;
+        this.sfx('kill', t.x, t.y); this.sfx('enemy_death', t.x, t.y);
+        this.deathBurst(t);
+        if (fromPlayer) { this.triggers.fire('kill', this, { x: t.x, y: t.y, target: t }, this.time); if (st?.lifeOnKill) this.player!.heal(st.lifeOnKill); }
+        this.releaseToken(t);
+        this.onKill?.(t);
+      }
+    }
+    return res;
+  }
+
+  // ------------------------------------------------------------ fx
+  number(x: number, y: number, v: number, crit: boolean, player: boolean, color?: string) {
+    this.numbers.push({ x: x + this.rng.range(-4, 4), y, text: String(v), t: 0, crit, player, color: color ?? (player ? c('crimson', 5) : crit ? c('ember', 6) : c('bone', 5)) });
+    if (this.numbers.length > 40) this.numbers.shift();
+  }
+  particle(x: number, y: number, vx: number, vy: number, life: number, color: number, size = 1, o: { drag?: number; glow?: boolean; streak?: boolean } = {}) {
+    if (this.particles.length > 600) return;
+    this.particles.push({ x, y, vx, vy, life, max: life, color, size, drag: o.drag ?? 6, glow: o.glow ?? true, streak: o.streak ?? false });
+  }
+  burst(x: number, y: number, n: number, color: number, speed: number) {
+    for (let k = 0; k < n; k++) { const a = this.rng.range(0, Math.PI * 2), s = this.rng.range(0.3, 1) * speed; this.particle(x, y, Math.cos(a) * s, Math.sin(a) * s, this.rng.range(0.2, 0.45), color, this.rng.chance(0.3) ? 2 : 1, { streak: true }); }
+  }
+  /** Impact spark: star + directional streaks along the hit direction. */
+  spark(x: number, y: number, dx: number, dy: number, big: number, onPlayer: boolean) {
+    this.fx.push({ b: [projSprite('spark', 0, 0), projSprite('spark', 0, 1), projSprite('spark', 0, 2)], x, y, t: 0, frameMs: big ? 40 : 30, layer: Layer.Over, glow: true, sortY: y });
+    const col = onPlayer ? 0xe5484d : 0xffe1a0;
+    for (let k = 0; k < (big ? 9 : 5); k++) {
+      const a = Math.atan2(dy, dx) + this.rng.range(-0.7, 0.7), s = this.rng.range(120, big ? 320 : 220);
+      this.particle(x, y, Math.cos(a) * s, Math.sin(a) * s, this.rng.range(0.1, 0.22), k % 2 ? col : 0xfff7de, 1, { streak: true, drag: 9 });
+    }
+  }
+  streak(x0: number, y0: number, x1: number, y1: number, color: number) {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4);
+    for (let k = 0; k <= n; k++) this.particle(x0 + ((x1 - x0) * k) / n + this.rng.range(-1.5, 1.5), y0 + ((y1 - y0) * k) / n + this.rng.range(-1.5, 1.5), 0, 0, 0.14, color, 1, { drag: 0 });
+  }
+  ring(x: number, y: number, r: number, scheme: 'player' | 'enemy' | 'hazard') {
+    this.telegraphs.push({ kind: 'ring', x, y, r: 4, r0: 0, scheme, progress: 1, t: 0, dur: 0.001, done: false, linger: 0.22, growTo: r } as Telegraph & { growTo: number });
+  }
+  deathBurst(a: Actor) {
+    this.burst(a.x, a.y - a.hurtY, 18, 0xffb45c, 160);
+    this.burst(a.x, a.y - a.hurtY, 8, 0xe3d7bd, 90);
+    this.ring(a.x, a.y, 22 + a.r * 1.5, 'hazard');
+  }
+  addFx(b: Baked[], x: number, y: number, frameMs: number, layer = Layer.Over, glow = true, sortY = y) { this.fx.push({ b, x, y, t: 0, frameMs, layer, glow, sortY }); }
+
+  // ------------------------------------------------------------ step
+  step(dt: number) {
+    this.time += dt;
+    for (const a of this.actors) { a.px = a.x; a.py = a.y; }
+    for (const p of this.projectiles) { p.px = p.x; p.py = p.y; }
+    for (const a of this.actors) {
+      if (a.falling > 0) {
+        a.falling -= dt;
+        if (a.falling <= 0) a.onFall(this);
+        continue;
+      }
+      a.update(this, dt);
+      if (a.flash > 0) a.flash--;
+    }
+    this.separate();
+    this.stepHitboxes(dt);
+    this.stepProjectiles(dt);
+    this.stepAreas(dt);
+    for (const t of this.telegraphs) { t.t += dt; t.progress = Math.min(1, t.t / t.dur); if (t.t >= t.dur + t.linger) t.done = true; const g = (t as any).growTo; if (g) t.r = 4 + (g - 4) * Math.min(1, t.t / t.linger); }
+    this.telegraphs = this.telegraphs.filter((t) => !t.done);
+    this.actors = this.actors.filter((a) => !a.remove);
+    for (const n of this.numbers) n.t += dt;
+    this.numbers = this.numbers.filter((n) => n.t < (n.crit ? 0.8 : 0.6));
+    const cut = this.time - 5; while (this.stats.log.length && this.stats.log[0].t < cut) this.stats.log.shift();
+  }
+  /** Real-time effects (run during hit-stop too). */
+  stepReal(dt: number) {
+    this.realTime += dt;
+    for (const p of this.particles) { p.life -= dt; const f = Math.exp(-p.drag * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; }
+    this.particles = this.particles.filter((p) => p.life > 0);
+    for (const f of this.fx) f.t += dt * 1000;
+    this.fx = this.fx.filter((f) => f.t < f.b.length * f.frameMs);
+  }
+
+  private separate() {
+    const as = this.actors.filter((a) => !a.dead && a.solidBody && a.falling <= 0);
+    const pl = this.player as unknown as Actor | null;
+    for (let i = 0; i < as.length; i++)
+      for (let j = i + 1; j < as.length; j++) {
+        const a = as[i], b = as[j];
+        if ((a === pl && (this.player!.dashing || a.team === b.team)) || (b === pl && this.player!.dashing)) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr || d2 < 1e-6) continue;
+        const d = Math.sqrt(d2), pen = (rr - d) * 0.5;
+        const wa = b.mass / (a.mass + b.mass), wb = 1 - wa;
+        const nx = dx / d, ny = dy / d;
+        const pa = this.grid.move(a.x, a.y, a.r, -nx * pen * wa, -ny * pen * wa, a.walkMode); a.x = pa.x; a.y = pa.y;
+        const pb = this.grid.move(b.x, b.y, b.r, nx * pen * wb, ny * pen * wb, b.walkMode); b.x = pb.x; b.y = pb.y;
+      }
+  }
+
+  private stepHitboxes(dt: number) {
+    for (const h of this.hitboxes) {
+      const s = h.shape();
+      for (const a of this.actors) {
+        if (a.dead || a.team === h.team || a.team === 2 && h.team !== 0 || a.falling > 0) continue;
+        if (a.team === 2) continue;
+        const last = h.hit.get(a.id);
+        if (last !== undefined && (!h.rehit || this.time - last < h.rehit)) continue;
+        if (!shapeHitsCircle(s, a.x, a.y, a.hurtR)) continue;
+        h.hit.set(a.id, this.time);
+        const r = this.damage(a, { ...h.info, dirX: h.info.dirX ?? a.x - (h.info.source?.x ?? a.x), dirY: h.info.dirY ?? a.y - (h.info.source?.y ?? a.y) });
+        if (!r.dodged) h.onHit?.(a, r);
+      }
+      // neutral targets (training dummy) are team 2 but hittable by the player
+      if (h.team === 0) for (const a of this.actors) {
+        if (a.team !== 2 || a.dead) continue;
+        const last = h.hit.get(a.id);
+        if (last !== undefined && (!h.rehit || this.time - last < h.rehit)) continue;
+        if (!shapeHitsCircle(s, a.x, a.y, a.hurtR)) continue;
+        h.hit.set(a.id, this.time);
+        const r = this.damage(a, h.info);
+        h.onHit?.(a, r);
+      }
+      h.life -= dt;
+    }
+    this.hitboxes = this.hitboxes.filter((h) => h.life > 0);
+  }
+
+  private stepProjectiles(dt: number) {
+    for (const p of this.projectiles) {
+      p.t += dt; p.life -= dt;
+      if (p.lob) {
+        const L = p.lob; L.t += dt;
+        const k = Math.min(1, L.t / L.dur);
+        p.x = L.sx + (L.tx - L.sx) * k; p.y = L.sy + (L.ty - L.sy) * k;
+        if (k >= 1) {
+          p.dead = true;
+          this.sfx('projectile_impact', p.x, p.y);
+          this.burst(p.x, p.y, 10, 0xf5822a, 110);
+          for (const a of this.actors) if (!a.dead && a.team !== p.team && a.team !== 2 && Math.hypot(a.x - p.x, a.y - p.y) <= p.r + a.hurtR) this.damage(a, { ...p.info, dirX: a.x - p.x, dirY: a.y - p.y });
+          p.onLand?.(this, p);
+        }
+        continue;
+      }
+      if (p.returnTo && p.t > 0.32) {
+        const dx = p.returnTo.x - p.x, dy = p.returnTo.y - 8 - p.y, d = Math.hypot(dx, dy);
+        const sp = Math.max(260, Math.hypot(p.vx, p.vy));
+        p.vx += ((dx / d) * sp - p.vx) * Math.min(1, dt * 8); p.vy += ((dy / d) * sp - p.vy) * Math.min(1, dt * 8);
+        if (d < 10) p.dead = true;
+      }
+      const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
+      const hitT = this.grid.segment(p.x, p.y, nx, ny, 'shot');
+      if (hitT >= 0 && !p.returnTo) {
+        p.x += (nx - p.x) * hitT; p.y += (ny - p.y) * hitT; p.dead = true;
+        this.burst(p.x, p.y, 6, p.team === 0 ? 0xa6f0f7 : 0xf5822a, 90);
+        this.sfx('projectile_impact', p.x, p.y, { volume: 0.5 });
+        continue;
+      }
+      p.x = nx; p.y = ny;
+      for (const a of this.actors) {
+        if (a.dead || p.dead || a.falling > 0) continue;
+        const hostile = p.team === 0 ? a.team !== 0 : a.team === 0;
+        if (!hostile || p.hit.has(a.id)) continue;
+        if (Math.hypot(a.x - p.x, a.y - 6 - p.y) > p.r + a.hurtR) continue;
+        p.hit.add(a.id);
+        const r = this.damage(a, { ...p.info, dirX: p.vx, dirY: p.vy, source: p.source ?? null });
+        if (r.dodged) continue;
+        if (p.pierce-- <= 0) p.dead = true;
+      }
+      if (p.life <= 0) p.dead = true;
+    }
+    this.projectiles = this.projectiles.filter((p) => !p.dead);
+  }
+
+  private stepAreas(dt: number) {
+    for (const ar of this.areas) {
+      ar.life -= dt; ar.tickT -= dt;
+      if (this.rng.chance(dt * 18)) { const a = this.rng.range(0, 6.28), rr = this.rng.range(0, ar.r); this.particle(ar.x + Math.cos(a) * rr, ar.y + Math.sin(a) * rr * 0.8, 0, -this.rng.range(15, 35), 0.5, ar.scheme === 'void' ? 0x9a6ad0 : 0xf5822a, 1, { drag: 1 }); }
+      for (const a of this.actors) {
+        if (a.dead || a.team === ar.team || a.team === 2) continue;
+        const d = Math.hypot(a.x - ar.x, a.y - ar.y);
+        if (d > ar.r + a.r) continue;
+        if (ar.pull) { const m = this.grid.move(a.x, a.y, a.r, ((ar.x - a.x) / (d || 1)) * ar.pull * dt, ((ar.y - a.y) / (d || 1)) * ar.pull * dt, a.walkMode); a.x = m.x; a.y = m.y; }
+      }
+      if (ar.tickT <= 0) {
+        ar.tickT = ar.tick;
+        for (const a of this.actors) {
+          if (a.dead || a.team === ar.team || a.team === 2) continue;
+          if (Math.hypot(a.x - ar.x, a.y - ar.y) > ar.r + a.hurtR * 0.5) continue;
+          if (ar.status) this.applyStatus(a, ar.status);
+          if (ar.dmg) this.damage(a, { amount: ar.dmg, team: ar.team, weight: 'tick', canCrit: false, noTrigger: true });
+        }
+      }
+    }
+    this.areas = this.areas.filter((a) => a.life > 0);
+  }
+
+  // ------------------------------------------------------------ render
+  render(alpha: number) {
+    const R = this.renderer;
+    for (const ar of this.areas) R.decal({ kind: 'circle', x: ar.x, y: ar.y, r: ar.r, scheme: ar.scheme, progress: 0, alpha: Math.min(1, ar.life * 3) * 0.9 });
+    for (const t of this.telegraphs) R.decal(t);
+    for (const a of this.actors) if (!a.remove) a.draw(this, alpha);
+    for (const p of this.projectiles) {
+      const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha;
+      let z = 0;
+      if (p.lob) { const k = Math.min(1, p.lob.t / p.lob.dur); z = 4 * p.lob.h * k * (1 - k) + 6; R.decal({ kind: 'shadow', x, y, r: 4, r0: 2 }); }
+      else z = p.kind === 'ember_wave' || p.kind === 'glaive' ? 6 : 6;
+      const ai = angIndex(Math.atan2(p.vy, p.vx));
+      const b = projSprite(p.kind, ai, Math.floor(p.t * 20) % 2);
+      R.drawSprite(b.canvas, p.team === 0 ? b.canvas : null, x - b.ox, y - z - b.oy, { sortY: y, glow: p.team === 0 });
+      if (p.team === 1) R.drawSprite(b.canvas, b.canvas, x - b.ox, y - z - b.oy, { sortY: y + 0.1, glow: true, alpha: 0.6, additive: true });
+      if (p.light) R.light(x, y - z, p.light[0], p.light[1], p.light[2]);
+    }
+    for (const f of this.fx) {
+      const b = f.b[Math.min(f.b.length - 1, Math.floor(f.t / f.frameMs))];
+      R.drawSprite(b.canvas, b.canvas, f.x - b.ox, f.y - b.oy, { layer: f.layer, glow: f.glow, sortY: f.sortY });
+    }
+    for (const p of this.particles) {
+      const a = p.life / p.max;
+      if (p.streak) {
+        const sp = Math.hypot(p.vx, p.vy), l = Math.min(7, 1 + sp * 0.025);
+        R.drawRect(p.x - l / 2, p.y - 0.5, l, p.size, p.color, { rot: Math.atan2(p.vy, p.vx), layer: Layer.Over, additive: true, alpha: Math.min(1, a * 1.6) });
+      } else R.drawRect(p.x, p.y, p.size, p.size, p.color, { layer: Layer.Over, additive: p.glow, alpha: Math.min(1, a * 1.6) });
+    }
+  }
+
+  /** Overlay drawn on the 640x360 UI canvas (damage numbers + debug hitboxes). */
+  drawOverlay(ctx: CanvasRenderingContext2D, vx: number, vy: number, drawText: (ctx: CanvasRenderingContext2D, t: string, x: number, y: number, o?: any) => void) {
+    for (const n of this.numbers) {
+      const k = n.t / (n.crit ? 0.8 : 0.6);
+      const y = n.y - 10 * Math.min(1, k * 2.2) - vy, x = n.x - vx;
+      if (k > 0.75 && Math.floor(n.t * 30) % 2) continue;
+      drawText(ctx, n.crit ? n.text + '!' : n.text, Math.round(x), Math.round(y), { color: n.color, align: 'center', outline: true, font: 'num', scale: n.crit ? 2 : 1 });
+    }
+    if (!this.debugHitboxes) return;
+    ctx.lineWidth = 1;
+    const circ = (x: number, y: number, r: number, col: string) => { ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(x - vx, y - vy, r, 0, Math.PI * 2); ctx.stroke(); };
+    for (const a of this.actors) if (!a.dead) { circ(a.x, a.y, a.hurtR, a.invulnerable(this) ? '#4f9e8f80' : '#78bfa9'); circ(a.x, a.y, a.r, '#c7d4e640'); }
+    for (const h of this.hitboxes) {
+      const s = h.shape(); const col = h.team === 0 ? '#4fd2e6' : '#ff8a7d';
+      ctx.strokeStyle = col; ctx.beginPath();
+      if (s.k === 'circle') ctx.arc(s.x - vx, s.y - vy, s.r, 0, 7);
+      else if (s.k === 'ring') { ctx.arc(s.x - vx, s.y - vy, s.r1, 0, 7); ctx.moveTo(s.x - vx + s.r0, s.y - vy); ctx.arc(s.x - vx, s.y - vy, s.r0, 0, 7); }
+      else if (s.k === 'sector') { ctx.moveTo(s.x - vx, s.y - vy); ctx.arc(s.x - vx, s.y - vy, s.r, s.a - s.half, s.a + s.half); ctx.closePath(); }
+      else if (s.k === 'capsule') { ctx.lineWidth = s.r * 2; ctx.globalAlpha = 0.4; ctx.moveTo(s.x1 - vx, s.y1 - vy); ctx.lineTo(s.x2 - vx, s.y2 - vy); }
+      else if (s.k === 'rect') { const ca = Math.cos(s.a), sa = Math.sin(s.a); const p = [[0, -s.hw], [s.len, -s.hw], [s.len, s.hw], [0, s.hw]].map(([u, v]) => [s.x + u * ca - v * sa - vx, s.y + u * sa + v * ca - vy]); ctx.moveTo(p[0][0], p[0][1]); for (const q of p) ctx.lineTo(q[0], q[1]); ctx.closePath(); }
+      ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = 1;
+      void shapeBounds;
+    }
+    for (const p of this.projectiles) circ(p.x, p.y, p.r, p.team === 0 ? '#4fd2e6' : '#ff8a7d');
+  }
+
+  hex = hex;
+}
