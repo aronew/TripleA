@@ -281,7 +281,13 @@ void main() {
   vec3 a = texture(tAlb, vUv).rgb;
   vec3 l = texture(tLight, vUv).rgb * 2.0;
   vec3 e = texture(tEm, vUv).rgb;
-  vec3 g = texture(tGlow, vUv).rgb;
+  // inline glow (no extra pass): 6 bilinear taps of the emissive layer at radius ~3 px
+  vec3 g = vec3(0.0);
+  vec2 tx = 1.0 / uRes;
+  g += texture(tEm, vUv + vec2(3.0, 0.5) * tx).rgb; g += texture(tEm, vUv + vec2(-3.0, -0.5) * tx).rgb;
+  g += texture(tEm, vUv + vec2(1.5, 2.6) * tx).rgb; g += texture(tEm, vUv + vec2(-1.5, -2.6) * tx).rgb;
+  g += texture(tEm, vUv + vec2(-1.5, 2.6) * tx).rgb; g += texture(tEm, vUv + vec2(1.5, -2.6) * tx).rgb;
+  g = max(g / 6.0 - 0.1, 0.0) * 1.2;
   vec3 c = a * l + e + g * uGlow;
   vec2 vv = (vUv * uRes - uPad) / (uRes - 2.0 * uPad) - 0.5;
   float r = length(vv * vec2(1.0, 0.78));

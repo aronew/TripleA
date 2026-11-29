@@ -398,14 +398,12 @@ export class Renderer {
     this.mark('lights');
     // glow
     const gw = this.rtGlowA.width, gh = this.rtGlowA.height;
-    if (this.passes.glow) {
-    this.fsQuad.material = this.matGlowDown;
-    gl.setRenderTarget(this.rtGlowA); gl.render(this.sceneFs, this.cam);
-    }
+    // glow is computed inline in the composite (a separate pass cost ~10 fps on software GL)
+    this.matComp.uniforms.uGlow.value = this.passes.glow ? this.glow : 0;
     this.mark('glow');
     // composite
     const u = this.matComp.uniforms;
-    u.uGlow.value = this.glow; u.uVig.value = this.vignette; u.uLowHp.value = this.lowHp; u.uSlow.value = this.slow; u.uTime.value = this.time; u.uFlash.value = this.flash;
+    u.uGlow.value = this.passes.glow ? this.glow : 0; u.uVig.value = this.vignette; u.uLowHp.value = this.lowHp; u.uSlow.value = this.slow; u.uTime.value = this.time; u.uFlash.value = this.flash;
     this.fsQuad.material = this.matComp;
     gl.setRenderTarget(this.rtComp); gl.render(this.sceneFs, this.cam);
     this.mark('composite');
