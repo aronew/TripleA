@@ -58,7 +58,7 @@ for(let t=0;t<8;t++){
 await G(()=>{__game.clear();__game.godmode(true);__game.hitboxes(true)});
 R.waves=[];
 for(const n of [1,2,3]){await G(n=>__game.wave(n),n); const fp=[]; for(let i=0;i<8;i++){ // fight a bit
-  await pg.mouse.down();await pg.waitForTimeout(30);await pg.mouse.up();await pg.waitForTimeout(470); fp.push(Object.assign({load:os.loadavg()[0]},await G(()=>({fps:__game.fps,fr:__game.timing.frameMs,n:__game.counts.enemies,tel:__game.counts.telegraphs,hp:__game.player.hp})));
+  await pg.mouse.down();await pg.waitForTimeout(30);await pg.mouse.up();await pg.waitForTimeout(470); fp.push(Object.assign({load:os.loadavg()[0]},await G(()=>({fps:__game.fps,fr:__game.timing.frameMs,n:__game.counts.enemies,tel:__game.counts.telegraphs,hp:__game.player.hp}))));
   if(i==3) await pg.screenshot({path:`${OUT}/wave${n}.png`});}
   R.waves.push({n,fp,stats:await G(()=>__game.stats)});}
 await G(()=>{__game.clear();__game.hitboxes(false);for(let i=0;i<20;i++){const p=__game.player;const ids=['cinder_husk','slag_spitter','forge_brute','ember_mite'];__game.spawn(ids[i%4],p.x-120+(i%5)*60,p.y-90+Math.floor(i/5)*50)}});
