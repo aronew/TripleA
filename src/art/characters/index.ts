@@ -1,7 +1,7 @@
 /**
  * Character sprite registry (owner: Character & VFX art).
  *
- *   getCharacterSheet('hunter')        -> player sheet (src/art/characters/hunter)
+ *   getCharacterSheet('rook'|'rook@a1'|'rook@a2') -> player (armour tier 0..2); 'hunter' = alias of 'rook'
  *   getCharacterSheet('npc_maren' ...) -> hub NPCs     (src/art/characters/npcs)
  *   getCharacterSheet(<enemy id>)      -> enemies      (src/art/characters/enemies, enemy-art agent)
  *   getCharacterSheet(<boss id>)       -> bosses       (src/art/characters/bosses,  enemy-art agent)
@@ -16,7 +16,7 @@
 import type { BakedAnim, BakedSheet, Facing } from '@/shared/types';
 import { PixelCanvas } from '@/art/core/pixel';
 import { c } from '@/art/core/palette';
-import { bakeHunterSheet } from './hunter';
+import { bakeHunterSheet, bakeRookSheet } from './hunter';
 import { bakeNpcSheet, NPC_NAMES } from './npcs';
 
 type SheetGetter = (id: string) => BakedSheet | null;
@@ -41,6 +41,7 @@ export function getCharacterSheet(name: string): BakedSheet {
   if (hit) return hit;
   let sheet: BakedSheet | null = null;
   if (name === 'hunter') sheet = bakeHunterSheet();
+  else if (name === 'rook' || name.startsWith('rook@a')) sheet = bakeRookSheet(name === 'rook' ? 0 : Math.max(0, Math.min(2, +name.slice(6) || 0)), name);
   else if (name.startsWith('npc_')) sheet = bakeNpcSheet(name);
   if (!sheet) {
     const eg = enemyGetter();
@@ -57,7 +58,7 @@ export function getCharacterSheet(name: string): BakedSheet {
 
 /** All sheet names known to this registry (used by galleries). */
 export function listCharacterSheets(): string[] {
-  const out = ['hunter', ...NPC_NAMES];
+  const out = ['rook', 'rook@a1', 'rook@a2', 'hunter', ...NPC_NAMES];
   for (const m of Object.values(enemyMods)) if (typeof m.listEnemySheets === 'function') out.push(...m.listEnemySheets());
   for (const m of Object.values(bossMods)) if (typeof m.listBossSheets === 'function') out.push(...m.listBossSheets());
   return out;

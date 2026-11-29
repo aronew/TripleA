@@ -187,7 +187,7 @@ export class Player extends Actor {
         this.vx += (mv.x * spd * H.moveMult - this.vx) * expK(ACCEL_K, dt); this.vy += (mv.y * spd * H.moveMult - this.vy) * expK(ACCEL_K, dt);
         this.facing = this.aim;
         if (B.consume('dash', now) && this.dashCharges >= 1) { this.startDash(w, mv); break; }
-        if (!inp.held('heavy') || this.chargeMs >= H.maxMs) { B.clear('heavy'); this.startMove(w, H.levels[this.chargeLevel].move); }
+        if ((!inp.held('heavy') && !inp.held('melee')) || this.chargeMs >= H.maxMs) { B.clear('heavy'); this.startMove(w, H.levels[this.chargeLevel].move); }
         break;
       }
       case 'dash': {
@@ -225,14 +225,14 @@ export class Player extends Actor {
     const mv = this.input!.move();
     if (B.has('dash', now) && this.dashCharges >= 1) { B.consume('dash', now); this.startDash(w, mv); return; }
     const sp = this.weapon.moves[this.weapon.special];
-    if (B.has('special', now) && this.ember >= (sp.emberCost ?? 0)) { B.consume('special', now); this.startMove(w, this.weapon.special); return; }
+    if (B.has('core', now) && this.ember >= (sp.emberCost ?? 0)) { B.consume('core', now); this.startMove(w, this.weapon.special); return; }
     if (B.has('heavy', now)) {
       B.consume('heavy', now);
       if (this.input!.held('heavy')) { this.state = 'charge'; this.stateMs = 0; this.chargeMs = 0; this.chargeLevel = 0; this.move = null; return; }
       this.startMove(w, this.weapon.heavy.levels[0].move); return;
     }
-    if (B.has('light', now) || (this.input!.held('light') && this.weapon.moves[this.comboNext ?? this.weapon.light]?.autoRepeat)) {
-      B.consume('light', now);
+    if (B.has('melee', now) || (this.input!.held('melee') && this.weapon.moves[this.comboNext ?? this.weapon.light]?.autoRepeat)) {
+      B.consume('melee', now);
       const id = this.comboNext && w.time <= this.comboUntil ? this.comboNext : this.weapon.light;
       this.startMove(w, id);
     }
@@ -331,8 +331,12 @@ export class Player extends Actor {
     const B = this.input!.buffer;
     if (t >= m.dashCancelFrom && B.has('dash', now) && this.dashCharges >= 1) { B.consume('dash', now); this.startDash(w, this.input!.move()); return; }
     if (t >= m.comboCancelFrom) {
-      if (B.has('light', now) && m.next) { B.consume('light', now); this.startMove(w, m.next); return; }
-      if (B.has('heavy', now) || B.has('special', now)) { this.state = 'free'; this.endMove(w); this.tryActions(w, now, true); if (this.state !== 'free') return; }
+      if (B.has('melee', now) && m.next) { B.consume('melee', now); this.startMove(w, m.next); return; }
+      if (B.has('heavy', now) || B.has('core', now)) { this.state = 'free'; this.endMove(w); this.tryActions(w, now, true); if (this.state !== 'free') return; }
+    }
+    // Breaker: holding melee through light1 rolls into the charged heavy (no extra binding needed)
+    if (t >= totalMs(m) && m.id === 'light1' && this.input!.held('melee') && !B.has('melee', now)) {
+      this.endMove(w); this.state = 'charge'; this.stateMs = 0; this.chargeMs = 0; this.chargeLevel = 0; return;
     }
     if (t >= totalMs(m)) {
       this.comboUntil = w.time + this.weapon.comboGraceMs / 1000;

@@ -4,7 +4,8 @@
  */
 import type { BossId, Cost, PlanetId, Rarity, RoomKind, WeaponArchetype } from '../systems/types';
 
-export type QuestGiver = 'ilo' | 'maren' | 'cinder';
+/** NPC ids, or a rescued survivor id (crew_*) for Quarters quests. */
+export type QuestGiver = 'ilo' | 'maren' | 'cinder' | 'okoro' | 'juno' | `crew_${string}`;
 
 export type QuestObjective =
   | { type: 'kill'; count: number; enemyId?: string; planet?: PlanetId; weapon?: WeaponArchetype; elite?: boolean }
@@ -16,7 +17,11 @@ export type QuestObjective =
   | { type: 'itemFound'; count: number; minRarity: Rarity }
   | { type: 'returns'; count: number }
   | { type: 'secrets'; count: number }
-  | { type: 'upgrade'; level: number };
+  | { type: 'upgrade'; level: number }
+  | { type: 'rescue'; count: number; planet?: PlanetId }
+  | { type: 'gates'; count: number; planet?: PlanetId }
+  | { type: 'coreLevels'; count: number }
+  | { type: 'repairs'; count: number };
 
 export interface QuestReward extends Cost {
   blueprint?: string;
@@ -30,7 +35,7 @@ export interface QuestDef {
   desc: string;
   objective: QuestObjective;
   reward: QuestReward;
-  requires?: { quests?: string[]; bosses?: BossId[]; unlocks?: string[]; minRuns?: number };
+  requires?: { quests?: string[]; bosses?: BossId[]; unlocks?: string[]; minRuns?: number; crew?: string[]; meta?: Record<string, number> };
 }
 
 export const QUESTS: QuestDef[] = [
@@ -98,31 +103,83 @@ export const QUESTS: QuestDef[] = [
     desc: 'Bring any piece of gear to upgrade level 2. Learn what the steel costs.',
     objective: { type: 'upgrade', level: 2 }, reward: { materials: { slag: 10, filament: 2 } } },
   { id: 'cinder_blade', giver: 'cinder', title: 'Edge Discipline',
-    desc: 'Forty kills with a blade. Learn its rhythm before you learn another.',
-    objective: { type: 'kill', count: 40, weapon: 'blade' }, reward: { ash: 25, materials: { slag: 8 } } },
+    desc: 'Forty kills with a carbine. Learn its rhythm before you learn another.',
+    objective: { type: 'kill', count: 40, weapon: 'carbine' }, reward: { ash: 25, materials: { slag: 8 } } },
   { id: 'cinder_glaive', giver: 'cinder', title: 'Reach and Return',
-    desc: 'Fifty kills with a glaive. Keep them at the end of the haft.',
-    objective: { type: 'kill', count: 50, weapon: 'glaive' }, reward: { ash: 40, blueprint: 'bp_undertow' },
-    requires: { unlocks: ['weapon:glaive'] } },
+    desc: 'Fifty kills with a scattergun. Let them get close. Then do not.',
+    objective: { type: 'kill', count: 50, weapon: 'scatter' }, reward: { ash: 40, blueprint: 'bp_undertow' },
+    requires: { unlocks: ['weapon:scatter'] } },
   { id: 'cinder_maul', giver: 'cinder', title: 'Weight of Stars',
-    desc: 'Fifty kills with a maul. Let gravity do half the work.',
-    objective: { type: 'kill', count: 50, weapon: 'maul' }, reward: { ash: 50, blueprint: 'bp_anvil_kesh' },
-    requires: { unlocks: ['weapon:maul'] } },
+    desc: 'Fifty kills with a launcher. Let the arc do half the work.',
+    objective: { type: 'kill', count: 50, weapon: 'launcher' }, reward: { ash: 50, blueprint: 'bp_anvil_kesh' },
+    requires: { unlocks: ['weapon:launcher'] } },
   { id: 'cinder_coil', giver: 'cinder', title: 'Line of Fire',
-    desc: 'Fifty kills with a coil repeater. Distance is a kind of armour.',
-    objective: { type: 'kill', count: 50, weapon: 'coil' }, reward: { ash: 50, blueprint: 'bp_choirwire' },
-    requires: { unlocks: ['weapon:coil'] } },
+    desc: 'Fifty kills with an arc projector. Make the current choose a path.',
+    objective: { type: 'kill', count: 50, weapon: 'arc' }, reward: { ash: 50, blueprint: 'bp_choirwire' },
+    requires: { unlocks: ['weapon:arc'] } },
   { id: 'cinder_fangs', giver: 'cinder', title: 'Twin Teeth',
-    desc: 'Fifty kills with the fangs. Never stop moving.',
-    objective: { type: 'kill', count: 50, weapon: 'fangs' }, reward: { ash: 60, blueprint: 'bp_gravetooth' },
-    requires: { unlocks: ['weapon:fangs'] } },
+    desc: 'Fifty kills with a rail. One breath, one shot.',
+    objective: { type: 'kill', count: 50, weapon: 'rail' }, reward: { ash: 60, blueprint: 'bp_gravetooth' },
+    requires: { unlocks: ['weapon:rail'] } },
   { id: 'cinder_elites', giver: 'cinder', title: 'Proof of Mettle',
     desc: 'Defeat ten elites. Bring me the dents in your armour as proof.',
     objective: { type: 'kill', count: 10, elite: true }, reward: { ash: 45, materials: { emberglass: 2 } },
     requires: { minRuns: 2 } },
-  { id: 'cinder_deep', giver: 'cinder', title: 'Into the Boss Floor',
-    desc: 'Reach the Crucible floor of Ashkar. I need a reading of the heat down there.',
+  { id: 'cinder_deep', giver: 'cinder', title: 'Into the Gate Floor',
+    desc: 'Reach the gate-core floor of Ashkar. I need a reading of the heat down there.',
     objective: { type: 'floor', planet: 'ashkar', floor: 2 }, reward: { ash: 20, materials: { slag: 6 } } },
+
+  // ---------------------------------------------------------------- Dr. Sefa Okoro — Medbay / Ash Core
+  { id: 'okoro_listen', giver: 'okoro', title: 'What It Hears',
+    desc: 'Absorb a machine fragment into the Ash Core under observation. I need to see what it does to you.',
+    objective: { type: 'coreLevels', count: 1 }, reward: { fragments: 2, ash: 15 }, requires: { meta: { repair_medbay: 1 } } },
+  { id: 'okoro_chorus', giver: 'okoro', title: 'A Chorus of Strangers',
+    desc: 'Six absorptions. Six memories that are not yours. Tell me if you start dreaming in their voices.',
+    objective: { type: 'coreLevels', count: 6 }, reward: { fragments: 4, ash: 40 }, requires: { quests: ['okoro_listen'] } },
+  { id: 'okoro_wardens', giver: 'okoro', title: 'The Warden\'s Heart',
+    desc: 'Bring back fragments from a gate-core warden. Living machinery that old should not exist.',
+    objective: { type: 'boss', bossId: 'crucible_saint' }, reward: { fragments: 3, materials: { filament: 3 } },
+    requires: { quests: ['okoro_listen'] } },
+
+  // ---------------------------------------------------------------- Juno — Engineering
+  { id: 'juno_patchwork', giver: 'juno', title: 'Patchwork',
+    desc: 'This ship is held together with tape and spite. Help me repair one deck.',
+    objective: { type: 'repairs', count: 1 }, reward: { scrap: 60, materials: { slag: 6 } } },
+  { id: 'juno_gates', giver: 'juno', title: 'Gate Telemetry',
+    desc: 'Activate three Circuit gates. I want readings of what is powering them.',
+    objective: { type: 'gates', count: 3 }, reward: { ash: 35, fragments: 1 } },
+  { id: 'juno_full_ship', giver: 'juno', title: 'Lights On, Every Deck',
+    desc: 'Repair every damaged deck. I want to walk the Last Ember end to end without a torch.',
+    objective: { type: 'repairs', count: 3 }, reward: { ash: 80, cores: 1 }, requires: { quests: ['juno_patchwork'] } },
+
+  // ---------------------------------------------------------------- Crew (Quarters & Mess)
+  { id: 'ilo_survivors', giver: 'ilo', title: 'Distress Signals',
+    desc: 'There are survivors on the gate worlds. The bridge is picking up their beacons. Bring someone home.',
+    objective: { type: 'rescue', count: 1 }, reward: { ash: 30 } },
+  { id: 'crew_tamsin_gate', giver: 'crew_tamsin', title: 'The Lift to Gate 4',
+    desc: 'Activate the Circuit gate on Ashkar\'s boss floor. I need to know where the lift was going.',
+    objective: { type: 'gates', count: 1, planet: 'ashkar' }, reward: { ash: 30, materials: { filament: 2 } },
+    requires: { crew: ['crew_tamsin'] } },
+  { id: 'crew_bram_mites', giver: 'crew_bram', title: 'Pest Control',
+    desc: 'Ember mites got into my spice crates. Again. Forty of them.',
+    objective: { type: 'kill', count: 40, enemyId: 'ember_mite' }, reward: { scrap: 90, ash: 20 },
+    requires: { crew: ['crew_bram'] } },
+  { id: 'crew_wren_pages', giver: 'crew_wren', title: 'The Book I Went Down For',
+    desc: 'Find three Ulun fragments. One of them is the one I drowned for.',
+    objective: { type: 'lore', count: 3, planet: 'ulun' }, reward: { ash: 45, blueprint: 'bp_undertow' },
+    requires: { crew: ['crew_wren'] } },
+  { id: 'crew_ferro_rescue', giver: 'crew_ferro', title: 'Unfinished Maintenance',
+    desc: 'MORE CREW = MORE MAINTENANCE. REQUEST: rescue two additional survivors.',
+    objective: { type: 'rescue', count: 2 }, reward: { materials: { slag: 10, filament: 4 } },
+    requires: { crew: ['crew_ferro'] } },
+  { id: 'crew_sabine_map', giver: 'crew_sabine', title: 'Map of the Rings',
+    desc: 'Reach the deepest floor of Verge. I need one more reading to finish the map.',
+    objective: { type: 'floor', planet: 'verge', floor: 2 }, reward: { ash: 80, fragments: 3 },
+    requires: { crew: ['crew_sabine'] } },
+  { id: 'crew_ishmael_regent', giver: 'crew_ishmael', title: 'Old Contract',
+    desc: 'The corp sent me to recover the Regent\'s crown. I never made it. Finish the job.',
+    objective: { type: 'boss', bossId: 'last_regent' }, reward: { ash: 100, fragments: 5 },
+    requires: { crew: ['crew_ishmael'] } },
 ];
 
 export const QUEST_DEFS: Record<string, QuestDef> = Object.fromEntries(QUESTS.map((q) => [q.id, q]));

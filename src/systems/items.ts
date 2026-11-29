@@ -1,7 +1,7 @@
 /**
  * Item generation and per-item helpers (names, stat changes, triggers, weapon info).
  */
-import { BASES_BY_SLOT, getBase, ITEM_BASES, type ItemBase } from '../data/items';
+import { BASES_BY_SLOT, getBase, ITEM_BASES, type GunProfile, type ItemBase } from '../data/items';
 import {
   ALL_MODS, getModDef, MAX_ILVL, MOD_DEFS, RARITY_RULES, formatModText, type ModDef, type ModKind, type ModTier,
 } from '../data/modifiers';
@@ -124,16 +124,18 @@ export function scaledImplicits(item: ItemInstance): StatChange[] {
 
 export interface WeaponInfo {
   archetype: WeaponArchetype;
+  /** gun base profile (fire rate, heat per shot, spread, projectile speed, pellets, pierce) */
+  gun: GunProfile;
   /** final weapon damage multiplier (base × ilvl × upgrade) */
   damage: number;
   speed: number;
 }
 
 export function weaponInfo(item: ItemInstance | null): WeaponInfo {
-  if (!item) return { archetype: 'blade', damage: 0.8, speed: 1 }; // bare-handed fallback
+  if (!item) return { archetype: 'carbine', damage: 0.8, speed: 1, gun: getBase('carbine_ash').gun! }; // fallback
   const base = getBase(item.baseId);
   const damage = (base.damage ?? 1) * (1 + ILVL_WEAPON_GROWTH * ((item.ilvl ?? 1) - 1)) * (1 + UPGRADE_WEAPON_GROWTH * item.level);
-  return { archetype: base.archetype ?? 'blade', damage: Number(damage.toFixed(4)), speed: base.speed ?? 1 };
+  return { archetype: base.archetype ?? 'carbine', damage: Number(damage.toFixed(4)), speed: base.speed ?? 1, gun: base.gun ?? getBase('carbine_ash').gun! };
 }
 
 /** All stat changes an item contributes (implicits, weapon base, mods). */
@@ -142,7 +144,7 @@ export function itemStatChanges(item: ItemInstance): StatChange[] {
   if (item.slot === 'weapon') {
     const w = weaponInfo(item);
     out.push({ stat: 'damageMult', op: 'more', value: w.damage - 1 });
-    out.push({ stat: 'attackSpeed', op: 'more', value: w.speed - 1 });
+    out.push({ stat: 'fireRate', op: 'more', value: w.speed - 1 });
   }
   for (const m of item.mods) {
     const def = MOD_DEFS[m.id];

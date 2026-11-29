@@ -242,7 +242,7 @@ export type IconId =
 
 export type ScreenId =
   | 'title' | 'pause' | 'settings' | 'inventory' | 'shop' | 'smith' | 'hearth' | 'starchart'
-  | 'augment' | 'dialogue' | 'summary' | 'journal' | 'map' | 'confirm';
+  | 'augment' | 'dialogue' | 'summary' | 'journal' | 'map' | 'confirm' | 'hangar' | 'engineering' | 'medbay' | 'training';
 
 export interface TitleView {
   canContinue: boolean;
@@ -326,7 +326,48 @@ export interface PlanetView {
   rewards: Array<{ icon: IconId; label: string }>;
   expeditions?: number;
 }
-export interface StarChartView { planets: PlanetView[]; selected?: PlanetId }
+export interface DistressSignal { id: string; planet: PlanetId; title: string; desc: string; reward?: string; urgent?: boolean }
+export interface StarChartView {
+  planets: PlanetView[];
+  selected?: PlanetId;
+  /** optional distress signals / side missions, listed under their planet */
+  signals?: DistressSignal[];
+  /** 'Circuit gates restored 2/9' */
+  status?: string;
+}
+
+/** Hangar deploy confirmation (loadout summary before the drop). */
+export interface HangarView {
+  planet: string; // 'Ashkar'
+  mission: string; // 'Recover the Foundry gate core'
+  signal?: string | null;
+  loadout: { weapon: ItemView | null; armor: ItemView | null; charm: ItemView | null };
+  coreAbility: string; // 'Ash Pulse'
+  warnings?: string[]; // 'Armor below recommended tier'
+  threat: number;
+  cargo?: Array<{ icon: IconId; label: string; amount?: string }>; // recovered cargo from last run
+}
+
+/** Engineering (ship repairs, reactor upgrades, region unlocks) and Medbay core upgrades share the tree view. */
+export interface UpgradeTreeView extends HearthView {
+  title?: string; // 'ENGINEERING'
+  keeper?: string; // 'Juno'
+  /** tree branch labels per column */
+  columns?: string[];
+}
+
+export interface MemoryFragment { id: string; title: string; source: string; body: string; read?: boolean; locked?: boolean }
+export interface MedbayView {
+  core: UpgradeTreeView;
+  memories: MemoryFragment[];
+  /** 0..1 Ash Core integrity / sync shown on the core diagram */
+  sync?: number;
+}
+
+export interface TrainingView {
+  weapons: ItemView[];
+  sims: Array<{ id: string; name: string; desc: string; best?: string; locked?: boolean }>;
+}
 
 export interface AugmentOffer {
   id: string;
@@ -408,6 +449,10 @@ export type UIAction =
   | { type: 'augment.choose'; id: string; index: number } | { type: 'augment.reroll' }
   | { type: 'dialogue.advance' } | { type: 'dialogue.choose'; id: string; index: number }
   | { type: 'summary.continue' }
+  | { type: 'starchart.signal'; id: string }
+  | { type: 'hangar.deploy' } | { type: 'hangar.loadout' }
+  | { type: 'engineering.unlock'; id: string } | { type: 'medbay.unlock'; id: string } | { type: 'medbay.read'; id: string }
+  | { type: 'training.weapon'; uid: string } | { type: 'training.sim'; id: string }
   | { type: 'journal.track'; questId: string }
   | { type: 'confirm.yes'; tag: string } | { type: 'confirm.no'; tag: string }
   /** a screen asked to be closed (it has already been popped by the manager) */

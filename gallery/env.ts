@@ -6,11 +6,12 @@
  */
 import { renderMapLayers, listPropKinds, getPropSprite, getDoorSprite, type MapLayers } from '@/art/env';
 import { sampleFor, sampleLab } from '@/art/env/samples';
+import { buildHubMap } from '@/art/env/hubmap';
 import { getCharacterSheet } from '@/art/characters';
 import { TILE, LOGICAL_W, LOGICAL_H, type BiomeId, type LogicalMap } from '@/shared/types';
 
 const q = new URLSearchParams(location.search);
-const BIOMES = ['labgame', 'lab', 'hub', 'ashkar', 'ulun', 'verge'];
+const BIOMES = ['labgame', 'lab', 'hub', 'hub0', 'hub1', 'ashkar', 'ulun', 'verge'];
 let biome = q.get('biome') ?? 'ashkar';
 let mode = q.get('mode') ?? 'lit';
 const fixedT = q.has('t') ? +q.get('t')! : null;
@@ -38,7 +39,7 @@ const hunter = (() => {
 const actors: Array<{ x: number; y: number }> = [];
 
 function load() {
-  map = biome === 'labgame' ? sampleLab() : sampleFor(biome as BiomeId);
+  map = biome === 'labgame' ? sampleLab() : biome.startsWith('hub') ? buildHubMap(biome === 'hub' ? 2 : +biome[3]) : sampleFor(biome as BiomeId);
   const t0 = performance.now();
   layers = renderMapLayers(map);
   bakeMs = performance.now() - t0;
@@ -46,7 +47,7 @@ function load() {
   camY = q.has('y') ? +q.get('y')! * TILE : (map.h * TILE) / 2;
   actors.length = 0;
   // hunters next to walls, cover, pit and liquid to judge scale/occlusion
-  const spots = biome === 'labgame' ? [[12, 12], [10, 8.6], [19, 6.9], [20, 16.4], [6, 2.9], [20, 22.7]] : biome === 'hub' ? [[10, 10], [18, 9.5], [36, 7]] : [[8, 5.6], [10, 8.9], [16, 9], [20, 16.3], [7, 25.4], [15, 30], [20, 24.6]];
+  const spots = biome === 'labgame' ? [[12, 12], [10, 8.6], [19, 6.9], [20, 16.4], [6, 2.9], [20, 22.7]] : biome.startsWith('hub') ? [[40, 51], [36, 47.5], [40, 12], [44, 27], [12, 30]] : [[8, 5.6], [10, 8.9], [16, 9], [20, 16.3], [7, 25.4], [15, 30], [20, 24.6]];
   for (const [x, y] of spots) actors.push({ x: x * TILE, y: y * TILE });
   drawBar();
 }
@@ -122,7 +123,7 @@ function drawBar() {
 function sheet() {
   const root = document.getElementById('sheet')!;
   root.innerHTML = '';
-  const b = (biome === 'labgame' ? 'lab' : biome) as BiomeId;
+  const b = (biome === 'labgame' ? 'lab' : biome.startsWith('hub') ? 'hub' : biome) as BiomeId;
   const kinds = listPropKinds(b);
   const cv = document.createElement('canvas'); cv.width = 640; cv.height = 220;
   const g = cv.getContext('2d')!; g.fillStyle = '#1c2a46'; g.fillRect(0, 0, 640, 220);

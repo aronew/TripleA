@@ -4,7 +4,7 @@
  */
 export type Action =
   | 'up' | 'down' | 'left' | 'right'
-  | 'light' | 'heavy' | 'dash' | 'special' | 'interact'
+  | 'fire' | 'alt' | 'melee' | 'heavy' | 'dash' | 'core' | 'vent' | 'interact'
   | 'inventory' | 'map' | 'pause'
   | 'devPanel' | 'devHitbox'
   | 'w1' | 'w2' | 'w3' | 'w4' | 'w5';
@@ -14,14 +14,14 @@ export const BUFFER_MS = 150;
 
 export const DEFAULT_KEYMAP: Record<Action, string[]> = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-  light: ['Mouse0', 'KeyJ'], heavy: ['Mouse2', 'KeyK'], dash: ['Space'], special: ['KeyQ', 'ShiftLeft', 'ShiftRight'],
+  fire: ['Mouse0'], alt: ['Mouse2'], melee: ['KeyF'], heavy: [], dash: ['Space'], core: ['KeyQ'], vent: ['KeyR'],
   interact: ['KeyE'], inventory: ['Tab', 'KeyI'], map: ['KeyM'], pause: ['Escape'],
   devPanel: ['F1', 'Backquote'], devHitbox: ['F2'],
   w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], w4: ['Digit4'], w5: ['Digit5'],
 };
 /** Standard-mapping gamepad button indices. */
 export const DEFAULT_PADMAP: Partial<Record<Action, number[]>> = {
-  light: [2], heavy: [3], dash: [0, 6], special: [5, 7], interact: [1], pause: [9], inventory: [8], map: [],
+  fire: [7], alt: [6], melee: [1], dash: [0], core: [5], vent: [2], interact: [3], pause: [9], inventory: [8], map: [],
   up: [12], down: [13], left: [14], right: [15],
 };
 
@@ -78,7 +78,7 @@ export class Input {
     const up = (code: string) => { this.rawHeld.delete(code); this.pendingRelease.add(code); };
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
-      if (['Tab', 'Space', 'F1', 'F2', 'Backquote', 'ArrowUp', 'ArrowDown'].includes(e.code) || e.code.startsWith('Digit')) e.preventDefault();
+      if (['Tab', 'Space', 'F1', 'F2', 'Backquote', 'ArrowUp', 'ArrowDown', 'KeyF'].includes(e.code) || e.code.startsWith('Digit')) e.preventDefault();
       down(e.code);
     });
     window.addEventListener('keyup', (e) => up(e.code));

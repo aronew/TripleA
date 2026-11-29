@@ -347,7 +347,30 @@ const hub = make({
     return 0;
   },
   motif(room, x, y) {
-    if (room.kind !== 'hub' && room.kind !== 'start') return 0;
+    const tid = room.templateId;
+    if (tid === 'hub_training') return lab.motif!(room, x, y, K('ink', 4));
+    if (tid === 'hub_hangar') {
+      // landing pad: painted ring + corner chevrons (hazard zone), worn
+      const q = roomPolar(room, x, y), R = q.R * 0.8, worn = hash2(x >> 1, y >> 1, 9) > 0.78;
+      if (worn) return 0;
+      if (Math.abs(q.r - R) < 1.2) return K('bone', 2);
+      if (Math.abs(q.r - R) < 4 && q.r > R && (Math.floor(q.a * 16) & 1)) return K('ember', 2);
+      return 0;
+    }
+    if (tid === 'hub_bridge') {
+      // command runner down the middle: ink border, teal inlay lines
+      const q = roomPolar(room, x, y), off = Math.abs(q.dx);
+      if (off < 24 && q.dy > -40) return off > 22 ? K('ink', 2) : off > 20 ? K('teal', 2) : (Math.abs(q.dy) % 12 < 1 ? K('teal', 1) : K('ink', 3));
+      return 0;
+    }
+    if (tid === 'hub_engineering') {
+      const q = roomPolar(room, x, y);
+      if (q.r < 56 && q.r > 44) return (Math.floor(q.a * 10) & 1) ? K('ink', 2) : K('ink', 3);
+      if (Math.abs(q.r - 57) < 1) return K('ember', 2);
+      return 0;
+    }
+    if (tid && tid.startsWith('hub_') && tid !== 'hub_quarters') return 0;
+    if (tid !== 'hub_quarters' && room.kind !== 'hub' && room.kind !== 'start') return 0;
     const q = roomPolar(room, x, y);
     // woven hearth rug: filled oval, bone weave with an ember border and a diamond band
     const R = q.R * 0.75, rr = Math.hypot(q.dx, q.dy * 1.6);
@@ -388,6 +411,14 @@ const hub = make({
           return [K('ember', 6), K('ember', 5)];
         }
       }
+      if (k === 'lamp_off' && v >= 5 && v <= 9 && u >= w / 2 - 3 && u <= w / 2 + 2) return [v === 5 || v === 9 ? K('steel', 0) : K('ink', 2), 0];
+      if (k === 'breach' && v >= 3 && v < h - 4) {
+        // hull breach patched with a riveted plate (damaged) — jagged hole edge showing space
+        const cxr = w / 2, dd = Math.hypot(u - cxr, (v - h / 2) * 1.3) + (hash2(u, v, 4) - 0.5) * 3;
+        if (dd < 6) return HUB.state === 0 ? [stars(x * 3, v * 3, 2, 0.08) || K('ink', 0), 0] : [(u + v) % 5 === 0 ? K('steel', 2) : K('bone', 2), 0];
+        if (dd < 8) return [K('ink', 1), 0];
+        if (dd < 9.5) return [K('ember', 1), 0];
+      }
       if (k === 'pipes') {
         const pu = u % 5;
         return [pu === 0 ? K('steel', 2) : pu === 4 ? K('ink', 2) : K('steel', 1), 0];
@@ -405,9 +436,14 @@ const hub = make({
     return [grain(x, v, K('ink', 4), K('ink', 5), 9, 0.15), 0];
   },
   features(tx0, tx1, row) {
-    return layFeatures(tx0, tx1, row, 33, 5, [{ kind: 'window', w: 28, weight: 2 }, { kind: 'lamp', w: 12, weight: 3 }, { kind: 'pipes', w: 15, weight: 1 }]);
+    const fs = layFeatures(tx0, tx1, row, 33, 5, [{ kind: 'window', w: 28, weight: 2 }, { kind: 'lamp', w: 12, weight: 3 }, { kind: 'pipes', w: 15, weight: 1 }, { kind: 'breach', w: 20, weight: HUB.state === 0 ? 2 : HUB.state === 1 ? 1 : 0 }]);
+    // damaged ship: most lamps dead until repaired
+    for (const f of fs) if (f.kind === 'lamp' && f.seed < [0.75, 0.35, 0][HUB.state]) f.kind = 'lamp_off';
+    return fs;
   },
   featureLight(f) {
+    if (f.kind === 'lamp_off') return HUB.state === 0 && f.seed < 0.2 ? { dx: 0, dy: 8, radius: 30, color: 0xcf5114, intensity: 0.4, flicker: 0.8 } : null;
+    if (f.kind === 'breach') return { dx: 0, dy: 10, radius: 40, color: 0x97abc6, intensity: 0.3, flicker: 0.3 };
     if (f.kind === 'lamp') return { dx: 0, dy: 10, radius: 72, color: 0xffb45c, intensity: 0.85, flicker: 0.06 };
     if (f.kind === 'window') return { dx: 0, dy: 10, radius: 48, color: 0x97abc6, intensity: 0.35 };
     return null;
@@ -748,6 +784,9 @@ const verge = make({
   },
 });
 verge.bankPitH = 6;
+
+/** hub growth state used while baking a hub map (0 damaged · 1 partly repaired · 2 restored) */
+export const HUB = { state: 2 };
 
 const STYLES: Record<BiomeId, Style> = { lab, hub, ashkar, ulun, verge };
 export function getStyle(b: BiomeId): Style { return STYLES[b] ?? lab; }

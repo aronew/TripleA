@@ -12,10 +12,13 @@ export type AugmentCategory = 'light' | 'heavy' | 'special' | 'dash' | 'passive'
 export const SLOT_CATEGORIES: readonly AugmentCategory[] = ['light', 'heavy', 'special', 'dash'];
 export type AugmentRarity = 'common' | 'rare' | 'relic';
 
+/** Trigger as authored (params may contain undefined from literal unions; stripped by collectTriggers). */
+export type AugmentTrigger = Omit<TriggerEffect, 'params'> & { params: Record<string, number | string | undefined> };
+
 export interface AugmentLevel {
   text: string;
   stats: StatChange[];
-  triggers: TriggerEffect[];
+  triggers: AugmentTrigger[];
 }
 
 export interface AugmentRequirement {
@@ -69,19 +72,19 @@ const ANY_PATH = (n: number): AugmentRequirement => ({ pathCount: n });
 const CINDER: AugmentDef[] = [
   aug('cinder_light', 'Kindled Edge', 'cinder', 'light', 'common', 'Every cut leaves a coal behind.', (l) => {
     const c = by(l, 0.35, 0.5, 0.65);
-    return { text: `Light hits have ${pct(c)} chance to apply 1 Burn.`, stats: [],
+    return { text: `Primary hits have ${pct(c)} chance to apply 1 Burn.`, stats: [],
       triggers: [{ on: 'light', effect: 'applyStatus', chance: c, params: { status: 'burn', stacks: 1, target: 'target' } }] };
   }),
   aug('cinder_heavy', 'Crucible Swing', 'cinder', 'heavy', 'common', 'Swing like you are pouring molten steel.', (l) => {
     const s = by(l, 2, 3, 3);
     const d = by(l, 0.1, 0.15, 0.25);
-    return { text: `Heavy hits apply ${s} Burn. +${pct(d)} Heavy Damage.`,
+    return { text: `Alt-fire hits apply ${s} Burn. +${pct(d)} Alt-Fire Damage.`,
       stats: [{ stat: 'heavyMult', op: 'inc', value: d }],
       triggers: [{ on: 'heavy', effect: 'applyStatus', params: { status: 'burn', stacks: s, target: 'target' } }] };
   }),
   aug('cinder_special', 'Pyre Wave', 'cinder', 'special', 'common', 'The wave remembers every fire it has touched.', (l) => {
     const d = by(l, 0.6, 0.8, 1.0);
-    return { text: `Specials explode on impact for ${pct(d)} damage, applying 2 Burn.`, stats: [],
+    return { text: `Core abilities explode on impact for ${pct(d)} damage, applying 2 Burn.`, stats: [],
       triggers: [{ on: 'special', effect: 'explode',
         params: { damage: d, radius: 48, damageType: 'fire', at: 'target', status: 'burn', stacks: 2 } }] };
   }),
@@ -104,7 +107,7 @@ const CINDER: AugmentDef[] = [
   }, { requires: ANY_PATH(1) }),
   aug('cinder_capstone', 'Heart of the Pyre', 'cinder', 'capstone', 'relic', 'You are the foundry now.', (l) => {
     const d = by(l, 0.25, 0.32, 0.4);
-    return { text: `Heavy hits detonate Burn: ${pct(d)} damage per stack around the target. +20% Status Potency.`,
+    return { text: `Alt-fire hits detonate Burn: ${pct(d)} damage per stack around the target. +20% Status Potency.`,
       stats: [{ stat: 'statusPower', op: 'inc', value: 0.2 }],
       triggers: [{ on: 'heavy', effect: 'detonateStatus',
         params: { status: 'burn', damagePerStack: d, radius: 44, consume: 1, damageType: 'fire' } }] };
@@ -115,18 +118,18 @@ const CINDER: AugmentDef[] = [
 const ARC: AugmentDef[] = [
   aug('arc_light', 'Static Lash', 'arc', 'light', 'common', 'Each strike leaves the air tasting of copper.', (l) => {
     const c = by(l, 0.3, 0.45, 0.6);
-    return { text: `Light hits have ${pct(c)} chance to apply Shock.`, stats: [],
+    return { text: `Primary hits have ${pct(c)} chance to apply Shock.`, stats: [],
       triggers: [{ on: 'light', effect: 'applyStatus', chance: c, params: { status: 'shock', stacks: 1, target: 'target' } }] };
   }),
   aug('arc_heavy', 'Thunderhead', 'arc', 'heavy', 'common', 'The heavy blow is only the first note.', (l) => {
     const j = by(l, 2, 3, 4);
-    return { text: `Heavy hits chain lightning to ${j} enemies for 35% damage.`, stats: [],
+    return { text: `Alt-fire hits chain lightning to ${j} enemies for 35% damage.`, stats: [],
       triggers: [{ on: 'heavy', effect: 'chain',
         params: { jumps: j, damage: 0.35, range: 80, damageType: 'arc', status: 'shock' } }] };
   }),
   aug('arc_special', 'Storm Sigil', 'arc', 'special', 'common', 'Draw the sigil once. The storm does the rest.', (l) => {
     const d = by(l, 0.5, 0.7, 0.9);
-    return { text: `Specials release a shockwave for ${pct(d)} damage that Shocks.`, stats: [],
+    return { text: `Core abilities release a shockwave for ${pct(d)} damage that Shocks.`, stats: [],
       triggers: [{ on: 'special', effect: 'shockwave',
         params: { damage: d, radius: 72, knockback: 80, damageType: 'arc', status: 'shock', stacks: 2 } }] };
   }),
@@ -161,20 +164,20 @@ const REND: AugmentDef[] = [
   aug('rend_light', 'Thousand Cuts', 'rend', 'light', 'common', 'None of them fatal. All of them together.', (l) => {
     const s = by(l, 1, 1, 2);
     const c = by(l, 0.02, 0.04, 0.05);
-    return { text: `Light crits apply ${s} Rend. +${pct(c)} Crit Chance.`,
+    return { text: `Primary crits apply ${s} Rend. +${pct(c)} Crit Chance.`,
       stats: [{ stat: 'critChance', op: 'flat', value: c }],
       triggers: [{ on: 'crit', effect: 'applyStatus', params: { status: 'rend', stacks: s, target: 'target', attack: 'light' } }] };
   }),
   aug('rend_heavy', 'Opening Wound', 'rend', 'heavy', 'common', 'Find the seam. Widen it.', (l) => {
     const s = by(l, 2, 2, 3);
     const m = by(l, 0.15, 0.25, 0.35);
-    return { text: `Heavy hits apply ${s} Rend. +${pct(m)} Crit Damage.`,
+    return { text: `Alt-fire hits apply ${s} Rend. +${pct(m)} Crit Damage.`,
       stats: [{ stat: 'critMult', op: 'flat', value: m }],
       triggers: [{ on: 'heavy', effect: 'applyStatus', params: { status: 'rend', stacks: s, target: 'target' } }] };
   }),
   aug('rend_special', 'Red Rite', 'rend', 'special', 'common', 'A ritual older than the station.', (l) => {
     const c = by(l, 0.25, 0.35, 0.5);
-    return { text: `Specials grant +${pct(c)} Crit Chance for 3s.`, stats: [],
+    return { text: `Core abilities grant +${pct(c)} Crit Chance for 3s.`, stats: [],
       triggers: [{ on: 'special', effect: 'damageBuff', params: { stat: 'critChance', mult: c, duration: 3 } }] };
   }),
   aug('rend_dash', "Hunter's Feint", 'rend', 'dash', 'common', 'They see you leave. They never see you return.', (l) => {
@@ -207,18 +210,18 @@ const REND: AugmentDef[] = [
 const GRAVITY: AugmentDef[] = [
   aug('gravity_light', 'Weighted Strikes', 'gravity', 'light', 'common', 'Each blow carries the mass of a dead star.', (l) => {
     const c = by(l, 0.3, 0.45, 0.6);
-    return { text: `Light hits have ${pct(c)} chance to apply Slow.`, stats: [],
+    return { text: `Primary hits have ${pct(c)} chance to apply Slow.`, stats: [],
       triggers: [{ on: 'light', effect: 'applyStatus', chance: c, params: { status: 'slow', stacks: 1, target: 'target' } }] };
   }),
   aug('gravity_heavy', 'Collapse', 'gravity', 'heavy', 'common', 'Everything falls toward you eventually.', (l) => {
     const r = by(l, 64, 80, 96);
-    return { text: `Heavy hits pull enemies within ${r}px toward the target and Slow them.`, stats: [],
+    return { text: `Alt-fire hits pull enemies within ${r}px toward the target and Slow them.`, stats: [],
       triggers: [{ on: 'heavy', effect: 'shockwave', cooldown: 0.4,
         params: { damage: 0.2, radius: r, knockback: -200, at: 'target', status: 'slow', stacks: 1 } }] };
   }),
   aug('gravity_special', 'Singularity', 'gravity', 'special', 'common', 'A pinhole in the world, briefly.', (l) => {
     const d = by(l, 0.4, 0.6, 0.8);
-    return { text: `Specials create a gravity well that pulls, Slows and deals ${pct(d)} damage.`, stats: [],
+    return { text: `Core abilities create a gravity well that pulls, Slows and deals ${pct(d)} damage.`, stats: [],
       triggers: [{ on: 'special', effect: 'shockwave',
         params: { damage: d, radius: 96, knockback: -260, at: 'target', status: 'slow', stacks: 2, duration: 1.5 } }] };
   }),
@@ -252,17 +255,17 @@ const GRAVITY: AugmentDef[] = [
 const BULWARK: AugmentDef[] = [
   aug('bulwark_light', 'Riposte Rhythm', 'bulwark', 'light', 'common', 'Strike, and let the strike defend you.', (l) => {
     const a = by(l, 3, 4, 5);
-    return { text: `Light hits grant ${a} Shield (max ${a * 5}).`, stats: [],
+    return { text: `Primary hits grant ${a} Shield (max ${a * 5}).`, stats: [],
       triggers: [{ on: 'light', effect: 'shield', cooldown: 0.3, params: { amount: a, duration: 5, max: a * 5 } }] };
   }),
   aug('bulwark_heavy', 'Bastion Blow', 'bulwark', 'heavy', 'common', 'The best wall is one that hits back.', (l) => {
     const a = by(l, 8, 12, 16);
-    return { text: `Heavy hits grant ${a} Shield and knock enemies back.`, stats: [],
+    return { text: `Alt-fire hits grant ${a} Shield and knock enemies back.`, stats: [],
       triggers: [{ on: 'heavy', effect: 'shield', cooldown: 0.5, params: { amount: a, duration: 6, max: a * 3 } }] };
   }),
   aug('bulwark_special', 'Aegis Pulse', 'bulwark', 'special', 'common', 'The station\'s old shield-tech, bound to your wrist.', (l) => {
     const a = by(l, 15, 22, 30);
-    return { text: `Specials grant ${a} Shield and repel nearby enemies.`, stats: [],
+    return { text: `Core abilities grant ${a} Shield and repel nearby enemies.`, stats: [],
       triggers: [
         { on: 'special', effect: 'shield', params: { amount: a, duration: 6, max: a * 2 } },
         { on: 'special', effect: 'shockwave', params: { damage: 0.2, radius: 56, knockback: 220 } },

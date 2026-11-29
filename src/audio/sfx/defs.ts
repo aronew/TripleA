@@ -3,8 +3,9 @@ import { PLAYER_SFX } from './player';
 import { WEAPON_SFX } from './weapons';
 import { COMBAT_SFX } from './combat';
 import { WORLD_SFX, BOSS_SFX, UI_SFX } from './world';
+import { GUN_SFX } from './guns';
 
-export const SFX_DEFS: SfxTable = { ...PLAYER_SFX, ...WEAPON_SFX, ...COMBAT_SFX, ...WORLD_SFX, ...BOSS_SFX, ...UI_SFX };
+export const SFX_DEFS: SfxTable = { ...PLAYER_SFX, ...WEAPON_SFX, ...COMBAT_SFX, ...WORLD_SFX, ...BOSS_SFX, ...UI_SFX, ...GUN_SFX };
 
 /** Optional alias ids → [base id, explicit variant]. */
 export const SFX_ALIASES: Record<string, [string, number]> = {

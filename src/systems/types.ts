@@ -55,6 +55,8 @@ export interface Wallet {
   scrap: number;
   ash: number;
   cores: number;
+  /** machine fragments absorbed by the Ash Core (Medbay currency; kept always) */
+  fragments: number;
   materials: Materials;
 }
 
@@ -62,6 +64,7 @@ export interface Cost {
   scrap?: number;
   ash?: number;
   cores?: number;
+  fragments?: number;
   materials?: Partial<Materials>;
 }
 
@@ -104,6 +107,10 @@ export type GameEvent =
   | { type: 'augmentChosen'; id: string }
   | { type: 'itemUpgraded'; level: number }
   | { type: 'runStarted'; planet: PlanetId }
+  | { type: 'survivorRescued'; id: string; planet: PlanetId }
+  | { type: 'gateActivated'; planet: PlanetId; floor: number }
+  | { type: 'coreAbsorbed'; nodeId: string; level: number }
+  | { type: 'deckRepaired'; deck: string }
   | { type: 'died'; planet: PlanetId; floor: number }
   | { type: 'returned'; planet: PlanetId; floor: number };
 
@@ -123,6 +130,10 @@ export interface LifetimeStats {
   itemsFound: Partial<Record<Rarity, number>>;
   secretsFound: number;
   highestUpgrade: number;
+  survivorsRescued: number;
+  gatesActivated: number;
+  coreLevels: number;
+  decksRepaired: number;
   lastOutcome: 'none' | 'died' | 'returned';
 }
 
@@ -156,6 +167,10 @@ export interface RunState {
   ash: number;
   /** Cores picked up this run (kept always) */
   cores: number;
+  /** machine fragments absorbed this run (kept always) */
+  fragments: number;
+  /** survivors rescued this run (they board the dropship: kept always) */
+  rescued: string[];
   /** Materials from in-run salvage (carried: lost on death) */
   materials: Materials;
   /** blueprints found this run (kept always) */
@@ -193,6 +208,10 @@ export interface SaveData {
   unlocks: string[];
   blueprints: string[];
   progress: ProgressState;
+  /** Ash Core node id -> level (Medbay) */
+  core: Record<string, number>;
+  /** rescued survivor ids (crew aboard The Last Ember) */
+  crew: string[];
   /** monotonically increasing counter for deterministic seeds/uids */
   counter: number;
   /** optional in-progress run snapshot (engine may persist mid-run) */
@@ -200,7 +219,7 @@ export interface SaveData {
 }
 
 export interface SummaryLine {
-  kind: 'ash' | 'cores' | 'scrap' | 'materials' | 'item' | 'equipped' | 'augment' | 'blueprint' | 'lore' | 'quest';
+  kind: 'ash' | 'cores' | 'fragments' | 'crew' | 'scrap' | 'materials' | 'item' | 'equipped' | 'augment' | 'blueprint' | 'lore' | 'quest';
   label: string;
   amount?: number;
   item?: ItemInstance;

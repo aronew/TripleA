@@ -17,7 +17,7 @@ import { RAMPS } from '@/art/core/palette';
 import { hash2 } from '@/art/core/pixel';
 
 const q = new URLSearchParams(location.search);
-const sheetName = q.get('sheet') ?? 'hunter';
+const sheetName = q.get('sheet') ?? 'rook';
 const section = q.get('section') ?? 'all';
 const freezeT = q.has('t') ? +q.get('t')! : null;
 const ovFacing = (q.get('facing') ?? 'side') as Facing;
@@ -35,7 +35,7 @@ const link = (over: Record<string, string>) => {
   for (const [k, v] of Object.entries(over)) p.set(k, v);
   return '?' + p.toString();
 };
-document.getElementById('sheets')!.innerHTML = listCharacterSheets().filter((n) => n === 'hunter' || n.startsWith('npc_'))
+document.getElementById('sheets')!.innerHTML = listCharacterSheets().filter((n) => n.startsWith('rook') || n.startsWith('npc_'))
   .map((n) => `<a class="${n === sheetName ? 'on' : ''}" href="${link({ sheet: n, anim: 'idle' })}">${n}</a>`).join('') +
   ['all', 'live', 'contact', 'overview', 'mock'].map((s) => `<a class="${s === section ? 'on' : ''}" href="${link({ section: s })}">[${s}]</a>`).join('');
 document.getElementById('anims')!.innerHTML = animKeys.map((k) => `<a class="${k === animKey ? 'on' : ''}" href="${link({ anim: k })}">${k}</a>`).join('');

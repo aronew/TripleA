@@ -1,0 +1,292 @@
+/**
+ * crucible_saint — Ashkar boss (160×160, origin 80,150). Warden of the Ashkar Circuit gate core:
+ * a colossal pontiff-machine — bell robe of foundry plate on the ground, a mitre crown, a broken
+ * Circuit gate ring as its halo, a forge-hammer sceptre in the near hand and a molten crucible
+ * cradled in the far arm. Its chest holds the GATE CORE behind iron ribs.
+ *
+ * Weak points (emissive): P1 — the crucible's molten surface flares during pour/rain; the chest
+ * core glows through the rib gaps. P2 — ribs torn open: the gate core (cyan-white, the only bright
+ * cyan on an enemy, allowed for weak points) is exposed in every P2 anim.
+ */
+import type { BakedSheet } from '@/shared/types';
+import type { PixelCanvas } from '@/art/core/pixel';
+import {
+  Frame, R, K, sEllipse, sCapsule, sPoly, finish, sideSheet, intent, heat, arcBand, shatter, lerp,
+  machineBurst, hitSparks, type AnimDef,
+} from '../enemies/lib';
+
+const W = 160, OX = 80, OY = 150;
+const IRON = R(['ink', 2], ['ember', 0], ['bone', 2]);
+const IRON_D = R(['ink', 1], ['ink', 3], ['ember', 0]);
+const ROBE = R(['ink', 1], ['ink', 3], ['bone', 1]);
+const GILT = R(['ember', 1], ['ember', 3], ['ember', 5]);       // tarnished brass trim
+const BASALT = R(['ink', 2], ['steel', 0], ['steel', 1]);
+
+type Pt = [number, number];
+interface Pose {
+  dx: number; dy: number;      // torso offset (lean/crouch)
+  h1: number; h2: number;      // hammer arm angles
+  hRot: number;                // hammer head direction (shaft angle)
+  cru: Pt; tilt: number;       // crucible centre + tilt (radians, + pours forward)
+  melt: number;                // crucible heat 0..1
+  core: number;                // chest core 0..1
+  halo: number;                // halo intent 0..1
+  visor: number;
+  p2: number;                  // 0 = phase 1, 1 = fully transformed
+  slam?: number; pour?: number; rain?: number; runes?: number; volley?: number; sparks?: number;
+  rise?: number;               // robe bob
+}
+const BASE: Pose = { dx: 0, dy: 0, h1: 1.2, h2: 1.75, hRot: 1.6, cru: [50, 86], tilt: 0, melt: 0.5, core: 0.3, halo: 0.1, visor: 0.25, p2: 0 };
+const P = (o: Partial<Pose>): Pose => ({ ...BASE, ...o });
+
+function drawSaint(p: Pose): Frame {
+  const f = new Frame(W, W);
+  const tx = 80 + p.dx, ty = 0 + p.dy;
+  const S = (x: number, y: number): Pt => [x + p.dx, y + ty];
+
+  // ---------------- halo: broken Circuit gate ring behind the head
+  const [hcx, hcy] = S(80, 40);
+  const ringCol = p.halo > 0.15 ? intent(p.halo) : [K('cyan', 0), K('cyan', 1)];
+  f.part((L) => {
+    arcBand(L, hcx, hcy, 25, 30, -3.6, 0.5, K('ink', 3));
+    arcBand(L, hcx, hcy, 26, 29, -3.6, 0.5, K('steel', 0));
+    if (p.p2 > 0.5) arcBand(L, hcx, hcy, 25, 30, -2.0, -1.5, K('ink', 0)); // the break widens in P2
+  });
+  for (let i = 0; i < 9; i++) {
+    const a = -3.5 + i * 0.48;
+    if (p.p2 > 0.5 && a > -2.0 && a < -1.5) continue;
+    const x = Math.round(hcx + Math.cos(a) * 27.5), y = Math.round(hcy + Math.sin(a) * 27.5);
+    f.glow(x, y, ringCol[1]); f.glow(x + 1, y, ringCol[0]);
+  }
+
+  // ---------------- far arm + crucible
+  const fsh = S(60, 60);
+  const fel: Pt = [lerp(fsh[0], p.cru[0], 0.5) - 4, lerp(fsh[1], p.cru[1], 0.5) + 2];
+  f.part((L) => {
+    sCapsule(L, fsh[0], fsh[1], fel[0], fel[1], 6, 5, IRON_D, { bias: -0.1 });
+    sCapsule(L, fel[0], fel[1], p.cru[0] + 6, p.cru[1] - 2, 5, 5.5, IRON_D, { bias: -0.1 });
+  });
+  const ct = p.tilt, cc = Math.cos(ct), cs2 = Math.sin(ct);
+  const CR = (x: number, y: number): Pt => [p.cru[0] + x * cc - y * cs2, p.cru[1] + x * cs2 + y * cc];
+  const bowl = f.part((L) => {
+    sPoly(L, [CR(-14, -3), CR(14, -3), CR(11, 6), CR(5, 10), CR(-5, 10), CR(-11, 6)], BASALT, { bias: 0.05 });
+    sPoly(L, [CR(-15, -5), CR(15, -5), CR(15, -2), CR(-15, -2)], GILT, { bias: 0.1 });
+    if (p.p2 > 0.5) for (let k = 0; k < 8; k++) { const [x, y] = CR(-3 + (k % 3), 1 + k); L.px(Math.round(x), Math.round(y), K('ink', 1)); } // crack
+  });
+  // molten surface (weak point during pour/rain)
+  const [, me] = heat(p.melt);
+  for (let x = -13; x <= 13; x++) for (let y = -6; y <= -4; y++) {
+    if (Math.abs(x) > 13 - (y + 6)) continue;
+    const [px, py] = CR(x, y);
+    f.glow(Math.round(px), Math.round(py), y === -6 && Math.abs(x) < 6 ? heat(Math.min(1, p.melt + 0.3))[1] : me);
+  }
+  if (p.p2 > 0.5) for (let k = 0; k < 8; k++) { const [x, y] = CR(-3 + (k % 3), 1 + k); if (bowl.isSet(Math.round(x), Math.round(y))) f.glow(Math.round(x), Math.round(y), K('ember', 5)); }
+
+  // ---------------- robe (bell of plate) with seams
+  const robe = f.part((L) => {
+    sPoly(L, [[tx - 40, OY], [tx - 34, 118 + ty * 0.3], [tx - 22, 92 + ty], [tx + 22, 92 + ty], [tx + 34, 118 + ty * 0.3], [tx + 40, OY]], ROBE, { bias: 0.05 });
+    for (const yy of [112, 132]) for (let x = -40; x <= 40; x++) { const xx = Math.round(tx + x), y0 = Math.round(yy + ty * (yy < 120 ? 0.6 : 0.2)); if (L.isSet(xx, y0)) L.px(xx, y0, GILT[1]); }
+  });
+  // molten seams down the robe
+  for (const sx of [-20, -6, 8, 22]) for (let y = 98; y < OY - 1; y += 1) {
+    const x = Math.round(tx + sx * ((y - 92) / 58 * 0.7 + 0.55));
+    if ((y + sx) % 7 < 4 && robe.isSet(x, y)) f.glow(x, y, heat(0.35 + p.p2 * 0.4 + p.melt * 0.1)[1]);
+  }
+  // ---------------- torso (cuirass) + core ribs
+  const [cx, cy] = S(80, 74);
+  const torso = f.part((L) => {
+    sPoly(L, [S(58, 96), S(55, 66), S(66, 50), S(94, 50), S(105, 66), S(102, 96)], IRON, { bias: 0.06 });
+    sPoly(L, [S(56, 92), S(104, 92), S(102, 98), S(58, 98)], GILT, { bias: 0.1 });
+  });
+  // core: a disc in the chest; ribs closed in P1, torn open in P2
+  const coreR = 7 + p.p2 * 2;
+  const coreCol = p.p2 > 0.5 ? [K('cyan', 3), K('cyan', 5)] : intent(Math.max(0.3, p.core));
+  for (let y = -coreR; y <= coreR; y++) for (let x = -coreR; x <= coreR; x++) {
+    const d = Math.hypot(x, y);
+    if (d > coreR) continue;
+    const xx = Math.round(cx + x), yy = Math.round(cy + y);
+    if (!torso.isSet(xx, yy)) continue;
+    const rib = p.p2 < 0.5 && Math.abs(x) % 4 < 2 && d > 2;
+    if (rib) f.a.px(xx, yy, x < 0 ? IRON[2] : IRON[1]);
+    else if (d < coreR - 1.5) f.glow(xx, yy, d < 2.5 ? (p.p2 > 0.5 ? K('cyan', 5) : (p.core > 0.8 ? K('ember', 7) : coreCol[1])) : coreCol[d < 4.5 ? 1 : 0]);
+    else f.a.px(xx, yy, K('ink', 1));
+  }
+  if (p.p2 > 0.5) {
+    // torn rib flaps peeled outward (silhouette change)
+    f.part((L) => {
+      sPoly(L, [S(70, 66), S(64, 60), S(60, 80), S(68, 84)], IRON, { bias: 0.1 });
+      sPoly(L, [S(90, 66), S(97, 58), S(101, 80), S(92, 84)], IRON, { bias: 0.1 });
+    });
+  }
+  // ---------------- head: mask + mitre crown (split + burning in P2)
+  const [hx, hy] = S(81, 44);
+  f.part((L) => {
+    sPoly(L, [S(72, 50), S(73, 38), S(81, 34), S(89, 38), S(90, 50), S(81, 54)], IRON, { bias: 0.08 });
+    if (p.p2 < 0.5) sPoly(L, [S(72, 38), S(74, 20), S(81, 10), S(88, 20), S(90, 38)], GILT, { bias: 0.08 });
+    else {
+      sPoly(L, [S(71, 38), S(70, 18), S(76, 8), S(79, 36)], GILT, { bias: 0.08 });
+      sPoly(L, [S(83, 36), S(86, 8), S(92, 18), S(91, 38)], GILT, { bias: 0.08 });
+    }
+  });
+  if (p.p2 > 0.5) for (let y = 12; y < 36; y++) { const x = Math.round(hx - 0.5 + Math.sin(y * 0.7) * 1.2); f.glow(x, Math.round(y + ty), heat(1 - (36 - y) / 40)[1]); f.glow(x + 1, Math.round(y + ty), heat(0.7)[1]); }
+  else for (let y = 18; y < 34; y += 3) f.glow(Math.round(hx), Math.round(y + ty), heat(0.4)[1]);
+  const [, ve] = intent(p.visor);
+  for (let i = 0; i < 7; i++) f.glow(Math.round(hx - 3 + i), Math.round(hy), ve);
+  // ---------------- near pauldron
+  f.part((L) => { const [x, y] = S(101, 58); sEllipse(L, x, y, 10, 8, IRON, { bias: 0.1 }); sPoly(L, [[x - 9, y + 5], [x + 10, y + 5], [x + 9, y + 8], [x - 8, y + 8]], GILT); });
+  // ---------------- near arm + hammer sceptre
+  const nsh = S(102, 62);
+  const nel: Pt = [nsh[0] + Math.cos(p.h1) * 15, nsh[1] + Math.sin(p.h1) * 15];
+  const nwr: Pt = [nel[0] + Math.cos(p.h2) * 14, nel[1] + Math.sin(p.h2) * 14];
+  const hdx = Math.cos(p.hRot), hdy = Math.sin(p.hRot);
+  const head: Pt = [nwr[0] + hdx * 26, nwr[1] + hdy * 26];
+  const hammer = (L: PixelCanvas) => {
+    sCapsule(L, nwr[0] - hdx * 8, nwr[1] - hdy * 8, head[0], head[1], 2, 2, IRON_D);
+    const ux = hdx, uy = hdy, vx = -uy, vy = ux;
+    const pts: Pt[] = [[head[0] - vx * 10 - ux * 6, head[1] - vy * 10 - uy * 6], [head[0] + vx * 10 - ux * 6, head[1] + vy * 10 - uy * 6], [head[0] + vx * 9 + ux * 6, head[1] + vy * 9 + uy * 6], [head[0] - vx * 9 + ux * 6, head[1] - vy * 9 + uy * 6]];
+    sPoly(L, pts, IRON, { bias: 0.1, round: 0.6 });
+    sPoly(L, [[head[0] - vx * 10 - ux * 2, head[1] - vy * 10 - uy * 2], [head[0] + vx * 10 - ux * 2, head[1] + vy * 10 - uy * 2], [head[0] + vx * 10 + ux * 1, head[1] + vy * 10 + uy * 1], [head[0] - vx * 10 + ux * 1, head[1] - vy * 10 + uy * 1]], GILT);
+  };
+  f.part(hammer);
+  f.part((L) => {
+    sCapsule(L, nsh[0], nsh[1], nel[0], nel[1], 6.5, 5.5, IRON, { bias: 0.04 });
+    sCapsule(L, nel[0], nel[1], nwr[0], nwr[1], 5.5, 6.5, IRON, { bias: 0.04 });
+  });
+  // hammer face glows with intent when charged
+  if (p.halo > 0.4) {
+    const ux = hdx, uy = hdy, vx = -uy, vy = ux;
+    for (let k = -9; k <= 9; k++) f.glow(Math.round(head[0] + vx * k + ux * 6), Math.round(head[1] + vy * k + uy * 6), intent(p.halo)[1]);
+  }
+
+  finish(f, { rim: K('bone', 4), shadow: { cx: 80, cy: OY, rx: 44, ry: 7 } });
+
+  // ---------------- FX layers (emissive, unoutlined)
+  if (p.slam) {
+    const gx = head[0], gy = OY - 2, s = p.slam;
+    if (s < 0.5) { f.e.ellipse(gx, gy, 18, 5, K('ember', 6)); f.e.ellipse(gx, gy, 10, 3, K('ember', 7)); }
+    const r = lerp(14, 46, s);
+    arcBand(f.e, gx, gy, r - 3, r, 0, Math.PI * 2, s < 0.5 ? K('crimson', 5) : K('crimson', 3), 0.3);
+    for (let i = 0; i < 10; i++) { const a = -Math.PI + (i / 9) * Math.PI; sCapsule(f.e, gx + Math.cos(a) * 8, gy + Math.sin(a) * 3, gx + Math.cos(a) * (14 + s * 18), gy + Math.sin(a) * (10 + s * 14) - 4, 2, 0.6, [K('ember', 5)]); }
+  }
+  if (p.pour) {
+    const [lx, ly] = CR(15, -4);
+    for (let y = Math.round(ly); y < OY; y++) {
+      const w = 2 + (y - ly) * 0.05 * p.pour;
+      for (let x = -w; x <= w; x++) f.glow(Math.round(lx + 2 + x + Math.sin(y * 0.4) * 0.8), y, Math.abs(x) < w - 1 ? K('ember', 6) : K('ember', 4));
+    }
+    f.e.ellipse(lx + 2, OY - 1, 10 * p.pour, 3, K('ember', 5));
+  }
+  if (p.rain) for (let i = 0; i < 7; i++) {
+    const x = p.cru[0] - 18 + i * 6 + (i % 2) * 3, y = p.cru[1] - 14 - p.rain * (20 + (i * 13) % 24);
+    if (y < 2) continue;
+    f.a.disc(x, y, 3, K('ink', 0)); f.glow(Math.round(x), Math.round(y), K('ember', 6));
+    f.e.disc(x, y, 2.2, K('ember', 5)); f.a.disc(x, y, 2.2, K('ember', 5)); f.e.px(Math.round(x), Math.round(y) - 1, K('crimson', 4));
+  }
+  if (p.runes) for (const [rx, r] of [[30, 9], [130, 9], [80, 12]] as Array<[number, number]>) {
+    arcBand(f.e, rx, OY - 4, r - 1.5, r, 0, Math.PI * 2, intent(p.runes)[1], 0.35);
+    if (p.runes > 0.7) arcBand(f.e, rx, OY - 4, r * 0.5 - 1, r * 0.5, 0, Math.PI * 2, intent(p.runes)[1], 0.35);
+  }
+  if (p.volley) {
+    // bullet ring leaving the gate core: crimson/orange cores, ink outline (DIRECTION colour rule)
+    const n = 12, rr = 12 + p.volley * 30;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.13;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.8;
+      f.a.disc(x, y, 2.6, K('ink', 0)); f.a.disc(x, y, 1.8, K('ember', 5)); f.e.disc(x, y, 1.8, K('ember', 5)); f.glow(Math.round(x), Math.round(y), K('crimson', 5));
+    }
+    if (p.volley < 0.4) f.e.disc(cx, cy, 10, K('ember', 6));
+  }
+  return f;
+}
+
+export function bakeCrucibleSaint(): BakedSheet {
+  const D = (o: Partial<Pose>) => drawSaint(P(o));
+  const idleSet = (p2: number): AnimDef => ({
+    frames: [0, 1, 2, 3].map((i) => D({ p2, dy: i > 1 ? 1 : 0, melt: 0.45 + (i % 2) * 0.1, core: p2 ? 1 : 0.3 + (i % 2) * 0.1, h1: 1.2 + (i > 1 ? 0.03 : 0), halo: p2 ? 0.3 : 0.1 })),
+    dur: 190, loop: true,
+  });
+  const idle = idleSet(0), idle2 = idleSet(1);
+  const move: AnimDef = { frames: [0, 1, 2, 3].map((i) => D({ dy: [0, 2, 3, 1][i], dx: [0, 1, 1, 0][i], cru: [50, 86 + [0, 2, 3, 1][i]] })), dur: 160, loop: true, events: { 0: 'step', 2: 'step' } };
+  // slam (900 ms windup): hammer raised overhead behind the halo
+  const windup_slam: AnimDef = {
+    frames: [
+      D({ h1: 0.2, h2: -0.6, hRot: -1.2, halo: 0.3, visor: 0.4, dy: 1 }),
+      D({ h1: -0.9, h2: -1.5, hRot: -2.2, halo: 0.5, visor: 0.6, dx: -2 }),
+      D({ h1: -1.4, h2: -1.9, hRot: -2.7, halo: 0.75, visor: 0.85, dx: -3, dy: -2 }),
+      D({ h1: -1.5, h2: -2.0, hRot: -2.8, halo: 0.95, visor: 1, dx: -4, dy: -3 }),
+      D({ h1: -1.52, h2: -2.02, hRot: -2.82, halo: 1, visor: 1, dx: -4, dy: -3 }),
+    ],
+    dur: [150, 180, 190, 190, 200], loop: false,
+  };
+  const slamDown = { h1: 0.5, h2: 0.9, hRot: 1.15, dx: 4, dy: 6 };
+  const attack_slam: AnimDef = {
+    frames: [D({ h1: -0.4, h2: -0.1, hRot: 0.2, halo: 1, visor: 1, dx: 1 }), D({ ...slamDown, halo: 0.9, visor: 1, slam: 0.15 }), D({ ...slamDown, halo: 0.6, visor: 0.7, slam: 0.55 }), D({ ...slamDown, halo: 0.3, visor: 0.4, slam: 0.9 })],
+    dur: [60, 90, 100, 130], loop: false, events: { 1: 'active' },
+  };
+  // pour: crucible swung forward and tipped; the molten stream is the active hit line
+  const windup_pour: AnimDef = {
+    frames: [D({ cru: [58, 82], tilt: 0.1, melt: 0.7, visor: 0.5 }), D({ cru: [70, 76], tilt: 0.2, melt: 0.85, visor: 0.75, halo: 0.4 }), D({ cru: [82, 72], tilt: 0.3, melt: 1, visor: 1, halo: 0.7 })],
+    dur: [180, 200, 220], loop: false,
+  };
+  const attack_pour: AnimDef = {
+    frames: [D({ cru: [96, 74], tilt: 0.7, melt: 1, visor: 1, pour: 0.5 }), D({ cru: [98, 74], tilt: 0.85, melt: 1, visor: 1, pour: 1 }), D({ cru: [98, 74], tilt: 0.85, melt: 0.9, visor: 0.9, pour: 1 }), D({ cru: [90, 76], tilt: 0.5, melt: 0.6, visor: 0.6, pour: 0.4 })],
+    dur: [70, 120, 160, 120], loop: false, events: { 1: 'active' },
+  };
+  // summon: sceptre raised upright, halo + ground runes flare (husks climb from the runes)
+  const windup_summon: AnimDef = {
+    frames: [0.3, 0.6, 0.9].map((t) => D({ h1: -0.6 * t, h2: -1.4 * t - 0.2, hRot: -1.57, halo: t, visor: t, runes: t * 0.8 })),
+    dur: [180, 200, 220], loop: false,
+  };
+  const attack_summon: AnimDef = {
+    frames: [1, 0.8, 0.5].map((t, i) => D({ h1: -0.6, h2: -1.6, hRot: -1.57, halo: t, visor: t, runes: 1 - i * 0.2, dy: i ? 0 : 2 })),
+    dur: [90, 160, 160], loop: false, events: { 0: 'active' },
+  };
+  // molten rain: crucible hoisted over the crown, globs flung skyward (grid lands later)
+  const windup_molten_rain: AnimDef = {
+    frames: [D({ cru: [56, 60], melt: 0.8, visor: 0.5 }), D({ cru: [64, 34], melt: 0.95, visor: 0.8, halo: 0.5, dy: 2 }), D({ cru: [72, 18], tilt: -0.15, melt: 1, visor: 1, halo: 0.8, dy: 3 })],
+    dur: [200, 220, 240], loop: false,
+  };
+  const attack_molten_rain: AnimDef = {
+    frames: [D({ cru: [74, 14], tilt: 0.2, melt: 1, visor: 1, halo: 1, rain: 0.2, dy: -2 }), D({ cru: [72, 16], tilt: 0.1, melt: 0.8, visor: 0.9, rain: 0.6 }), D({ cru: [66, 30], melt: 0.6, visor: 0.6, rain: 1 })],
+    dur: [80, 120, 160], loop: false, events: { 0: 'active' },
+  };
+  // volley: gate-core bullet ring (bullet-pattern attacks); fire the pattern on 'active'
+  const windup_volley: AnimDef = { frames: [0.4, 0.7, 1].map((t) => D({ core: t, visor: t, dx: -t * 2, dy: t * 2 })), dur: [150, 160, 170], loop: false };
+  const attack_volley: AnimDef = { frames: [0.15, 0.5, 0.9].map((t) => D({ core: 1, visor: 1, volley: t, dx: 1 })), dur: [70, 90, 110], loop: false, events: { 0: 'active' } };
+  const recover: AnimDef = {
+    frames: [D({ ...slamDown, visor: 0, core: 0.8, melt: 0.3, dy: 7 }), D({ ...slamDown, visor: 0, core: 0.8, melt: 0.3, dy: 7 }), D({ h1: 0.9, h2: 1.4, hRot: 1.4, visor: 0.1, core: 0.5, dy: 3 }), D({ visor: 0.2 })],
+    dur: [220, 220, 160, 120], loop: false,
+  };
+  const hit: AnimDef = { frames: [hitSparks(D({ dx: -2, visor: 0.6, sparks: 1 }), 84, 70, 3, true), D({ dx: -1, visor: 0.4 })], dur: [80, 120], loop: false };
+  const hit2: AnimDef = { frames: [hitSparks(D({ p2: 1, core: 1, dx: -2, visor: 0.6 }), 80, 74, 4, true), D({ p2: 1, core: 1, dx: -1, visor: 0.4 })], dur: [80, 120], loop: false };
+  // phase 2 transform: staggers, ribs tear open, crown splits, the core is laid bare
+  const phase2: AnimDef = {
+    frames: [
+      hitSparks(D({ dx: -3, dy: 3, visor: 1, core: 1, halo: 0.6 }), 80, 74, 21, true),
+      machineBurst(D({ dx: -2, dy: 5, visor: 1, core: 1, halo: 0.9, melt: 1 }), 80, 74, 0.2, 22, 14, 30, OY),
+      machineBurst(D({ p2: 1, dx: 0, dy: 4, visor: 1, core: 1, halo: 1, melt: 1 }), 80, 70, 0.5, 23, 16, 34, OY),
+      machineBurst(D({ p2: 1, dy: -2, visor: 1, core: 1, halo: 1, melt: 1 }), 80, 70, 0.8, 24, 16, 38, OY),
+      D({ p2: 1, visor: 0.8, core: 1, halo: 0.5, melt: 0.8 }),
+    ],
+    dur: [160, 180, 200, 200, 260], loop: false,
+  };
+  // death: the core overloads, the body breaks into burning plate, the halo falls
+  const last = D({ p2: 1, visor: 0, core: 1, halo: 1, melt: 1, dy: 6 });
+  const death: AnimDef = {
+    frames: [
+      hitSparks(D({ p2: 1, dx: -3, visor: 1, core: 1, halo: 1 }), 80, 74, 31, true),
+      machineBurst(last, 80, 74, 0.15, 32, 20, 40, OY),
+      ...[0.1, 0.22, 0.35, 0.5, 0.65, 0.8, 0.92, 1].map((t, i) => machineBurst(
+        shatter(last, t, { seed: 33, cell: 10, cx: 80, cy: 74, groundY: OY + 1, power: 30, lift: 16, dissolveFrom: 0.5, keepShadow: true }), 80, 74, 0.2 + i * 0.1, 34 + i, 18, 46, OY)),
+    ],
+    dur: [160, 200, 90, 90, 100, 110, 130, 150, 180, 220], loop: false,
+  };
+  return sideSheet('crucible_saint', OX, OY, {
+    idle, idle2, move, recover, hit, hit2, death, phase2,
+    windup: windup_slam, attack: attack_slam,
+    windup_slam, attack_slam, windup_pour, attack_pour, windup_summon, attack_summon,
+    windup_molten_rain, attack_molten_rain, windup_volley, attack_volley,
+  });
+}
+
+export type { PixelCanvas };

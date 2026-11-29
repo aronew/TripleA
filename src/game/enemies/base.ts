@@ -49,6 +49,10 @@ export abstract class Enemy extends Actor {
   deathMs = 0;
   animT = 0;
   staggered = false;
+  /** difficulty scaling set by the encounter director (no HP bloat): damage and attack-frequency multipliers */
+  dmgMult = 1; aggro = 1;
+  /** scaled damage amount for this enemy's attacks */
+  dmg(n: number) { return Math.max(1, Math.round(n * this.dmgMult)); }
 
   init() {
     const d = this.def;
@@ -144,7 +148,7 @@ export abstract class Enemy extends Actor {
         break;
       case 'recover':
         this.brake(dt, 8);
-        if (this.stateMs >= a!.recovery) { w.releaseToken(this); this.cooldown = a!.cooldown; this.atk = null; this.setState('idle'); }
+        if (this.stateMs >= a!.recovery) { w.releaseToken(this); this.cooldown = a!.cooldown / this.aggro; this.atk = null; this.setState('idle'); }
         break;
       default: this.think(w, dt);
     }

@@ -11,6 +11,7 @@ import { pc, darken, shade } from './pal';
 export type * from './types';
 export { bakeMap } from './bake';
 export { dressMap } from './dress';
+export { buildHubMap, HUB_DECKS, DECKS as HUB_DECK_DEFS, type HubDeck, type HubMap } from './hubmap';
 
 export function toCanvas(b: Buf): HTMLCanvasElement {
   const cv = document.createElement('canvas');

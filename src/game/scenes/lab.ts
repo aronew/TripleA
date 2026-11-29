@@ -88,7 +88,8 @@ export class LabScene implements Scene {
     const s = settings.get();
     this.world.camera.shakeScale = s.screenShake;
     const km: Record<string, string[]> = {};
-    const map: Record<string, string> = { moveUp: 'up', moveDown: 'down', moveLeft: 'left', moveRight: 'right' };
+    // UI BindAction names -> engine actions (Direction v2: light=fire, heavy=alt, special=core)
+    const map: Record<string, string> = { moveUp: 'up', moveDown: 'down', moveLeft: 'left', moveRight: 'right', light: 'fire', heavy: 'alt', special: 'core' };
     for (const [k, v] of Object.entries(s.keymap)) km[map[k] ?? k] = v;
     this.ctx.input.applyKeymap(km);
   }

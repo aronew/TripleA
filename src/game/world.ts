@@ -66,6 +66,8 @@ export interface Projectile {
   onLand?: (w: World, p: Projectile) => void;
   light?: [number, number, number];
   dead?: boolean; t: number; source?: Actor | null; returnTo?: Actor | null;
+  /** player bullet visuals: tracer length px, colour, width, height above ground */
+  tracer?: number; color?: number; width?: number; z?: number;
 }
 
 export interface Area { x: number; y: number; r: number; team: Team; life: number; max: number; tick: number; tickT: number; dmg: number; status?: StatusId; scheme: 'hazard' | 'void' | 'player'; pull?: number; hit?: Set<number> }
@@ -141,9 +143,50 @@ export class World {
 
   addHitbox(h: Omit<Hitbox, 'hit'>): Hitbox { const hb = { ...h, info: { ...h.info, activeAt: h.info.activeAt ?? this.time }, hit: new Map() }; this.hitboxes.push(hb); return hb; }
 
+  /** Pooled: dead projectiles are recycled (high bullet counts without GC churn). */
   spawnProjectile(p: Omit<Projectile, 'px' | 'py' | 'hit' | 't'>): Projectile {
-    const q: Projectile = { ...p, px: p.x, py: p.y, hit: new Set(), t: 0 };
+    const q = this.projPool.pop() ?? ({ hit: new Set<number>() } as Projectile);
+    const hit = q.hit; hit.clear();
+    for (const k of Object.keys(q)) (q as any)[k] = undefined;
+    Object.assign(q, p, { px: p.x, py: p.y, hit, t: 0, dead: false });
     this.projectiles.push(q); return q;
+  }
+  private projPool: Projectile[] = [];
+  /** ground marks (scorch / bullet decals), pooled ring buffer */
+  marks: Array<{ x: number; y: number; t: number; s: number }> = [];
+  shells: Array<{ x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; rest: boolean; rot: number }> = [];
+  scorch(x: number, y: number, s = 1) { if (this.marks.length > 90) this.marks.shift(); this.marks.push({ x, y, t: 0, s }); }
+  ejectShell(x: number, y: number, aim: number) {
+    if (this.shells.length > 80) this.shells.shift();
+    const side = Math.cos(aim) >= 0 ? -1 : 1; // eject to the right of the gun, backwards
+    const a = aim + Math.PI * 0.6 * side;
+    const sp = this.rng.range(50, 80);
+    this.shells.push({ x, y, z: 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: this.rng.range(50, 80), t: 0, rest: false, rot: 0 });
+  }
+  muzzleFlash(x: number, y: number, aim: number, size: 'small' | 'big' | 'arc', core: number) {
+    const L = size === 'big' ? 9 : 6;
+    const ca = Math.cos(aim), sa = Math.sin(aim);
+    for (let i = 0; i < L; i++) this.particle(x + ca * i, y + sa * i, ca * 30, sa * 30, 0.05, i < 2 ? 0xffffff : size === 'arc' ? 0xa6f0f7 : 0xffe1a0, i < L / 2 ? 2 : 1, { drag: 0 });
+    if (size !== 'small') for (const s of [-1, 1]) for (let i = 1; i < 4; i++) this.particle(x + ca * 2 - sa * i * s, y + sa * 2 + ca * i * s, 0, 0, 0.04, 0xffe1a0, 1, { drag: 0 });
+    this.flashes.push({ x, y, t: 0.05, r: size === 'big' ? 60 : 40, c: size === 'arc' ? core : 0xffd08a });
+  }
+  flashes: Array<{ x: number; y: number; t: number; r: number; c: number }> = [];
+  /** bullet impact: spark streaks back along the shot + a small ground decal */
+  impact(x: number, y: number, ang: number, big = false) {
+    for (let k = 0; k < (big ? 8 : 4); k++) { const a = ang + Math.PI + this.rng.range(-0.9, 0.9), s = this.rng.range(80, big ? 260 : 180); this.particle(x, y, Math.cos(a) * s, Math.sin(a) * s, this.rng.range(0.08, 0.18), k % 2 ? 0xa6f0f7 : 0xfff7de, 1, { streak: true, drag: 10 }); }
+    this.scorch(x, y + 4, big ? 2 : 1);
+  }
+  beams: Array<{ x0: number; y0: number; x1: number; y1: number; w: number; t: number; max: number }> = [];
+  beamFx(x0: number, y0: number, x1: number, y1: number, w: number, life: number) { this.beams.push({ x0, y0, x1, y1, w, t: life, max: life }); this.renderer.light((x0 + x1) / 2, (y0 + y1) / 2, 90, 0x4fd2e6, 1.2); }
+  arcFx(x0: number, y0: number, x1: number, y1: number) {
+    const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6));
+    let px = x0, py = y0;
+    for (let k = 1; k <= n; k++) {
+      const t = k / n, j = k === n ? 0 : 3;
+      const nx = x0 + (x1 - x0) * t + this.rng.range(-j, j), ny = y0 + (y1 - y0) * t + this.rng.range(-j, j);
+      this.beams.push({ x0: px, y0: py, x1: nx, y1: ny, w: 1, t: 0.07, max: 0.07 });
+      px = nx; py = ny;
+    }
   }
   /** Lobbed enemy projectile with a landing telegraph that fills during flight. */
   lob(team: Team, sx: number, sy: number, tx: number, ty: number, dur: number, info: DamageInfo, splashR: number, onLand?: (w: World, p: Projectile) => void, source?: Actor) {
@@ -229,7 +272,7 @@ export class World {
     // feel: hit-stop, kick, shake, sfx, sparks, numbers
     const involvesPlayer = fromPlayer || t.team === 0;
     if (i.weight !== 'tick' && involvesPlayer) {
-      this.hitstop(i.hitstop !== undefined ? i.hitstop + (out.crit ? 2 : 0) : hitstopFrames(i.weight, out.crit, t.team === 0 ? 2 : 0));
+      if (i.hitstop !== 0) this.hitstop(i.hitstop !== undefined ? i.hitstop + (out.crit ? 2 : 0) : hitstopFrames(i.weight, out.crit, t.team === 0 ? 2 : 0));
       if (i.kick) this.kick(dx, dy, i.kick);
       if (i.shake) this.shake(i.shake);
       if (fromPlayer) {
@@ -353,6 +396,19 @@ export class World {
     this.particles = this.particles.filter((p) => p.life > 0);
     for (const f of this.fx) f.t += dt * 1000;
     this.fx = this.fx.filter((f) => f.t < f.b.length * f.frameMs);
+    for (const sh of this.shells) {
+      sh.t += dt;
+      if (sh.rest) continue;
+      sh.vz -= 420 * dt; sh.z += sh.vz * dt; sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.rot += dt * 20;
+      if (sh.z <= 0) { sh.z = 0; if (Math.abs(sh.vz) > 40) { sh.vz = -sh.vz * 0.35; sh.vx *= 0.5; sh.vy *= 0.5; if (sh.t < 0.6) this.sfx('shell_casing', sh.x, sh.y, { volume: 0.25 }); } else { sh.rest = true; } }
+    }
+    this.shells = this.shells.filter((s2) => s2.t < 4);
+    for (const f of this.flashes) f.t -= dt;
+    this.flashes = this.flashes.filter((f) => f.t > 0);
+    for (const b of this.beams) b.t -= dt;
+    this.beams = this.beams.filter((b) => b.t > 0);
+    for (const m of this.marks) m.t += dt;
+    this.marks = this.marks.filter((m) => m.t < 6);
     for (const g of this.ghosts) g.t += dt;
     this.ghosts = this.ghosts.filter((g) => g.t < 0.2);
   }
@@ -418,7 +474,7 @@ export class World {
           p.dead = true;
           this.sfx('projectile_impact', p.x, p.y);
           this.burst(p.x, p.y, 10, 0xf5822a, 110);
-          for (const a of this.actors) if (!a.dead && a.team !== p.team && a.team !== 2 && Math.hypot(a.x - p.x, a.y - p.y) <= p.r + a.hurtR) this.damage(a, { ...p.info, dirX: a.x - p.x, dirY: a.y - p.y });
+          if (p.info.amount > 0) for (const a of this.actors) if (!a.dead && a.team !== p.team && a.team !== 2 && Math.hypot(a.x - p.x, a.y - p.y) <= p.r + a.hurtR) this.damage(a, { ...p.info, dirX: a.x - p.x, dirY: a.y - p.y });
           p.onLand?.(this, p);
         }
         continue;
@@ -433,7 +489,8 @@ export class World {
       const hitT = this.grid.segment(p.x, p.y, nx, ny, 'shot');
       if (hitT >= 0 && !p.returnTo) {
         p.x += (nx - p.x) * hitT; p.y += (ny - p.y) * hitT; p.dead = true;
-        this.burst(p.x, p.y, 6, p.team === 0 ? 0xa6f0f7 : 0xf5822a, 90);
+        if (p.kind === 'bullet') this.impact(p.x, p.y + (p.z ?? 0), Math.atan2(p.vy, p.vx));
+        else this.burst(p.x, p.y, 6, p.team === 0 ? 0xa6f0f7 : 0xf5822a, 90);
         this.sfx('projectile_impact', p.x, p.y, { volume: 0.5 });
         continue;
       }
@@ -446,10 +503,12 @@ export class World {
         p.hit.add(a.id);
         const r = this.damage(a, { ...p.info, dirX: p.vx, dirY: p.vy, source: p.source ?? null, activeAt: this.time });
         if (r.dodged) continue;
+        if (p.kind === 'bullet') this.impact(p.x, p.y, Math.atan2(p.vy, p.vx), (p.info.hitstop ?? 0) > 0);
         if (p.pierce-- <= 0) p.dead = true;
       }
       if (p.life <= 0) p.dead = true;
     }
+    for (const p of this.projectiles) if (p.dead) this.projPool.push(p);
     this.projectiles = this.projectiles.filter((p) => !p.dead);
   }
 
@@ -482,12 +541,30 @@ export class World {
     this.barSlots.length = 0;
     for (const ar of this.areas) R.decal({ kind: 'circle', x: ar.x, y: ar.y, r: ar.r, scheme: ar.scheme, progress: 0, alpha: Math.min(1, ar.life * 3) * 0.9 });
     for (const t of this.telegraphs) R.decal(t);
+    for (const m of this.marks) { const a = Math.min(1, (6 - m.t) / 1.5) * 0.8; R.drawRect(m.x - m.s, m.y - Math.max(1, m.s / 2), m.s * 2, Math.max(1, m.s), 0x080c16, { layer: Layer.Ground, alpha: a, noOcclude: true }); }
+    for (const sh of this.shells) { R.drawRect(sh.x, sh.y - sh.z, 2, 1, sh.rest ? 0x8c7f6c : 0xb9aa8f, { sortY: sh.y, rot: sh.rest ? 0 : sh.rot, alpha: Math.min(1, (4 - sh.t) / 0.8) }); }
+    for (const f of this.flashes) R.light(f.x, f.y, f.r, f.c, 1.4);
+    for (const b of this.beams) {
+      const a = b.t / b.max, L = Math.hypot(b.x1 - b.x0, b.y1 - b.y0), ang = Math.atan2(b.y1 - b.y0, b.x1 - b.x0);
+      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+      R.drawRect(cx - L / 2, cy - b.w / 2, L, b.w, 0xe8feff, { rot: ang, layer: Layer.Over, additive: true, alpha: a });
+      if (b.w > 1) R.drawRect(cx - L / 2, cy - b.w, L, b.w * 2, 0x1fa3c2, { rot: ang, layer: Layer.Over, additive: true, alpha: a * 0.6 });
+    }
     for (const a of this.actors) if (!a.remove) a.draw(this, alpha);
     for (const p of this.projectiles) {
       const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha;
       let z = 0;
       if (p.lob) { const k = Math.min(1, p.lob.t / p.lob.dur); z = 4 * p.lob.h * k * (1 - k) + 6; R.decal({ kind: 'shadow', x, y, r: 4, r0: 2 }); }
       else z = p.kind === 'ember_wave' || p.kind === 'glaive' ? 6 : 6;
+      if (p.kind === 'bullet') {
+        // tracer: bright head + coloured tail, length scales with speed (rasterised in the low-res target)
+        const ang = Math.atan2(p.vy, p.vx), L = Math.min(p.tracer ?? 8, 2 + p.t * 900), zz = p.z ?? 0;
+        const cx = x - Math.cos(ang) * L / 2, cy = y - zz - Math.sin(ang) * L / 2;
+        R.drawRect(cx - L / 2, cy - (p.width ?? 1) / 2, L, p.width ?? 1, p.color ?? 0xa6f0f7, { rot: ang, layer: Layer.Over, additive: true });
+        R.drawRect(x - 1, y - zz - 1, 2, 2, 0xffffff, { layer: Layer.Over, glow: true });
+        if (p.light) R.light(x, y - zz, p.light[0], p.light[1], p.light[2]);
+        continue;
+      }
       const ai = angIndex(Math.atan2(p.vy, p.vx));
       const b = projSprite(p.kind, ai, Math.floor(p.t * 20) % 2);
       R.drawSprite(b.canvas, p.team === 0 ? b.canvas : null, x - b.ox, y - z - b.oy, { sortY: y, glow: p.team === 0 });

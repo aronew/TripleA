@@ -8,7 +8,7 @@ import { type Col, pc, shade, darken, dith, bayer } from './pal';
 import { hash2 } from './noise';
 import { buildLayout, cellAt, isOpen, Role, type Layout, type Run, LIP } from './layout';
 import type { Style, TopEdge, Feature } from './style';
-import { getStyle } from './styles';
+import { getStyle, HUB } from './styles';
 import { getDecal, type DecalStamp } from './decals';
 import { getRawProp, type RawProp } from './props';
 import { dressMap } from './dress';
@@ -51,6 +51,7 @@ const isLiquid = (c: Cell) => c === Cell.Hazard;
 export function bakeMap(map: LogicalMap): RawLayers {
   const t0 = now();
   const st = getStyle(map.biome);
+  HUB.state = Math.max(0, Math.min(2, (map as LogicalMap & { hubState?: number }).hubState ?? 2));
   const lay = buildLayout(map);
   const ctx = makeCtx(map, st, lay);
   const lights: LightDef[] = [];
@@ -100,37 +101,28 @@ export function bakeMap(map: LogicalMap): RawLayers {
   // ---- uppers (wall strips per owner row)
   bakeWallStrips(ctx, uppers);
 
-  // ---- dark foreground framing for arena maps (near-camera struts in the bottom corners, always in front)
+  // ---- dark foreground framing for arena maps: near-camera struts standing ON the side-wall columns only
+  //      (never over walkable floor — V-015), rim-lit toward the arena, fading out at the top
   const ar = ctx.rooms[0];
   if (ar && ar.templateId === 'implicit') for (const side of [0, 1]) {
-    const fw = 64, fh = 150, f = new Buf(fw, fh), fe = new Buf(fw, fh);
-    const px = side ? 4 : fw - 24; // strut column
-    for (let y = 0; y < fh; y++) for (let x = px; x < px + 20; x++) {
-      const inner = side ? x === px : x === px + 19; // rim facing the lit arena
-      const inner2 = side ? x === px + 1 : x === px + 18;
-      f.set(x, y, inner ? ((y >> 3) & 1 ? pc('steel', 1) : pc('ember', 2)) : inner2 ? pc('ink', 3) : (x - px) % 7 === 3 ? pc('ink', 1) : pc('ink', 0));
+    const tx = side ? ar.x + ar.w : ar.x - 1;
+    if (cellAt(map, tx, ar.y + ar.h - 1) !== Cell.Wall) continue;
+    const fw = 16, fh = 120, f = new Buf(fw, fh), fe = new Buf(fw, fh);
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+      if (y < 24 && (y / 24) < bayer(x, y)) continue; // dithered fade at the top
+      const inner = side ? x === 0 : x === fw - 1, inner2 = side ? x === 1 : x === fw - 2;
+      let c = inner ? ((y >> 3) & 1 ? pc('steel', 2) : pc('ember', 2)) : inner2 ? pc('ink', 3) : (x === 5 || x === 10) ? pc('ink', 2) : pc('ink', 1);
+      if (y % 30 === 12) c = pc('steel', 0); else if (y % 30 === 13) c = pc('ink', 0);
+      if (y % 30 === 20 && (x === 4 || x === 11)) c = pc('steel', 2);
+      f.set(x, y, c);
     }
-    for (let y = 20; y < fh; y += 34) for (let x = px + 3; x < px + 17; x++) { f.set(x, y, pc('steel', 0)); f.set(x, y + 1, pc('ink', 2)); }
-    // gusset plate + bolts, a clamp collar and a dim ember warning lamp: reads as an object, not a bar
-    for (let y = 0; y < 26; y++) for (let x = 0; x < 26 - y; x++) { const gx = side ? px - 1 - x : px + 20 + x; f.set(gx, 40 + y, y === 0 || x === 25 - y ? pc('ink', 2) : pc('ink', 0)); }
-    for (const by of [26, 60, 94, 128]) { f.set(px + 5, by, pc('steel', 1)); f.set(px + 14, by, pc('steel', 1)); }
-    f.rect(px - 2, 70, 24, 6, pc('ink', 1)); f.hline(px - 2, px + 21, 70, pc('steel', 0));
-    f.rect(px + 8, 84, 4, 3, pc('ember', 3)); f.hline(px + 8, px + 11, 84, pc('ember', 5));
-    for (let y = 6; y < fh; y += 14) f.hline(px, px + 19, y, pc('ink', 2));
-    for (let k = 0; k < 3; k++) { // sagging cables from the strut
-      const span = 40 - k * 8;
-      for (let i = 0; i <= span; i++) {
-        const x = side ? px - i : px + 20 + i, y = 8 + k * 5 + Math.round(Math.sin((i / span) * Math.PI) * (10 + k * 3));
-        f.set(x, y, pc('ink', 0)); f.set(x, y + 1, pc('ink', 0));
-      }
-    }
-    const wx = side ? (ar.x + ar.w) * TILE - fw + 22 : ar.x * TILE - 22;
-    fe.rect(side ? 12 : fw - 16, 84, 4, 3, pc('ember', 3));
-    uppers.push({ x: wx, y: (ar.y + ar.h) * TILE + 16 - fh, sortY: 1e6, buf: f, em: fe });
+    f.rect(6, 70, 4, 3, pc('ember', 3)); fe.rect(6, 70, 4, 3, pc('ember', 3)); f.hline(6, 9, 70, pc('ember', 5));
+    uppers.push({ x: tx * TILE, y: (ar.y + ar.h) * TILE + 16 - fh, sortY: 1e6, buf: f, em: fe });
   }
 
   // ---- lights
   lights.push(...bakeLights(ctx));
+  if (map.biome === 'hub' && HUB.state < 2) for (const l of lights) if (l.color !== 0xf5822a) l.intensity *= HUB.state === 0 ? 0.55 : 0.8;
 
   const ms = now() - t0;
   return {
@@ -325,9 +317,9 @@ function groundShadows(ctx: Ctx, g: Buf, tx: number, ty: number, ox: number, oy:
     // free-standing blocks cast a long drop shadow down-right (light from the upper left)
     const ob = (dx: number, dy: number) => ctx.lay.obstacle[(ty + dy) * map.w + (tx + dx)] === 1 && cellAt(map, tx + dx, ty + dy) === Cell.Wall;
     // shaped cast shadow: the block's silhouette sheared down-right (45 deg), core 2 steps next to the block
-    if (ob(-1, 0) && lx < 12 - (ly >> 2)) s = Math.max(s, lx < 4 ? 2 : 1);
-    if (ob(0, -1) && ly < 9 && lx > (ly >> 1) + 1) s = Math.max(s, ly < 3 ? 2 : 1);
-    if (ob(-1, -1) && !ob(-1, 0) && !ob(0, -1) && lx + (ly >> 1) < 11 && ly < 9) s = Math.max(s, 1);
+    if (ob(-1, 0) && lx < 14 - (ly >> 2)) s = Math.max(s, lx < 6 ? 3 : 2);
+    if (ob(0, -1) && ly < 11 && lx > (ly >> 1) + 1) s = Math.max(s, ly < 4 ? 3 : 2);
+    if (ob(-1, -1) && !ob(-1, 0) && !ob(0, -1) && lx + (ly >> 1) < 13 && ly < 11) s = Math.max(s, 2);
     if (low(N) && self !== Cell.Low) s = Math.max(s, ly < 2 ? 1 : 0);
     if (tall(Wc)) s = Math.max(s, lx < 2 ? 2 : lx < 6 ? (lx < 4 || ((X + Y) & 1) === 0 ? 1 : 0) : 0);
     if (low(Wc) && self !== Cell.Low) s = Math.max(s, lx < 3 ? 1 : 0);
@@ -356,7 +348,7 @@ function shadowEllipse(g: Buf, cx: number, cy: number, rx: number, ry: number, c
     if (d > 1 || !g.inside(x, y)) continue;
     const c = cellAt(ctx.map, (x + wx0) >> 4, (y + wy0) >> 4);
     if (!isFloorish(c)) continue;
-    g.darkenAt(x, y, d < 0.45 ? 2 : 1); // shaped: solid core + solid penumbra ring
+    g.darkenAt(x, y, d < 0.5 ? 3 : 2); // shaped: solid core + solid penumbra ring (V-014: visible on dark decks)
   }
 }
 

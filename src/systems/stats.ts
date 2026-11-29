@@ -42,6 +42,13 @@ export function baseStats(): StatBlock {
     scrapFind: 1,
     bossDamage: 1,
     luck: 0,
+    heatCapacity: 100,
+    coolRate: 35,
+    fireRate: 1,
+    spread: 1,
+    projectileSpeed: 1,
+    pierce: 0,
+    meleeMult: 1,
   };
 }
 
@@ -50,6 +57,7 @@ export const STAT_KEYS: StatKey[] = [
   'critChance', 'critMult', 'dashCharges', 'dashCooldown', 'emberMax', 'emberGain',
   'statusChance.burn', 'statusChance.shock', 'statusChance.rend', 'statusChance.slow',
   'statusPower', 'lifeOnKill', 'scrapFind', 'bossDamage', 'luck',
+  'heatCapacity', 'coolRate', 'fireRate', 'spread', 'projectileSpeed', 'pierce', 'meleeMult',
 ];
 
 /** [min, max, integral?] */
@@ -77,6 +85,13 @@ export const CLAMPS: Record<StatKey, [number, number, boolean?]> = {
   scrapFind: [0, 10],
   bossDamage: [0.1, 10],
   luck: [0, 3],
+  heatCapacity: [40, 400, true],
+  coolRate: [5, 200],
+  fireRate: [0.4, 3],
+  spread: [0.2, 3],
+  projectileSpeed: [0.5, 3],
+  pierce: [0, 5, true],
+  meleeMult: [0.1, 10],
 };
 
 export function getStat(s: StatBlock, k: StatKey): number {
@@ -166,7 +181,11 @@ export function collectTriggers(loadout: Loadout, augments: readonly AugmentInst
   const out: SourcedTrigger[] = loadoutItems(loadout).flatMap(itemTriggers);
   for (const a of augments) {
     const lvl = augmentLevelDef(a);
-    if (lvl) for (const t of lvl.triggers) out.push({ ...t, params: { ...t.params }, source: `augment:${a.id}` });
+    if (lvl) for (const t of lvl.triggers) {
+      const params: Record<string, number | string> = {};
+      for (const [k, v] of Object.entries(t.params)) if (v !== undefined) params[k] = v;
+      out.push({ ...t, params, source: `augment:${a.id}` });
+    }
   }
   return out;
 }
@@ -197,10 +216,10 @@ export const STAT_META: Record<StatKey, { label: string; fmt: Fmt; lowerIsBetter
   armor: { label: 'Armor', fmt: 'pts' },
   moveSpeed: { label: 'Move Speed', fmt: 'rel' },
   damageMult: { label: 'Damage', fmt: 'mult' },
-  lightMult: { label: 'Light Damage', fmt: 'mult' },
-  heavyMult: { label: 'Heavy Damage', fmt: 'mult' },
-  specialMult: { label: 'Special Damage', fmt: 'mult' },
-  attackSpeed: { label: 'Attack Speed', fmt: 'mult' },
+  lightMult: { label: 'Primary Damage', fmt: 'mult' },
+  heavyMult: { label: 'Alt-Fire Damage', fmt: 'mult' },
+  specialMult: { label: 'Core Ability Damage', fmt: 'mult' },
+  attackSpeed: { label: 'Handling', fmt: 'mult' },
   critChance: { label: 'Crit Chance', fmt: 'pts' },
   critMult: { label: 'Crit Damage', fmt: 'pts' },
   dashCharges: { label: 'Dash Charges', fmt: 'int' },
@@ -216,6 +235,13 @@ export const STAT_META: Record<StatKey, { label: string; fmt: Fmt; lowerIsBetter
   scrapFind: { label: 'Scrap Find', fmt: 'mult' },
   bossDamage: { label: 'Damage to Wardens', fmt: 'mult' },
   luck: { label: 'Fortune', fmt: 'pts' },
+  heatCapacity: { label: 'Heat Capacity', fmt: 'int' },
+  coolRate: { label: 'Cooling', fmt: 'rel' },
+  fireRate: { label: 'Fire Rate', fmt: 'mult' },
+  spread: { label: 'Spread', fmt: 'mult', lowerIsBetter: true },
+  projectileSpeed: { label: 'Projectile Speed', fmt: 'mult' },
+  pierce: { label: 'Pierce', fmt: 'int' },
+  meleeMult: { label: 'Breaker Damage', fmt: 'mult' },
 };
 
 function fmtNum(n: number): string {
@@ -368,7 +394,7 @@ export function describeItem(item: ItemInstance): DescribeLine[] {
 function slotLabel(item: ItemInstance): string {
   const base = getBase(item.baseId);
   if (item.slot === 'weapon') {
-    const names = { blade: 'Blade', glaive: 'Glaive', maul: 'Maul', coil: 'Coil', fangs: 'Fangs' } as const;
+    const names: Record<string, string> = { carbine: 'Carbine', scatter: 'Scattergun', rail: 'Rail', launcher: 'Launcher', arc: 'Arc Projector', blade: 'Breaker' };
     return names[base.archetype ?? 'blade'];
   }
   if (item.slot === 'armor') return `${base.weight === 'light' ? 'Light' : base.weight === 'heavy' ? 'Heavy' : 'Medium'} Armor`;

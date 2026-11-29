@@ -6,7 +6,7 @@ import { c } from '@/art/core/palette';
 import { PixelCanvas, hash2 } from '@/art/core/pixel';
 import type { Facing, WeaponArchetype } from '@/shared/types';
 import { Rig3D, FACING_YAW, type V3, type Mat } from './rig3d';
-import { HOOD_MAPS, HOOD_LEGEND, LANTERN_MAP, lanternLegend } from './maps';
+import { HOOD_MAPS, HOOD_LEGEND, LANTERN_MAP, lanternLegend, ROOK_HOOD_MAPS, ROOK_HOOD_LEGEND } from './maps';
 
 export const FRAME = 48;
 export const ORIGIN_X = 24;
@@ -120,13 +120,31 @@ function tatter(phi: number, teeth: number, depth: number, phase: number, seed: 
 }
 
 // ------------------------------------------------------------------ the draw call
-export interface DrawOpts { weapon?: WeaponArchetype | null; shadow?: boolean }
+export interface DrawOpts {
+  weapon?: string | null; shadow?: boolean;
+  /** 'rook' = Direction v2 hero (crimson hood, short cloak, charcoal armour, ceramic plates, cyan Ash Core) */
+  look?: 'hunter' | 'rook';
+  /** armour visual tier 0..2 (rook only): plates / pauldrons / bracers */
+  armorTier?: number;
+}
 
 export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { body: PixelCanvas; emissive: PixelCanvas | null } {
   const rig = new Rig3D(FRAME, FRAME, ORIGIN_X, ORIGIN_Y);
   rig.setYaw(FACING_YAW[facing]);
   rig.root = pose.root;
   const M = hunterMats(rig);
+  const rook = opts.look === 'rook';
+  const tier = opts.armorTier ?? 0;
+  if (rook) {
+    const set = (id: number, m: Mat) => { rig.mats[id] = m; };
+    set(M.cloak, { tones: [c('crimson', 1), c('crimson', 2), c('crimson', 3)], th: [0.12, 0.6, 2], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0), fold: 5 });
+    set(M.trim, { tones: [c('crimson', 0), c('crimson', 1), c('crimson', 2)], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0) });
+    set(M.cape, { tones: [c('crimson', 1), c('crimson', 2), c('crimson', 3), c('bone', 2)], th: [0.0, 0.55, 0.85], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0), fold: 5 });
+    set(M.armour, { tones: [c('ink', 2), c('ink', 3), c('steel', 0)], th: [0.1, 0.5, 2], line: c('ink', 1) });
+    set(M.sleeve, { tones: [c('ink', 2), c('ink', 3), c('ink', 4)], th: [0.05, 0.5, 2], line: c('ink', 1) });
+    set(M.pants, { tones: [c('ink', 1), c('ink', 2), c('ink', 3)], line: c('ink', 0) });
+  }
+  const ceramic = rig.addMat({ tones: [c('bone', 3), c('bone', 4), c('bone', 5)], th: [0.0, 0.45, 2], line: c('bone', 2) });
   const weapon = pose.showWeapon ? opts.weapon ?? null : null;
 
   const pel: V3 = [pose.lean * 0.35, pose.side * 0.4, 10.4 + pose.bob - pose.crouch];
@@ -156,6 +174,15 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
   // chest strap (diagonal) visible in front
   rig.line3([chest[0] + 2.3, chest[1] - 2.2, chest[2] - 0.4], [pel[0] + 2.6, pel[1] + 2.2, pel[2] + 1.3], c('bone', 2), M.leather, PART.belt, 0, 0.4);
 
+  if (rook) {
+    const cc: V3 = [chest[0] + 0.3, chest[1] * 0.6, chest[2] - 2.6];
+    // ceramic chest plate (all tiers) + Ash Core
+    rig.ellipsoid([cc[0] + 0.9, cc[1], cc[2] + 0.4], 1.9, 2.5, 2.3 + tier * 0.3, ceramic, PART.torso);
+    rig.mark([cc[0] + 2.9, cc[1], cc[2] + 0.3], c('cyan', 5), PART.fx, 3, 1.2);
+    rig.mark([cc[0] + 2.9, cc[1] + 0.9, cc[2] + 0.3], c('cyan', 4), PART.fx, 3, 1.2);
+    rig.mark([cc[0] + 2.9, cc[1], cc[2] - 0.7], c('cyan', 3), PART.fx, 3, 1.2);
+  }
+
   // cloak (long, cut-away front, ragged hem)
   const flare = pose.cloakFlare;
   rig.skirt({
@@ -163,18 +190,19 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
     hemR: 7.0 + flare,
     hemU: (phi) => {
       const back = 0.5 - 0.5 * Math.cos(phi); // 0 front .. 1 back
+      if (rook) return 14.4 - 4.6 * Math.pow(back, 0.7) + pose.bob * 0.8 - pose.crouch * 0.8 - tatter(phi, 9, 2.0, pose.hemPhase, 7) * (0.3 + 0.7 * back);
       return 9.4 - 7.4 * Math.pow(back, 0.7) + pose.bob * 0.4 - tatter(phi, 11, 4.0, pose.hemPhase, 7) * (0.3 + 0.7 * back);
     },
     lift: (phi) => pose.cloakLift * Math.max(0, -Math.cos(phi)) + (pose.hemRaise ?? 0) * (1 - 0.45 * Math.max(0, -Math.cos(phi))),
-    trail: pose.cloakTrail, open: pose.cloakOpen ?? 0.85, trimMat: M.trim, trimH: 1.1, curve: 1.7, bulge: -0.2,
+    trail: pose.cloakTrail, open: rook ? Math.max(1.15, pose.cloakOpen ?? 0) : pose.cloakOpen ?? 0.85, trimMat: M.trim, trimH: 1.1, curve: 1.7, bulge: -0.2,
     mat: M.cloak, part: PART.cloak,
   });
 
   // shoulder mantle / capelet
   rig.skirt({
     top: [chest[0] - 0.2 + pose.head[0] * 0.3, chest[1] + pose.head[1] * 0.3, chest[2] + 2.6], topR: 2.6,
-    hemR: 4.9,
-    hemU: (phi) => 15.0 + pose.bob - pose.crouch * 0.85 + 0.6 * (0.5 - 0.5 * Math.cos(phi)) - tatter(phi, 6, 2.2, pose.hemPhase * 0.6, 21),
+    hemR: rook ? 4.3 : 4.9,
+    hemU: (phi) => (rook ? 16.8 : 15.0) + pose.bob - pose.crouch * 0.85 + 0.6 * (0.5 - 0.5 * Math.cos(phi)) - tatter(phi, 6, 2.2, pose.hemPhase * 0.6, 21),
     trail: pose.capeTrail, curve: 1.3, bulge: 0.2,
     mat: M.cape, part: PART.cape,
   });
@@ -193,16 +221,38 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
     rig.ellipsoid(wr, 1.15, 1.15, 1.15, M.glove, part);
   }
 
+  if (rook && tier >= 1) {
+    for (const s of [-1, 1] as const) {
+      const sh = shoulder(s);
+      const big = tier >= 2 ? 1.35 : 1;
+      rig.ellipsoid(add(sh, [0, s * 0.7, 0.7]), 2.3 * big, 1.6 * big, 1.0 * big, ceramic, s < 0 ? PART.armL : PART.armR);
+      rig.ellipsoid(add(sh, [0, s * 1.0, 0.1]), 2.4 * big, 1.5 * big, 0.6, M.armour, s < 0 ? PART.armL : PART.armR); // dark under-rim
+      if (tier >= 2) {
+        rig.ellipsoid(add(sh, [0, s * 0.9, -0.4]), 1.8, 1.7, 1.1, ceramic, s < 0 ? PART.armL : PART.armR);
+        rig.mark(add(sh, [0.8, s * 1.6, 1.6]), c('cyan', 4), PART.fx, 3, 1.0);
+        const hand = s < 0 ? pose.handL : pose.handR;
+        const [elb, wr] = ik(sh, hand, 4.4, 4.3, [-0.6, s * 1, -0.6]);
+        rig.tube(add(elb, mul(sub(wr, elb), 0.3)), add(elb, mul(sub(wr, elb), 0.85)), 1.4, 1.35, ceramic, s < 0 ? PART.armL : PART.armR);
+      }
+    }
+    for (const s of [-1, 1] as const) {
+      const hip: V3 = [pel[0], pel[1] + s * 1.7, pel[2]];
+      const [knee] = ik(hip, s < 0 ? pose.footL : pose.footR, 5.4, 5.0, [1, s * 0.25, 0]);
+      rig.ellipsoid(add(knee, [0.7, 0, 0]), 1.1, 1.3, 1.3, ceramic, s < 0 ? PART.legL : PART.legR);
+    }
+    if (tier >= 2) rig.ellipsoid([chest[0] - 0.6, chest[1], chest[2] + 1.6], 2.6, 3.6, 1.2, ceramic, PART.cape); // gorget/collar
+  }
+
   // hood (hand-authored map per facing)
   {
     const hp: V3 = [chest[0] + 0.25 + pose.head[0], chest[1] + pose.head[1], chest[2] + 4.3 + pose.head[2]];
     const [sx, sy, d] = rig.project(hp);
-    const map = HOOD_MAPS[facing];
-    rig.stamp(map.rows, HOOD_LEGEND, Math.round(sx) - map.ax, Math.round(sy) - map.ay, d + 4.5, M.hood, PART.hood);
+    const map = (rook ? ROOK_HOOD_MAPS : HOOD_MAPS)[facing];
+    rig.stamp(map.rows, rook ? ROOK_HOOD_LEGEND : HOOD_LEGEND, Math.round(sx) - map.ax, Math.round(sy) - map.ay, d + 4.5, M.hood, PART.hood);
   }
 
-  // lantern on a short chain from the right hip, outside the cloak
-  {
+  // lantern on a short chain from the right hip, outside the cloak (hunter look only; Rook's light is the Ash Core)
+  if (!rook) {
     const anchor: V3 = [pel[0] + 1.8, pel[1] + 6.4, pel[2] - 0.2];
     const lp: V3 = [anchor[0] + pose.lantern[0], anchor[1] + 0.6 + pose.lantern[1], anchor[2] - 3.1];
     rig.line3(anchor, add(lp, [0, 0, 1.6]), c('bone', 1), M.leather, PART.lantern, 0, 0.2);
@@ -256,7 +306,7 @@ function perpOf(d: V3): V3 {
   return len(p) < 0.15 ? [1, 0, 0] : nrm(p);
 }
 
-function drawWeapon(rig: Rig3D, M: HunterMats, w: WeaponArchetype, pose: Pose) {
+function drawWeapon(rig: Rig3D, M: HunterMats, w: string, pose: Pose) {
   WT = pose.wepGlow >= 1 ? 99 : 1.2;
   const H = pose.handR, D = nrm(pose.wepDir);
   const glow = pose.wepGlow;

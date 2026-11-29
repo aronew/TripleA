@@ -260,6 +260,169 @@ const MAKERS: Record<string, Maker> = {
     for (let x = 3; x < 13; x++) { g.set(x, 9, K('ember', 6)); e.set(x, 9, K('ember', 5)); g.set(x, 10, K('ember', 4)); e.set(x, 10, K('ember', 3)); }
     return finish(g, e, 8, 39, 1, 1, true, { shadow: { dx: 5, dy: -2, rx: 7, ry: 3 }, lights: [L(0, -6, 120, 0xffb45c, 1.0, 0.04)] });
   },
+
+  // ---------------------------------------------------------------- THE LAST EMBER decks (wave 2)
+  dropship(v, b, m) {
+    // Hangar landmark: a battered wedge dropship on landing struts, seen 3/4 from the south. v&1 = damaged (tarp + open panel)
+    const W = 116, H = 84, g = new Buf(W, H), e = new Buf(W, H);
+    const hull = (x: number, y: number) => {
+      const u = x / W;
+      return y < 40 - Math.abs(u - 0.5) * 30 ? 0 : 1;
+    };
+    // landing struts
+    for (const lx of [18, 96]) { g.line(lx, 60, lx - 4, 80, K('steel', 1)); g.line(lx + 1, 60, lx - 3, 80, K('ink', 3)); box(g, lx - 9, 78, 10, 2, 3, { ...m, top: K('steel', 1), hi: K('steel', 2), face: K('ink', 4), dark: K('ink', 2) }); }
+    // hull top (lit) and south face (darker), wedge nose to the right
+    g.poly([[8, 30], [30, 12], [86, 12], [112, 34], [106, 44], [10, 44]], K('steel', 2));
+    g.poly([[10, 44], [106, 44], [104, 64], [14, 64]], K('ink', 5));
+    for (let y = 12; y < 44; y++) for (let x = 0; x < W; x++) if (g.get(x, y) === K('steel', 2)) {
+      if ((x - 20) % 18 === 0) g.set(x, y, K('steel', 1));
+      if (y === 24) g.set(x, y, K('steel', 1));
+      if (x < 40 && y < 22) g.set(x, y, K('steel', 3));
+    }
+    for (let y = 44; y < 64; y++) for (let x = 0; x < W; x++) if (g.get(x, y) === K('ink', 5)) {
+      if (y === 44) g.set(x, y, K('steel', 3));
+      else if ((x - 14) % 14 === 0) g.set(x, y, K('ink', 3));
+      else if (y > 58) g.set(x, y, K('ink', 4));
+    }
+    // cockpit canopy (cyan dim glass) and hull stripe (crimson = Rook's colour family? keep ember livery)
+    g.poly([[78, 16], [100, 30], [92, 34], [74, 22]], K('cyan', 0)); g.line(80, 18, 96, 29, K('cyan', 2));
+    for (let x = 16; x < 100; x++) { g.set(x, 50, K('ember', 2)); g.set(x, 51, K('ember', 1)); }
+    // engine glow at the tail
+    g.rect(8, 46, 6, 12, K('ink', 1)); for (let y = 48; y < 56; y++) { g.set(9, y, K('ember', 4)); e.set(9, y, K('ember', 4)); g.set(10, y, K('ember', 5)); e.set(10, y, K('ember', 5)); }
+    // ramp lowered at the front
+    g.poly([[44, 64], [72, 64], [76, 76], [40, 76]], K('steel', 0)); for (let y = 66; y < 76; y += 3) g.hline(42, 74, y, K('ink', 3));
+    if (v & 1) { g.poly([[30, 14], [60, 13], [64, 40], [26, 42]], K('bone', 2)); g.line(30, 14, 26, 42, K('bone', 3)); g.rect(60, 54, 12, 8, K('ink', 1)); g.set(66, 57, K('ember', 5)); e.set(66, 57, K('ember', 5)); }
+    return finish(g, e, 58, 82, 6, 3, true, { shadow: { dx: 10, dy: -6, rx: 54, ry: 9 }, sortInset: 20, lights: [L(-49, -30, 48, 0xf5822a, 0.6, 0.1), L(0, -4, 90, 0x97abc6, 0.35)] });
+  },
+  nav_table(v, b, m) {
+    // Bridge: holographic planet-select table (three colony worlds orbiting a gate ring)
+    const g = new Buf(58, 52), e = new Buf(58, 52);
+    box(g, 2, 32, 54, 8, 10, { ...m, top: K('steel', 1), hi: K('steel', 3), face: K('ink', 4), dark: K('ink', 2) });
+    const put = (x: number, y: number, c: Col) => { g.set(x, y, c); e.set(x, y, c); };
+    for (let a = 0; a < 6.283; a += 0.015) put(29 + Math.cos(a) * 22, 22 + Math.sin(a) * 7, K('cyan', 1));
+    for (let a = 0; a < 6.283; a += 0.05) put(29 + Math.cos(a) * 5, 22 + Math.sin(a) * 5, K('cyan', 2)); // circuit gate ring
+    const planet = (x: number, y: number, r: number, ramp: 'ember' | 'teal' | 'void') => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) put(x + i, y + j, K(ramp, i + j < 0 ? 5 : 3)); };
+    planet(9, 21, 3, 'ember'); planet(44, 26, 3, 'teal'); planet(36, 15, 2, 'void');
+    for (let y = 27; y < 33; y++) if (y & 1) put(29, y, K('cyan', 0));
+    for (let x = 6; x < 52; x += 3) put(x, 34, K('cyan', 1));
+    return finish(g, e, 29, 51, 3, 2, true, { shadow: { dx: 8, dy: -3, rx: 28, ry: 5 }, lights: [L(0, -26, 96, 0x4fd2e6, 0.75, 0.06)] });
+  },
+  viewport(v, b, m) {
+    // Bridge viewport, mounted on a north wall face (place on the wall's bottom face row): orbit view of the planet
+    const W = 128, H = 30, g = new Buf(W, H), e = new Buf(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let c: Col;
+      if (x < 3 || x >= W - 3 || y < 2 || y >= H - 3) c = x === 0 || y === 0 ? K('steel', 3) : K('steel', 1);
+      else if ((x - 3) % 31 === 0) c = K('steel', 0);
+      else {
+        const d = Math.hypot(x - W * 0.58, y - 70);
+        if (d < 52) { const lit = x < W * 0.58 - 8; c = d > 50 ? K('ember', 5) : lit ? (Math.sin(x * 0.2 + y * 0.6) > 0.5 ? K('ember', 3) : K('ember', 2)) : K('ember', 1); }
+        else if (d < 55) c = K('ember', 0);
+        else { const st = hash2(x, y, 7); c = st > 0.985 ? K('steel', 4) : st > 0.97 ? K('steel', 1) : K('ink', 0); }
+        if (c !== K('ink', 0)) e.set(x, y, darken(c, 1));
+      }
+      g.set(x, y, c);
+    }
+    return finish(g, e, 64, 30, 0, 0, true, { sortInset: -2, lights: [L(0, 10, 150, 0xcf5114, 0.55, 0.02)] });
+  },
+  med_scanner(v, b, m) {
+    // Medbay: Ash Core scanner pod — a reclined bed under a cyan scanning arch
+    const g = new Buf(38, 40), e = new Buf(38, 40);
+    box(g, 3, 24, 32, 6, 8, { ...m, top: K('bone', 4), hi: K('bone', 5), face: K('steel', 0), dark: K('ink', 3) });
+    g.ellipse(19, 26, 12, 2, K('bone', 3));
+    for (let a = Math.PI; a <= 2 * Math.PI; a += 0.02) { const x = 19 + Math.cos(a) * 15, y = 26 + Math.sin(a) * 20; g.set(x, y, K('steel', 2)); g.set(x + 1, y, K('steel', 0)); }
+    for (let x = 6; x < 33; x++) { const y = 12; if (x % 2 === 0) { g.set(x, y, K('cyan', 3)); e.set(x, y, K('cyan', 2)); } }
+    g.set(19, 7, K('ember', 5)); e.set(19, 7, K('ember', 5)); // ash core sample glow
+    return finish(g, e, 19, 39, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 }, lights: [L(0, -20, 64, 0x4fd2e6, 0.6, 0.05)] });
+  },
+  bunk(v, b, m) {
+    const g = new Buf(34, 34);
+    const fr = { ...m, top: K('steel', 1), hi: K('steel', 2), face: K('ink', 4), dark: K('ink', 2) };
+    box(g, 1, 20, 32, 4, 8, fr); box(g, 1, 4, 32, 4, 8, fr);
+    g.rect(3, 20, 28, 3, K('bone', 2)); g.rect(3, 4, 28, 3, v & 1 ? K('ink', 3) : K('crimson', 1)); g.rect(4, 20, 6, 2, K('bone', 4));
+    g.vline(1, 4, 31, K('steel', 2)); g.vline(32, 4, 31, K('ink', 2));
+    return finish(g, null, 17, 33, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 } });
+  },
+  mess_table(v, b, m) {
+    const g = new Buf(50, 26), e = new Buf(50, 26);
+    box(g, 1, 6, 48, 8, 7, { ...m, top: K('bone', 2), hi: K('bone', 3), face: K('bone', 1), dark: K('ink', 3) });
+    for (const x of [6, 18, 30, 42]) { box(g, x - 3, 19, 6, 2, 4, { ...m, top: K('steel', 1), hi: K('steel', 2), face: K('ink', 4), dark: K('ink', 2) }); }
+    g.ellipse(12, 9, 3, 1.5, K('steel', 3)); g.ellipse(34, 10, 3, 1.5, K('steel', 3)); g.rect(24, 8, 3, 3, K('ember', 4)); e.set(25, 8, K('ember', 5));
+    return finish(g, e, 25, 25, 3, 1, true, { shadow: { dx: 6, dy: -2, rx: 24, ry: 4 }, lights: [L(0, -16, 60, 0xffb45c, 0.5, 0.15)] });
+  },
+  cargo(v, b, m) {
+    const g = new Buf(34, 36);
+    const c1 = { ...m, top: K('steel', 2), hi: K('steel', 3), face: K('ink', 5), dark: K('ink', 3) };
+    const c2 = { ...m, top: K('bone', 3), hi: K('bone', 4), face: K('bone', 1), dark: K('ink', 3) };
+    box(g, 1, 14, 32, 6, 15, v & 1 ? c2 : c1); box(g, 4, 1, 18, 5, 8, v & 1 ? c1 : c2);
+    for (let x = 3; x < 31; x += 4) g.vline(x, 21, 33, K('ink', 3));
+    g.rect(24, 24, 6, 3, K('ember', 2));
+    return finish(g, null, 17, 35, 2, 1, true, { shadow: { dx: 6, dy: -3, rx: 16, ry: 4 } });
+  },
+  salvage(v, b, m) {
+    // recovered Circuit machinery: a broken gate segment with a dead core
+    const g = new Buf(40, 34), e = new Buf(40, 34);
+    box(g, 2, 20, 36, 4, 8, { ...m, top: K('steel', 0), hi: K('steel', 1), face: K('ink', 3), dark: K('ink', 2) });
+    for (let a = Math.PI * 1.05; a < Math.PI * 1.9; a += 0.01) { const x = 20 + Math.cos(a) * 16, y = 24 + Math.sin(a) * 20; g.ellipse(x, y, 2.5, 2.5, K('steel', 1)); g.set(x - 1, y - 1, K('steel', 3)); }
+    g.ellipse(20, 14, 4, 4, K('ink', 1)); g.ellipse(20, 14, 2, 2, K('teal', 2)); if (!(v & 1)) { g.set(20, 14, K('cyan', 3)); e.set(20, 14, K('cyan', 2)); }
+    return finish(g, e, 20, 33, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 18, ry: 4 } });
+  },
+  lift(v, b, m) {
+    // lift platform between decks (flat): ringed plate with hazard chevrons
+    const g = new Buf(32, 32), e = new Buf(32, 32);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const edge = x < 2 || y < 2 || x > 29 || y > 29;
+      g.set(x, y, edge ? ((((x + y) >> 2) & 1) ? K('ember', 2) : K('ink', 1)) : (x + y) % 8 === 0 ? K('steel', 0) : K('ink', 4));
+    }
+    g.rect(13, 13, 6, 6, K('steel', 1)); g.rect(14, 14, 4, 4, K('cyan', 1)); e.rect(15, 15, 2, 2, K('cyan', 2));
+    return finish(g, e, 16, 32, 0, 0, false);
+  },
+  weapon_rack(v, b, m) {
+    const g = new Buf(34, 36), e = new Buf(34, 36);
+    box(g, 1, 26, 32, 3, 6, { ...m, top: K('steel', 1), hi: K('steel', 2), face: K('ink', 4), dark: K('ink', 2) });
+    g.rect(2, 2, 30, 24, K('ink', 2)); g.hline(2, 31, 2, K('steel', 2)); g.vline(2, 2, 25, K('steel', 1));
+    for (let i = 0; i < 4; i++) { const x = 6 + i * 7; g.vline(x, 5, 23, K('steel', 3)); g.vline(x + 1, 5, 23, K('steel', 1)); g.rect(x - 1, 14, 4, 3, K('ink', 4)); g.set(x, 20, K('cyan', 2)); e.set(x, 20, K('cyan', 1)); }
+    return finish(g, e, 17, 35, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 }, lights: [L(0, -14, 44, 0x4fd2e6, 0.3)] });
+  },
+  // ---------------------------------------------------------------- Circuit gate architecture (Ashkar & all planets)
+  circuit_gate(v, b, m) {
+    // end-of-floor landmark: a colossal ring gate in basalt and brass, core plasma active (v&1 = dormant)
+    const W = 92, H = 104, g = new Buf(W, H), e = new Buf(W, H);
+    box(g, 2, 84, 88, 8, 10, m); // dais
+    const cx = 46, cy = 50, R0 = 38, R1 = 28;
+    for (let y = 0; y < 86; y++) for (let x = 0; x < W; x++) {
+      const d = Math.hypot(x - cx, (y - cy) * 1.05);
+      if (d <= R0 && d >= R1) {
+        const a = Math.atan2(y - cy, x - cx);
+        const seg = Math.abs(((a / (Math.PI / 6)) % 1 + 1) % 1 - 0.5) < 0.06;
+        let c = x < cx - 6 ? m.hi : x < cx + 10 ? m.top : m.face;
+        if (d > R0 - 1.5) c = m.dark; if (d < R1 + 1.5) c = m.dark;
+        if (seg) c = K('steel', 1);
+        if (Math.abs(d - (R0 + R1) / 2) < 0.8 && !seg) { c = v & 1 ? K('ink', 2) : K('ember', 4); if (!(v & 1)) e.set(x, y, K('ember', 3)); }
+        g.set(x, y, c);
+      } else if (d < R1 && !(v & 1)) {
+        const sw = Math.sin(Math.atan2(y - cy, x - cx) * 3 + d * 0.35);
+        const c = d < 6 ? K('ember', 7) : sw > 0.6 ? K('ember', 5) : sw > 0 ? K('ember', 3) : K('crimson', 1);
+        g.set(x, y, c); e.set(x, y, c === K('crimson', 1) ? K('ember', 0) : c);
+      } else if (d < R1) g.set(x, y, K('ink', 1));
+    }
+    for (const px of [6, W - 14]) box(g, px, 40, 8, 4, 44, m); // pylons
+    return finish(g, e, 46, 103, 4, 1, true, { shadow: { dx: 12, dy: -4, rx: 44, ry: 7 }, sortInset: 6, lights: v & 1 ? [L(0, -50, 60, 0x93300d, 0.4)] : [L(0, -50, 170, 0xf5822a, 1.3, 0.12)] });
+  },
+  gate_core(v, b, m) {
+    // boss arena centrepiece: a gate core socket in the floor ringed by conduits (flat, emissive)
+    const g = new Buf(64, 40), e = new Buf(64, 40);
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 64; x++) {
+      const d = Math.hypot((x - 32) / 1.6, y - 20);
+      if (d > 19) continue;
+      let c: Col = d > 18 ? K('ink', 1) : d > 15 ? K('steel', 0) : d > 13 ? K('ink', 2) : d > 6 ? ((Math.floor(Math.atan2(y - 20, x - 32) * 4) & 1) ? K('ink', 3) : K('ink', 4)) : K('ember', d < 3 ? 6 : 4);
+      if (d > 13.6 && d < 14.4) { c = K('ember', 3); e.set(x, y, K('ember', 2)); }
+      if (d <= 6) e.set(x, y, c);
+      g.set(x, y, c);
+    }
+    return finish(g, e, 32, 30, 0, 0, false, { lights: [L(0, -10, 120, 0xf5822a, 0.9, 0.15)] });
+  },
+
   // ---------------------------------------------------------------- hub specials
   hearth_reactor(v, b, m) {
     const W = 66, H = 100;
@@ -371,10 +534,10 @@ const ALIASES: Record<string, string> = { reliquary: 'tomb', obelisk: 'monolith'
 const COMMON = ['pillar', 'monolith', 'statue', 'brazier', 'console', 'crate', 'debris', 'vent', 'cables', 'banner', 'crystal', 'sarcophagus', 'chest_base', 'shrine'];
 const BIOME_EXTRA: Record<BiomeId, string[]> = {
   lab: ['ring_post', 'ring_rope', 'window', 'bulkhead_door', 'floor_lamp'],
-  hub: ['floor_lamp', 'hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
-  ashkar: ['crucible'],
-  ulun: ['coral', 'data_stack'],
-  verge: ['tomb', 'halo_fragment'],
+  hub: ['floor_lamp', 'dropship', 'nav_table', 'viewport', 'med_scanner', 'bunk', 'mess_table', 'cargo', 'salvage', 'lift', 'weapon_rack', 'hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
+  ashkar: ['crucible', 'circuit_gate', 'gate_core', 'salvage', 'cargo'],
+  ulun: ['coral', 'data_stack', 'circuit_gate', 'gate_core'],
+  verge: ['tomb', 'halo_fragment', 'circuit_gate', 'gate_core'],
 };
 
 export function propKinds(b: BiomeId): string[] { return [...COMMON, ...(BIOME_EXTRA[b] ?? [])]; }

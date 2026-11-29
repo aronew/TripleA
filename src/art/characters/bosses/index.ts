@@ -8,6 +8,7 @@
 import type { BakedSheet } from '@/shared/types';
 import type { RampName } from '@/art/core/palette';
 import { ENEMY_KEYS, tempSheet } from '../enemies/lib';
+import { bakeCrucibleSaint } from './crucible_saint';
 
 export interface BossMeta {
   id: string;
@@ -23,8 +24,8 @@ export interface BossMeta {
 export const BOSS_META: BossMeta[] = [
   {
     id: 'crucible_saint', planet: 'ashkar', frame: 160, hurtR: 30, hurtY: 40,
-    extras: ['windup_slam', 'attack_slam', 'windup_pour', 'attack_pour', 'windup_summon', 'attack_summon', 'windup_molten_rain', 'attack_molten_rain', 'phase2', 'idle2'],
-    tempRamp: 'steel',
+    extras: ['windup_slam', 'attack_slam', 'windup_pour', 'attack_pour', 'windup_summon', 'attack_summon', 'windup_molten_rain', 'attack_molten_rain', 'windup_volley', 'attack_volley', 'phase2', 'idle2', 'hit2'],
+    bake: bakeCrucibleSaint, tempRamp: 'steel',
   },
   { id: 'choir_engine', planet: 'ulun', frame: 160, hurtR: 32, hurtY: 40, extras: ['windup_ring', 'attack_ring', 'windup_bell', 'attack_bell', 'phase2', 'phase3'], tempRamp: 'teal' },
   { id: 'last_regent', planet: 'verge', frame: 128, hurtR: 22, hurtY: 34, extras: ['windup_throw', 'attack_throw', 'windup_gravity', 'attack_gravity', 'phase2', 'phase3'], tempRamp: 'void' },

@@ -2,7 +2,7 @@
  * Per-weapon hunter animations. Every attack is anticipation -> active ('active' event on the impact frame) -> recovery.
  * Poses are keyed in local body space: f forward, r = character's right (weapon hand), u up.
  */
-import type { WeaponArchetype } from '@/shared/types';
+
 import { P, type Pose } from './body';
 import { idleFrames, runFrames, dashFrames, hitFrames, type AnimDef, type FrameDef } from './anims';
 import type { V3 } from './rig3d';
@@ -75,7 +75,7 @@ function blade(): Record<string, AnimDef> {
   };
 }
 
-export function weaponAnims(w: WeaponArchetype): Record<string, AnimDef> {
+export function weaponAnims(w: string): Record<string, AnimDef> {
   switch (w) {
     case 'blade': return blade();
     default: return blade(); // TEMP: replaced per weapon below as they are authored

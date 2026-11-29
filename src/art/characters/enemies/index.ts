@@ -15,6 +15,7 @@ import { bakeCinderHusk } from './cinder_husk';
 import { bakeSlagSpitter } from './slag_spitter';
 import { bakeForgeBrute } from './forge_brute';
 import { bakeEmberMite } from './ember_mite';
+import { bakeCenserKnight } from './censer_knight';
 
 export interface EnemyMeta {
   id: string;
@@ -38,7 +39,7 @@ export const ENEMY_META: EnemyMeta[] = [
   { id: 'slag_spitter', planet: 'ashkar', role: 'ranged lobber', frame: 32, hurtR: 8, hurtY: 8, extras: [], bake: bakeSlagSpitter, tempRamp: 'ember' },
   { id: 'forge_brute', planet: 'ashkar', role: 'heavy bruiser', frame: 64, hurtR: 14, hurtY: 18, extras: ['windup_slam', 'attack_slam', 'windup_sweep', 'attack_sweep'], bake: bakeForgeBrute, tempRamp: 'steel' },
   { id: 'ember_mite', planet: 'ashkar', role: 'swarm/exploder', frame: 32, hurtR: 5, hurtY: 5, extras: [], bake: bakeEmberMite, tempRamp: 'ember' },
-  { id: 'censer_knight', planet: 'ashkar', role: 'elite', frame: 64, hurtR: 13, hurtY: 18, extras: ['windup_charge', 'attack_charge', 'block'], tempRamp: 'steel' },
+  { id: 'censer_knight', planet: 'ashkar', role: 'elite', frame: 64, hurtR: 13, hurtY: 18, extras: ['windup_charge', 'attack_charge', 'block'], bake: bakeCenserKnight, tempRamp: 'steel' },
   { id: 'drowned_scribe', planet: 'ulun', role: 'melee blinker', frame: 48, hurtR: 8, hurtY: 12, extras: ['blink_out', 'blink_in'], tempRamp: 'teal' },
   { id: 'lantern_eel', planet: 'ulun', role: 'ranged caster', frame: 48, hurtR: 8, hurtY: 16, extras: [], tempRamp: 'teal' },
   { id: 'archive_warden', planet: 'ulun', role: 'heavy', frame: 64, hurtR: 14, hurtY: 18, extras: ['windup_collapse', 'attack_collapse'], tempRamp: 'teal' },

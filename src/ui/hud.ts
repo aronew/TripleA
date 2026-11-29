@@ -119,9 +119,9 @@ function drawVitals(ctx: Ctx2D, h: HudView, reduce: boolean, low: boolean) {
     const rt = tracker.emberReadyT;
     if (rt < 0.3 && !reduce) cutStroke(ctx, fx - 2 - Math.round(rt * 10), fy - 2 - Math.round(rt * 10), fs + 4 + Math.round(rt * 20), fs + 4 + Math.round(rt * 20), 3, R.ember[6]);
   }
-  const wid: IconId = h.weapon ? `weapon.${h.weapon}` : 'slot.weapon';
+  const wid: IconId = 'misc.hearth';
   const isz = iconSize(wid);
-  drawIcon(ctx, wid, fx + Math.floor((fs - isz.w) / 2), fy + Math.floor((fs - isz.h) / 2));
+  drawIcon(ctx, wid, fx + Math.floor((fs - isz.w) / 2), fy + Math.floor((fs - isz.h) / 2), { dim: !ready });
   // special binding glyph on the frame corner when ready
   if (ready) {
     const b = bindingFor('ability', h.device);

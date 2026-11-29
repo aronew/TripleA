@@ -1,26 +1,37 @@
 /**
- * The Hunter (player) sheet. 48x48 frames, origin at the feet (24, 42), facings down/downSide/side/upSide/up.
- * Anim keys: idle, run, dash, hit, death, spawn, and per weapon <w>.idle|run|dash|hit|light1|light2|light3|heavyCharge|heavy|special.
+ * ROOK (player) sheets. 48x48 frames, origin at the feet (24, 42), facings down/downSide/side/upSide/up ('side' faces right).
+ * Sheet names: 'rook' (armour tier 0) · 'rook@a1' · 'rook@a2'. 'hunter' is an alias of 'rook' (engine compatibility).
+ * The equipped gun is a separate overlay layer: see ./guns.ts (getGunSheet) and ROOK_HAND_ANCHOR.
  */
-import type { BakedAnim, BakedSheet, Facing, WeaponArchetype } from '@/shared/types';
-import { drawHunter, ORIGIN_X, ORIGIN_Y, type Pose } from './body';
-import { idleFrames, runFrames, dashFrames, hitFrames, deathFrames, spawnFrames, type AnimDef } from './anims';
-import { weaponAnims } from './attacks';
+import type { BakedAnim, BakedSheet, Facing } from '@/shared/types';
+import { drawHunter, ORIGIN_X, ORIGIN_Y } from './body';
+import type { AnimDef } from './anims';
+import { rookAnimDefs } from './rook';
 
 export const HUNTER_FACINGS: Facing[] = ['down', 'downSide', 'side', 'upSide', 'up'];
-export const WEAPONS: WeaponArchetype[] = ['blade', 'glaive', 'maul', 'coil', 'fangs'];
+export const ROOK_ARMOR_TIERS = [0, 1, 2];
 
-/** Lantern position relative to the feet origin, per facing (for the engine's LightDef). side = facing right. */
+/** Kept for compatibility (old lantern light). Rook's light is the Ash Core on the chest: use ROOK_CORE_OFFSET. */
 export const HUNTER_LANTERN_OFFSET: Record<Facing, { x: number; y: number }> = {
-  down: { x: -5, y: -9 }, downSide: { x: -2, y: -7 }, side: { x: 1, y: -6 }, upSide: { x: 5, y: -8 }, up: { x: 5, y: -10 },
+  down: { x: 0, y: -15 }, downSide: { x: 2, y: -15 }, side: { x: 3, y: -15 }, upSide: { x: 1, y: -15 }, up: { x: 0, y: -15 },
+};
+export const ROOK_CORE_OFFSET = HUNTER_LANTERN_OFFSET;
+
+/**
+ * Where the engine draws the gun overlay pivot (the two-handed grip) relative to the feet origin, per facing ('side' = right;
+ * mirror x for left). Draw the gun BEHIND the body when the aim points up (sin(aim) < -0.35), otherwise in front.
+ */
+export const ROOK_HAND_ANCHOR: Record<Facing, { x: number; y: number }> = {
+  down: { x: -1, y: -11 }, downSide: { x: 2, y: -12 }, side: { x: 3, y: -13 }, upSide: { x: 2, y: -14 }, up: { x: 1, y: -15 },
 };
 
-export function bakeAnim(def: AnimDef, facing: Facing, weapon: WeaponArchetype | null): BakedAnim {
+export function bakeAnim(def: AnimDef, facing: Facing, weapon: string | null, armorTier = 0): BakedAnim {
   const frames: HTMLCanvasElement[] = [];
   const emissive: Array<HTMLCanvasElement | null> = [];
   const events: Record<number, string> = {};
   def.frames.forEach((f, i) => {
-    const { body, emissive: e } = drawHunter(f.pose, facing, { weapon });
+    const w = f.pose.showWeapon ? weapon : null;
+    const { body, emissive: e } = drawHunter(f.pose, facing, { weapon: w, look: 'rook', armorTier });
     frames.push(body.toCanvas());
     emissive.push(e ? e.toCanvas() : null);
     if (f.event) events[i] = f.event;
@@ -28,31 +39,19 @@ export function bakeAnim(def: AnimDef, facing: Facing, weapon: WeaponArchetype |
   return { frames, emissive, durations: def.frames.map((f) => f.ms), ox: ORIGIN_X, oy: ORIGIN_Y, loop: def.loop, events };
 }
 
-export function hunterAnimDefs(): Array<{ key: string; def: AnimDef; weapon: WeaponArchetype | null }> {
-  const out: Array<{ key: string; def: AnimDef; weapon: WeaponArchetype | null }> = [
-    { key: 'idle', def: idleFrames(), weapon: null },
-    { key: 'run', def: runFrames(), weapon: null },
-    { key: 'dash', def: dashFrames(), weapon: null },
-    { key: 'hit', def: hitFrames(), weapon: null },
-    { key: 'death', def: deathFrames(), weapon: null },
-    { key: 'spawn', def: spawnFrames(), weapon: null },
-  ];
-  for (const w of WEAPONS) for (const [k, def] of Object.entries(weaponAnims(w))) out.push({ key: `${w}.${k}`, def, weapon: w });
-  return out;
-}
-
-/** Lazily-baked sheet: each anim/facing is baked on first access (getter), so startup cost stays small. */
-export function bakeHunterSheet(): BakedSheet {
+/** Lazily-baked Rook sheet for an armour tier: each anim/facing bakes on first access. */
+export function bakeRookSheet(armorTier = 0, name = 'rook'): BakedSheet {
   const anims: BakedSheet['anims'] = {};
-  for (const { key, def, weapon } of hunterAnimDefs()) {
+  for (const [key, def] of Object.entries(rookAnimDefs())) {
     const per: Partial<Record<Facing, BakedAnim>> = {};
     for (const f of HUNTER_FACINGS) {
       let cached: BakedAnim | null = null;
-      Object.defineProperty(per, f, { enumerable: true, configurable: true, get: () => (cached ??= bakeAnim(def, f, weapon)) });
+      Object.defineProperty(per, f, { enumerable: true, configurable: true, get: () => (cached ??= bakeAnim(def, f, key.startsWith('blade.') || key === 'melee' ? 'blade' : null, armorTier)) });
     }
     anims[key] = per;
   }
-  return { name: 'hunter', anims };
+  return { name, anims };
 }
 
-export type { Pose };
+/** compatibility */
+export function bakeHunterSheet(): BakedSheet { return bakeRookSheet(0, 'hunter'); }

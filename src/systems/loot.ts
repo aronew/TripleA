@@ -36,6 +36,8 @@ export interface LootDrop {
   scrap: number;
   ash: number;
   cores: number;
+  /** machine fragments for the Ash Core */
+  fragments: number;
   items: ItemInstance[];
   blueprints: string[];
 }
@@ -144,7 +146,7 @@ function ashAmount(rng: Rng, lo: number, hi: number, ctx: LootContext): number {
 export function rollLoot(
   rng: Rng, source: LootSource, ctx: LootContext, state: LootState = emptyLootState(),
 ): { drop: LootDrop; state: LootState } {
-  const drop: LootDrop = { scrap: 0, ash: 0, cores: 0, items: [], blueprints: [] };
+  const drop: LootDrop = { scrap: 0, ash: 0, cores: 0, fragments: 0, items: [], blueprints: [] };
   let st = state;
   const kind = sourceKind(source);
   const addItem = (min: Rarity) => {
@@ -163,6 +165,7 @@ export function rollLoot(
     case 'elite': {
       drop.scrap = scrapAmount(rng, 8, 14, ctx);
       drop.ash = ashAmount(rng, 3, 5, ctx);
+      drop.fragments = 1;
       if (chance(rng, ITEM_DROP_CHANCE.elite)) addItem(minRarityFor(source));
       break;
     }
@@ -171,7 +174,7 @@ export function rollLoot(
       drop.scrap = scrapAmount(rng, t === 'common' ? 10 : t === 'rare' ? 20 : 35, t === 'common' ? 18 : t === 'rare' ? 32 : 50, ctx);
       drop.ash = ashAmount(rng, t === 'common' ? 2 : t === 'rare' ? 5 : 10, t === 'common' ? 4 : t === 'rare' ? 8 : 15, ctx);
       addItem(t);
-      if (t === 'relic') addItem('uncommon');
+      if (t === 'relic') { addItem('uncommon'); drop.fragments = 1; }
       break;
     }
     case 'secret': {
@@ -184,6 +187,7 @@ export function rollLoot(
       drop.scrap = scrapAmount(rng, 40, 60, ctx);
       drop.ash = Math.round(50 * PLANET_LOOT_MULT[ctx.planet]) + (source.firstKill ? 40 : 0);
       drop.cores = 1 + (source.firstKill ? 1 : 0);
+      drop.fragments = 4 + (source.firstKill ? 2 : 0);
       // guaranteed relic+; boss source lets ascendant roll even on low ilvl
       addItem('relic');
       if (chance(rng, 0.5)) addItem('rare');
@@ -198,10 +202,10 @@ export function rollLoot(
   return { drop, state: st };
 }
 
-/** Bonus for clearing a floor (taking the exit). */
-export function floorClearReward(planet: PlanetId, floor: number): { ash: number; scrap: number } {
+/** Bonus for activating a floor's Circuit gate (taking the exit). */
+export function floorClearReward(planet: PlanetId, floor: number): { ash: number; scrap: number; fragments: number } {
   const m = PLANET_LOOT_MULT[planet];
-  return { ash: Math.round((10 + 5 * floor) * m), scrap: Math.round((15 + 10 * floor) * m) };
+  return { ash: Math.round((10 + 5 * floor) * m), scrap: Math.round((15 + 10 * floor) * m), fragments: 1 };
 }
 
 export function mergeDrops(a: LootDrop, b: LootDrop): LootDrop {
@@ -209,6 +213,7 @@ export function mergeDrops(a: LootDrop, b: LootDrop): LootDrop {
     scrap: a.scrap + b.scrap,
     ash: a.ash + b.ash,
     cores: a.cores + b.cores,
+    fragments: a.fragments + b.fragments,
     items: [...a.items, ...b.items],
     blueprints: [...a.blueprints, ...b.blueprints],
   };

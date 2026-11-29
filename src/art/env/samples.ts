@@ -4,6 +4,7 @@
  * Prop markers (placed on floor): P pillar, B brazier, C console, X crate, M monolith(2x1), S statue(2x1),
  * V vent, Q crystal/coral, R sarcophagus(2x1), H shrine(2x1), K crucible(2x1), T data_stack, G halo_fragment, Z tomb
  */
+import { buildHubMap } from './hubmap';
 import { Cell, type BiomeId, type LogicalMap, type PropPlacement, type RoomInfo, type DoorInfo } from '@/shared/types';
 
 const CH: Record<string, Cell> = { ' ': Cell.Void, '#': Cell.Wall, '.': Cell.Floor, 'o': Cell.Pit, '~': Cell.Hazard, '=': Cell.Bridge, 'D': Cell.Door, 'L': Cell.Low };
@@ -148,4 +149,4 @@ export function sampleLab(): LogicalMap {
 }
 
 export const SAMPLE_BIOMES: BiomeId[] = ['lab', 'hub', 'ashkar', 'ulun', 'verge'];
-export function sampleFor(b: BiomeId): LogicalMap { return b === 'hub' ? sampleHub() : sampleDungeon(b); }
+export function sampleFor(b: BiomeId): LogicalMap { return b === 'hub' ? buildHubMap(2) : sampleDungeon(b); }

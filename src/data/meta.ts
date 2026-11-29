@@ -13,7 +13,7 @@ export interface MetaUpgradeDef {
   costs: Cost[];
   /** stat changes per purchased level */
   perLevel?: StatChange[];
-  /** unlock key granted at level 1 (e.g. 'weapon:glaive') */
+  /** unlock key granted at level 1 (e.g. 'weapon:scatter') */
   grantsUnlock?: string;
   requires?: { bosses?: BossId[]; meta?: Record<string, number> };
 }
@@ -77,24 +77,24 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     requires: { bosses: ['crucible_saint'] },
   },
   {
-    id: 'unlock_glaive', name: 'Tide Glaive Schematic', desc: 'Tide Glaives can drop, be sold and crafted.',
+    id: 'unlock_scatter', name: 'Breach Scattergun Schematic', desc: 'Scatterguns can drop, be sold and crafted.',
     flavor: 'Ilo translated the hilt-script. It is a lullaby.', maxLevel: 1,
-    costs: [{ ash: 60 }], grantsUnlock: 'weapon:glaive',
+    costs: [{ ash: 60 }], grantsUnlock: 'weapon:scatter',
   },
   {
-    id: 'unlock_maul', name: 'Star Maul Schematic', desc: 'Star Mauls can drop, be sold and crafted.',
+    id: 'unlock_launcher', name: 'Cinder Launcher Schematic', desc: 'Launchers can drop, be sold and crafted.',
     flavor: 'Cinder needs a Core to temper the head. And a bigger anvil.', maxLevel: 1,
-    costs: [{ ash: 80, cores: 1 }], grantsUnlock: 'weapon:maul', requires: { bosses: ['crucible_saint'] },
+    costs: [{ ash: 80, cores: 1 }], grantsUnlock: 'weapon:launcher', requires: { bosses: ['crucible_saint'] },
   },
   {
-    id: 'unlock_coil', name: 'Coil Repeater Schematic', desc: 'Coil Repeaters can drop, be sold and crafted.',
+    id: 'unlock_arc', name: 'Arc Projector Schematic', desc: 'Arc Projectors can drop, be sold and crafted.',
     flavor: 'Maren traded three crates of rations for the wiring diagram.', maxLevel: 1,
-    costs: [{ ash: 100 }], grantsUnlock: 'weapon:coil',
+    costs: [{ ash: 100 }], grantsUnlock: 'weapon:arc',
   },
   {
-    id: 'unlock_fangs', name: 'Twin Fangs Schematic', desc: 'Twin Fangs can drop, be sold and crafted.',
+    id: 'unlock_rail', name: 'Lance Rail Schematic', desc: 'Lance Rails can drop, be sold and crafted.',
     flavor: 'They came from Verge. Nobody asked how Maren got them.', maxLevel: 1,
-    costs: [{ ash: 120, cores: 1 }], grantsUnlock: 'weapon:fangs', requires: { bosses: ['choir_engine'] },
+    costs: [{ ash: 120, cores: 1 }], grantsUnlock: 'weapon:rail', requires: { bosses: ['choir_engine'] },
   },
 ];
 

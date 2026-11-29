@@ -12,7 +12,7 @@ export function emptyLifetime(): LifetimeStats {
   return {
     runs: 0, deaths: 0, returns: 0, kills: 0, eliteKills: 0, killsByEnemy: {}, killsByWeapon: {}, bossKills: {},
     deepestFloor: { ashkar: -1, ulun: -1, verge: -1 }, roomsCleared: 0, flawlessRooms: 0, itemsFound: {},
-    secretsFound: 0, highestUpgrade: 0, lastOutcome: 'none',
+    secretsFound: 0, highestUpgrade: 0, survivorsRescued: 0, gatesActivated: 0, coreLevels: 0, decksRepaired: 0, lastOutcome: 'none',
   };
 }
 
@@ -45,6 +45,10 @@ function questDelta(q: QuestDef, ev: GameEvent, prevCodex: readonly string[]): n
     case 'returns': return ev.type === 'returned' ? 1 : 0;
     case 'secrets': return ev.type === 'secretFound' ? 1 : 0;
     case 'upgrade': return ev.type === 'itemUpgraded' && ev.level >= o.level ? 1 : 0;
+    case 'rescue': return ev.type === 'survivorRescued' && (!o.planet || ev.planet === o.planet) ? 1 : 0;
+    case 'gates': return ev.type === 'gateActivated' && (!o.planet || ev.planet === o.planet) ? 1 : 0;
+    case 'coreLevels': return ev.type === 'coreAbsorbed' ? 1 : 0;
+    case 'repairs': return ev.type === 'deckRepaired' ? 1 : 0;
   }
 }
 
@@ -67,6 +71,10 @@ function updateLifetime(l: LifetimeStats, ev: GameEvent): LifetimeStats {
     case 'secretFound': n.secretsFound++; break;
     case 'itemUpgraded': n.highestUpgrade = Math.max(n.highestUpgrade, ev.level); break;
     case 'runStarted': n.runs++; break;
+    case 'survivorRescued': n.survivorsRescued++; break;
+    case 'gateActivated': n.gatesActivated++; break;
+    case 'coreAbsorbed': n.coreLevels++; break;
+    case 'deckRepaired': n.decksRepaired++; break;
     case 'died': n.deaths++; n.lastOutcome = 'died'; break;
     case 'returned': n.returns++; n.lastOutcome = 'returned'; break;
   }
@@ -129,6 +137,8 @@ function questState(save: SaveData, id: string): 'available' | 'locked' | 'activ
     if (r.bosses?.some((b) => !save.progress.lifetime.bossKills[b])) return 'locked';
     if (r.unlocks?.some((u) => !save.unlocks.includes(u))) return 'locked';
     if (r.minRuns !== undefined && save.progress.lifetime.runs < r.minRuns) return 'locked';
+    if (r.crew?.some((c) => !save.crew.includes(c))) return 'locked';
+    if (r.meta && Object.entries(r.meta).some(([k, v]) => (save.meta[k] ?? 0) < v)) return 'locked';
   }
   return 'available';
 }

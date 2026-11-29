@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ASH CIRCUIT — UI Gallery</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #04060b; color: #e3d7bd; font: 12px/1.4 monospace; }
+  #bar { padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  #bar a { color: #4fd2e6; text-decoration: none; padding: 1px 5px; border: 1px solid #141d33; }
+  #bar a.on { background: #126c8c; color: #e8feff; }
+  canvas { image-rendering: pixelated; display: block; margin: 4px 8px; }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<canvas id="c" width="640" height="360"></canvas>
+<script type="module" src="./ui.ts"></script>
+</body>
+</html>
