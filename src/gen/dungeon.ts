@@ -27,8 +27,8 @@ interface FloorConfig {
 
 export function floorConfig(floorIndex: number): FloorConfig {
   if (floorIndex >= 2) return { grid: [4, 4], main: [5, 6], total: [6, 9], treasure: [0, 1], events: [0, 1], rest: 1, shopChance: 0, secretChance: 0.35, elite: 0, boss: true, loops: 0 };
-  if (floorIndex === 1) return { grid: [6, 5], main: [10, 12], total: [16, 22], treasure: [1, 2], events: [1, 2], rest: 1, shopChance: 0.5, secretChance: 0.6, elite: 1, boss: false, loops: 2 };
-  return { grid: [6, 5], main: [9, 11], total: [14, 18], treasure: [1, 1], events: [1, 2], rest: 1, shopChance: 0.5, secretChance: 0.6, elite: 0, boss: false, loops: 1 };
+  if (floorIndex === 1) return { grid: [6, 5], main: [10, 12], total: [16, 22], treasure: [1, 2], events: [1, 2], rest: 1, shopChance: 0.5, secretChance: 0.6, elite: 1, boss: false, loops: 3 };
+  return { grid: [6, 5], main: [9, 11], total: [14, 18], treasure: [1, 1], events: [1, 2], rest: 1, shopChance: 0.5, secretChance: 0.6, elite: 0, boss: false, loops: 2 };
 }
 
 const DIRS: Array<{ dx: number; dy: number; side: Side; opp: Side }> = [
@@ -165,7 +165,7 @@ function buildGraph(cfg: FloorConfig, rng: Rng) {
       if (v < 0 || v < u.id || noLoop.includes(nodes[v].kind)) continue;
       if (edges.some((e) => (e.a === u.id && e.b === v) || (e.a === v && e.b === u.id))) continue;
       if (Math.abs(depth0[u.id] - depth0[v]) > 1 || bfs(u.id)[v] < 3) continue;
-      if (!rng.chance(0.6)) continue;
+      if (!rng.chance(0.85)) continue;
       edges.push({ a: u.id, b: v, secret: false, loop: true }); loops++;
       break;
     }
@@ -408,9 +408,11 @@ function generateOnce(opts: FloorOptions, seed: number): LogicalMap {
   }
 
   // ---- wrap: walls around all open cells, 3 rows above for faces
+  const secretDoorCell = new Uint8Array(W * H);
+  for (const d of doors) if (d.secret) for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) secretDoorCell[y * W + x] = 1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const v = cells[y * W + x];
-    if (!isOpenCell(v)) continue;
+    if (!isOpenCell(v) && !secretDoorCell[y * W + x]) continue;
     for (let dy = -3; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (dy < -1 && dx !== 0) continue;
       const nx = x + dx, ny = y + dy;
@@ -587,7 +589,10 @@ export function generateFloor(opts: FloorOptions): LogicalMap {
     const v = validateMap(map);
     if (!v.ok) { failures.push({ seed: s, reason: v.errors.slice(0, 3).join('; ') }); continue; }
     const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    map.gen = { attempts: attempt + 1, usedSeed: s, failures, ms: +(t1 - t0).toFixed(2), stats: v.stats };
+    const use = new Map<string, number>();
+    for (const r of map.rooms) { const id = r.templateId.split('@')[0]; use.set(id, (use.get(id) ?? 0) + 1); }
+    const stats = { ...v.stats, distinctTemplates: use.size, maxTemplateRepeat: Math.max(...use.values()) };
+    map.gen = { attempts: attempt + 1, usedSeed: s, failures, ms: +(t1 - t0).toFixed(2), stats };
     return map;
   }
   throw new Error(`generateFloor: no valid map after 64 attempts (${opts.planet}/${opts.floorIndex}/${opts.seed}): ${failures.slice(-3).map((f) => f.reason).join(' | ')}`);

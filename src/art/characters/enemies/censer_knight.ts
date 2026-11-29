@@ -109,8 +109,8 @@ function drawKnight(p: Pose): Frame {
 
   // shield: tall slab held in front (near side), swung aside in recover
   const aside = p.sAside ?? 0;
-  const scx = hipX + 11 + p.sx - aside * 14, scy = hipY - 10 + p.sy + aside * 6;
-  const sw = lerp(11, 5, aside), sh = 17;
+  const scx = hipX + 11 + p.sx + aside * 5, scy = hipY - 10 + p.sy + aside * 13;
+  const sw = lerp(11, 9, aside), sh = lerp(17, 8, aside);
   const shield = f.part((L) => {
     const pts: Pt[] = [[scx - sw / 2, scy - sh], [scx + sw / 2, scy - sh + 1.5], [scx + sw / 2 + 0.5, scy + sh - 4], [scx, scy + sh], [scx - sw / 2, scy + sh - 3]];
     sPoly(L, pts, SHIELD, { bias: 0.05, facet: { x: 0.3, y: 0, z: 0.95, w: 0.6 } });
@@ -130,8 +130,8 @@ function drawKnight(p: Pose): Frame {
   finish(f, { rim: K('bone', 4), shadow: { cx: 30 + p.bx, cy: OY, rx: 13, ry: 3 } });
 
   if (p.smear) {
-    arcBand(f.e, hipX - 2, hipY - 18, 16, 21, -2.6, -2.6 + 2.6 * p.smear, K('crimson', 3), 0.9, true);
-    arcBand(f.e, hipX - 2, hipY - 18, 19, 21, -2.6 + 1.3 * p.smear, -2.6 + 2.6 * p.smear, K('ember', 6), 0.9, true);
+    arcBand(f.e, hipX + 8, hipY - 14, 15, 20, -1.5, -1.5 + 2.3 * p.smear, K('crimson', 3), 0.9, true);
+    arcBand(f.e, hipX + 8, hipY - 14, 18, 20, -1.5 + 1.1 * p.smear, -1.5 + 2.3 * p.smear, K('ember', 6), 0.9, true);
   }
   if (p.speed) for (let i = 0; i < 5; i++) {
     const y = 22 + i * 7, x0 = 6 + (i % 2) * 3;

@@ -216,7 +216,7 @@ export const SPECIAL_ROOMS: RoomTemplate[] = [
     '#...w.......d...#',
     '#######DDD#######',
   ] },
-  { id: 'x_teleporter', kinds: ['exit'], size: 's', rows: [
+  { id: 'x_teleporter', kinds: ['exit'], size: 's', tags: ['circuit gate'], rows: [
     '#####DDD#####',
     '#...........#',
     '#...........#',
@@ -231,7 +231,7 @@ export const SPECIAL_ROOMS: RoomTemplate[] = [
     '#...........#',
     '#####DDD#####',
   ] },
-  { id: 'x_gate', kinds: ['exit'], size: 's', rows: [
+  { id: 'x_gate', kinds: ['exit'], size: 's', tags: ['circuit gate'], rows: [
     '######DDD######',
     '#.............#',
     '#.............#',

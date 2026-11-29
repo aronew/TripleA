@@ -12,6 +12,7 @@ import { DomNavSource } from '../../ui/domnav';
 import { audio } from '../../audio';
 import { hexRgb } from '../../engine/math';
 import { computeStats } from '../../systems/stats';
+import { playerStats } from '../../systems/progression';
 import { weaponInfo } from '../../systems/items';
 import type { Loadout } from '../../shared/types';
 import type { AugmentInstance } from '../../systems/types';
@@ -73,7 +74,7 @@ export abstract class PlayBase implements Scene {
   applyLoadout(loadout: Loadout, augments: AugmentInstance[] = []) {
     const p = this.player;
     try {
-      const st = computeStats(loadout, augments, session.save.meta);
+      let st; try { st = playerStats(session.save, loadout, augments); } catch { st = computeStats(loadout, augments, session.save.meta); }
       const frac = p.maxHp ? p.hp / p.maxHp : 1;
       p.stats = st; p.maxHp = st.maxHp; p.hp = Math.max(1, Math.round(st.maxHp * frac));
       const arch = weaponInfo(loadout.weapon).archetype;

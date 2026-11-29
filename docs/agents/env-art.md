@@ -139,6 +139,64 @@ per tile row into strips up to 1024 px wide, with sortY = (row+1)*16. The engine
 - The foreground struts now carry a gusset plate toward the arena, bolts, a clamp collar and a dim ember warning lamp (emissive),
   plus a rim-lit inner edge, so they read as objects.
 
+## WAVE 2 (DIRECTION.md v2)
+
+### Hub map: THE LAST EMBER (`src/art/env/hubmap.ts`)
+- `buildHubMap(hubState 0|1|2)` returns a 78×58 LogicalMap plus `hubState`, with 7 decks connected by 3-wide corridors.
+  Every deck has a 3-row north wall.
+- Exports: `HUB_DECKS` (deck → room index) and `HUB_DECK_DEFS`. Each room's `markers` carry NPC and interact spots in tile coords:
+  npc_ilo, star_chart, npc_maren, npc_cinder, forge, npc_juno, hearth, npc_okoro, core_scanner, survivors, dropship, player_start, training_entry.
+- Room `templateId` = `hub_<deck>` and drives the deck floor motifs:
+  - bridge: command runner;
+  - hangar: landing pad ring;
+  - engineering: grating ring around the reactor;
+  - quarters: woven rug;
+  - training: the lab medallion.
+- Deck props:
+  - Bridge: viewport (wall-mounted orbital view of Ashkar), nav_table (holo planet select: three worlds plus a gate ring), consoles.
+  - Hangar: dropship (6×3 landmark), cargo, salvage (a broken Circuit gate segment), lift, weapon_rack, cables.
+  - Armory & Forge: weapon_rack, forge, anvil, shop_counter.
+  - Engineering: hearth_reactor, consoles, vents.
+  - Medbay: med_scanner (Ash Core scanner).
+  - Quarters & Mess: bunk, mess_table.
+  - Training: ring posts, low cover.
+- hubState drives growth:
+  - 0 = dark: 75 % of wall lamps dead (a few sputter), hull breaches showing space, a tarped dropship with an open panel, a maintenance pit, debris, non-reactor lights ×0.55.
+  - 1 = partial: breaches patched, more lamps, extra bunks and table, work lamps.
+  - 2 = restored: all lamps, a full crew deck, extra cargo.
+- **Integration agent:**
+  - Use `buildHubMap(save.hubState)` for src/game/scenes/hub.ts.
+  - Put `player_start` in the hangar (the departure/return point).
+  - The engine should place NPCs at the markers.
+  - Because `hubState` cannot be added to the shared LogicalMap type (that edit was denied for me), it is read via a local intersection type. **Lead: please add the optional `hubState?: number` to LogicalMap.**
+- Hub critique:
+  - r1: huge blank wall-top bands, grainy dithered light pools, an orange decorative ring in engineering and the hangar.
+  - r2: the hull-top service layer (pipes, grilles, cable trays) fixed the bands; the pools were sharpened to solid cores with narrow dither edges; the rings were de-oranged.
+  - r3: the hangar was dressed (cargo, crates, cables, rack, lamps). The damaged and restored states read clearly different.
+  - Remaining: the dropship is undersized for a "big landmark". The deck floors are all the same plate material (decks need per-deck material). It is verified only in the gallery: **no hub scene exists in the real game yet**.
+
+### Ashkar: abandoned foundry colony + Circuit gates
+- New props:
+  - `circuit_gate` (4×1, an end-of-floor ring gate with active ember plasma; `v&1` = dormant);
+  - `gate_core` (a flat boss-arena socket);
+  - `salvage`, `cargo`.
+  These are also listed for ulun and verge.
+- Sample: `sampleGate()` (gallery 'gate') is a gate chamber with symmetric low-cover lanes, lava flanks and a central core pad.
+- Low cover readability: steel tops with a hot ember front rim, rivet rows and an outlined face, so cover reads at a glance.
+- Critique:
+  - r1: a cartoon swirl gate, ochre/brown low cover, a noisy bone-coloured cobble wall top.
+  - r2: a refined swirl (small hot core, ink gaps), steel low cover with an ember rim, ink hex tops.
+  - r3: removed the green accent slabs and the redundant orange ring around the core.
+  - Remaining: warm brazier pools still go mustard over the slab texture; a few brown dust slabs remain; verified in the gallery only (no dungeon scene yet).
+
+### Carry-over defects
+- V-014: prop shadows now use a 3-step core and a 2-step penumbra, and block cast-shadows use 2–3 steps. They are visible in the lab (w2_lab_v014_v015).
+- V-015: the struts now stand only on the side-wall columns (16 px), fade out at the top and never cover walkable floor.
+
+### Benchmark
+I could not do the side-by-side comparison against Dreadhunter/Eastward/Unsighted: the one Dreadhunter reference I opened is an inventory/UI screen, not an environment.
+The rounds were judged against the Hades composition notes already recorded.
+
 ## Known defects
 - Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
 - The bridge has no side rails.

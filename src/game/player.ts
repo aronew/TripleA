@@ -39,7 +39,12 @@ export class Player extends Actor {
   guns: Record<string, GunRuntime> = {};
   gun: GunRuntime = this.gunFor('carbine');
   gunFor(id: string) { return (this.guns[id] ??= new GunRuntime(GUNS[id])); }
-  setGun(id: string) { if (GUNS[id]) { this.gun = this.gunFor(id); this.log.push({ t: 0, ev: 'gun:' + id }); } }
+  setGun(id: string) {
+    if (!GUNS[id]) return;
+    this.gun = this.gunFor(id); this.log.push({ t: 0, ev: 'gun:' + id });
+    // pre-bake all 16 aim angles so first shots never hitch on sprite baking / atlas upload
+    if (this.worldRef) for (let i = 0; i < 16; i++) { const g = gunSprite(id, i); this.worldRef.renderer.atlas.add(g.canvas); this.worldRef.renderer.atlas.add(g.emissive); }
+  }
   state: PState = 'free';
   stateMs = 0;
   aim = 0;

@@ -16,3 +16,7 @@ export const ENEMIES = new Map<string, EnemyFactory>([
 ]);
 export function registerEnemy(id: string, f: EnemyFactory) { ENEMIES.set(id, f); }
 export function createEnemy(id: string, x: number, y: number): Enemy | null { return ENEMIES.get(id)?.(x, y) ?? null; }
+
+// lab debug helpers (window.__enemyAI): resolves the world through the lab's window.__game handle
+import { installEnemyAIDebug } from '../bosses/arena';
+installEnemyAIDebug(() => (typeof window !== 'undefined' ? (window as any).__game?.world?.() ?? null : null));

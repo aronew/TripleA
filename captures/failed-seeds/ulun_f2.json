@@ -1,0 +1,82 @@
+[
+ {
+  "seed": 5,
+  "derived": 754292989,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 13,
+  "derived": 562458907,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 20,
+  "derived": 4067536411,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 38,
+  "derived": 2346389543,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 39,
+  "derived": 1570854720,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 41,
+  "derived": 66307830,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 46,
+  "derived": 188267181,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 55,
+  "derived": 3249995108,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 64,
+  "derived": 2395101768,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 72,
+  "derived": 2047598449,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 79,
+  "derived": 1613699895,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 98,
+  "derived": 2152846819,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 109,
+  "derived": 3788431801,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 109,
+  "derived": 2393574555,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 134,
+  "derived": 2583045957,
+  "reason": "room count 5"
+ },
+ {
+  "seed": 141,
+  "derived": 3683670631,
+  "reason": "north wall too thin to void at 94,20"
+ }
+]

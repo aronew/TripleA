@@ -20,7 +20,7 @@ const IRON = R(['ink', 2], ['ember', 0], ['bone', 2]);
 const IRON_D = R(['ink', 1], ['ink', 3], ['ember', 0]);
 const ROBE = R(['ink', 1], ['ink', 3], ['bone', 1]);
 const GILT = R(['ember', 1], ['ember', 3], ['ember', 5]);       // tarnished brass trim
-const BASALT = R(['ink', 2], ['steel', 0], ['steel', 1]);
+const BASALT = R(['ink', 1], ['ember', 0], ['ember', 2]);
 
 type Pt = [number, number];
 interface Pose {
@@ -35,6 +35,7 @@ interface Pose {
   p2: number;                  // 0 = phase 1, 1 = fully transformed
   slam?: number; pour?: number; rain?: number; runes?: number; volley?: number; sparks?: number;
   rise?: number;               // robe bob
+  spin?: number;               // halo node rotation phase 0..1
 }
 const BASE: Pose = { dx: 0, dy: 0, h1: 1.0, h2: 0.4, hRot: -1.45, cru: [50, 86], tilt: 0, melt: 0.5, core: 0.3, halo: 0.1, visor: 0.25, p2: 0 };
 const P = (o: Partial<Pose>): Pose => ({ ...BASE, ...o });
@@ -53,7 +54,7 @@ function drawSaint(p: Pose): Frame {
     if (p.p2 > 0.5) arcBand(L, hcx, hcy, 25, 30, -2.0, -1.5, K('ink', 0)); // the break widens in P2
   });
   for (let i = 0; i < 9; i++) {
-    const a = -3.5 + i * 0.48;
+    const a = -3.5 + ((i + (p.spin ?? 0)) % 9) * 0.48;
     if (p.p2 > 0.5 && a > -2.0 && a < -1.5) continue;
     const x = Math.round(hcx + Math.cos(a) * 27.5), y = Math.round(hcy + Math.sin(a) * 27.5);
     f.glow(x, y, ringCol[1]); f.glow(x + 1, y, ringCol[0]);
@@ -80,23 +81,32 @@ function drawSaint(p: Pose): Frame {
     const [px, py] = CR(x, y);
     f.glow(Math.round(px), Math.round(py), y <= -9 && Math.abs(x) < 7 ? heat(Math.min(1, p.melt + 0.3))[1] : me);
   }
+  for (const dxp of [-9, 4]) for (let k = 0; k < 4; k++) { const [x, y] = CR(dxp, -1 + k); if (bowl.isSet(Math.round(x), Math.round(y))) f.glow(Math.round(x), Math.round(y), heat(p.melt * (1 - k * 0.2))[1]); }
   if (p.p2 > 0.5) for (let k = 0; k < 8; k++) { const [x, y] = CR(-3 + (k % 3), 1 + k); if (bowl.isSet(Math.round(x), Math.round(y))) f.glow(Math.round(x), Math.round(y), K('ember', 5)); }
 
   // ---------------- robe (bell of plate) with seams
-  const robe = f.part((L) => {
-    sPoly(L, [[tx - 40, OY], [tx - 34, 118 + ty * 0.3], [tx - 22, 92 + ty], [tx + 22, 92 + ty], [tx + 34, 118 + ty * 0.3], [tx + 40, OY]], ROBE, { bias: 0.05 });
-    for (const yy of [112, 132]) for (let x = -40; x <= 40; x++) { const xx = Math.round(tx + x), y0 = Math.round(yy + ty * (yy < 120 ? 0.6 : 0.2)); if (L.isSet(xx, y0)) L.px(xx, y0, GILT[1]); }
+  // tiered lames (bottom first so each upper lame overlaps the one below); molten light leaks from the gaps
+  const LAMES: Array<[number, number, number, number]> = [[132, OY, 40, 36], [114, 134, 33, 29], [97, 116, 27, 23]];
+  LAMES.forEach(([y0, y1, wb, wt], li) => {
+    const yy0 = y0 + ty * (li === 0 ? 0.1 : li === 1 ? 0.4 : 0.8);
+    f.part((Lr) => {
+      sPoly(Lr, [[tx - wb, y1], [tx - wt, yy0], [tx + wt, yy0], [tx + wb, y1]], li === 2 ? ROBE : R(['ink', 1], ['ink', 3], ['ember', 0]), { bias: 0.08, k: 1.3 });
+      for (let x = -wt + 1; x < wt; x++) { const xx = Math.round(tx + x), y = Math.round(yy0); if (Lr.isSet(xx, y)) Lr.px(xx, y, x < 0 ? K('bone', 3) : K('bone', 2)); if ((x + 40) % 7 === 0 && Lr.isSet(xx, y + 2)) Lr.px(xx, y + 2, K('bone', 4)); }
+      for (const sx of [-0.55, -0.15, 0.25, 0.62]) for (let y = Math.round(yy0) + 3; y < y1 - 1; y++) {
+        const k = (y - yy0) / (y1 - yy0), x = Math.round(tx + sx * lerp(wt, wb, k));
+        if (Lr.isSet(x, y)) Lr.px(x, y, K('ink', 1));
+      }
+    });
+    if (li > 0) for (let x = -wb + 2; x < wb - 2; x++) { const xx = Math.round(tx + x), y = Math.round(y1); if ((x * 7 + li * 3) % 9 < 6 && f.a.isSet(xx, y)) f.glow(xx, y, heat(0.45 + p.p2 * 0.35 + (x % 3 === 0 ? 0.15 : 0))[1]); }
   });
-  // molten seams down the robe
-  for (const sx of [-14, 16]) for (let y = 98; y < OY - 1; y += 1) {
-    const x = Math.round(tx + sx * ((y - 92) / 58 * 0.7 + 0.55));
-    if ((y * 3 + sx) % 11 < 7 && robe.isSet(x, y)) f.glow(x, y, heat(0.35 + p.p2 * 0.4 + p.melt * 0.1)[1]);
-  }
+  f.part((Lh) => { for (let x = -39; x < 39; x += 5) sPoly(Lh, [[tx + x, OY - 3], [tx + x + 4, OY - 3], [tx + x + 2, OY]], R(['ink', 1], ['ink', 3], ['ember', 0])); });
   // ---------------- torso (cuirass) + core ribs
   const [cx, cy] = S(80, 74);
   const torso = f.part((L) => {
     sPoly(L, [S(58, 96), S(55, 66), S(66, 50), S(94, 50), S(105, 66), S(102, 96)], IRON, { bias: 0.06 });
     sPoly(L, [S(56, 92), S(104, 92), S(102, 98), S(58, 98)], GILT, { bias: 0.1 });
+    for (const [a, b] of [[S(58, 64), S(78, 58)], [S(82, 58), S(103, 64)], [S(57, 84), S(103, 84)]] as Array<[Pt, Pt]>) for (let k = 0; k <= 24; k++) { const x = Math.round(lerp(a[0], b[0], k / 24)), y = Math.round(lerp(a[1], b[1], k / 24)); if (L.isSet(x, y)) { L.px(x, y, K('bone', 3)); if (L.isSet(x, y + 1)) L.px(x, y + 1, K('ink', 1)); } if (k % 6 === 3 && L.isSet(x, y + 3)) L.px(x, y + 3, K('bone', 4)); }
+    { const [a0, a1] = S(60, 70), [b0, b1] = S(64, 90); sCapsule(L, a0, a1, b0, b1, 1.4, 1.4, R(['ink', 1], ['ink', 3], ['steel', 0])); }
   });
   // core: a disc in the chest; ribs closed in P1, torn open in P2
   const coreR = 7 + p.p2 * 2;
@@ -106,8 +116,8 @@ function drawSaint(p: Pose): Frame {
     if (d > coreR) continue;
     const xx = Math.round(cx + x), yy = Math.round(cy + y);
     if (!torso.isSet(xx, yy)) continue;
-    const rib = p.p2 < 0.5 && Math.abs(x) % 4 < 2 && d > 2;
-    if (rib) f.a.px(xx, yy, x < 0 ? IRON[2] : IRON[1]);
+    const rib = p.p2 < 0.5 && ((d > coreR - 3.5 && d < coreR - 2.2) || ((Math.abs(x) < 1 || Math.abs(y) < 1) && d > 2.5));
+    if (rib) f.a.px(xx, yy, x + y < 0 ? K('bone', 3) : IRON[1]);
     else if (d < coreR - 1.5) f.glow(xx, yy, d < 2.5 ? (p.p2 > 0.5 ? K('cyan', 5) : (p.core > 0.8 ? K('ember', 7) : coreCol[1])) : coreCol[d < 4.5 ? 1 : 0]);
     else f.a.px(xx, yy, K('ink', 1));
   }
@@ -202,11 +212,11 @@ function drawSaint(p: Pose): Frame {
 export function bakeCrucibleSaint(): BakedSheet {
   const D = (o: Partial<Pose>) => drawSaint(P(o));
   const idleSet = (p2: number): AnimDef => ({
-    frames: [0, 1, 2, 3].map((i) => D({ p2, dy: i > 1 ? 1 : 0, melt: 0.45 + (i % 2) * 0.1, core: p2 ? 1 : 0.3 + (i % 2) * 0.1, h1: 1.0 + (i > 1 ? 0.04 : 0), halo: p2 ? 0.3 : 0.1 })),
+    frames: [0, 1, 2, 3].map((i) => D({ p2, spin: i / 4, dy: i > 1 ? 1 : 0, melt: 0.45 + (i % 2) * 0.1, core: p2 ? 1 : 0.3 + (i % 2) * 0.1, h1: 1.0 + (i > 1 ? 0.04 : 0), halo: p2 ? 0.3 : 0.1 })),
     dur: 190, loop: true,
   });
   const idle = idleSet(0), idle2 = idleSet(1);
-  const move: AnimDef = { frames: [0, 1, 2, 3].map((i) => D({ dy: [0, 2, 3, 1][i], dx: [0, 1, 1, 0][i], cru: [50, 86 + [0, 2, 3, 1][i]] })), dur: 160, loop: true, events: { 0: 'step', 2: 'step' } };
+  const move: AnimDef = { frames: [0, 1, 2, 3].map((i) => D({ spin: i / 4, dy: [0, 2, 3, 1][i], dx: [0, 1, 1, 0][i], cru: [50, 86 + [0, 2, 3, 1][i]] })), dur: 160, loop: true, events: { 0: 'step', 2: 'step' } };
   // slam (900 ms windup): hammer raised overhead behind the halo
   const windup_slam: AnimDef = {
     frames: [

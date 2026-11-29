@@ -1,0 +1,32 @@
+[
+ {
+  "seed": 5,
+  "derived": 235002189,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 56,
+  "derived": 2971199976,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 58,
+  "derived": 3235391397,
+  "reason": "room 3 has only 0 spawns"
+ },
+ {
+  "seed": 66,
+  "derived": 4107962285,
+  "reason": "north wall too thin to void at 105,35"
+ },
+ {
+  "seed": 106,
+  "derived": 1317733598,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 128,
+  "derived": 2612359007,
+  "reason": "room count 13"
+ }
+]

@@ -478,7 +478,7 @@ const ashkar = make({
 }, {
   floor(x, y) {
     const s = flagstone(x, y, 16, 101);
-    const tone = s.id < 0.04 ? K('teal', 1) : s.id > 0.5 && s.id < 0.535 ? K('bone', 1) : s.id > 0.7 ? K('ink', 4) : K('ink', 3);
+    const tone = s.id < 0.04 ? K('ink', 2) : s.id > 0.5 && s.id < 0.52 ? K('bone', 1) : s.id > 0.7 ? K('ink', 4) : K('ink', 3);
     const b = bevel(s, x, y);
     if (b === -1) return K('ink', 1);
     let c = tone;
@@ -501,14 +501,12 @@ const ashkar = make({
     const R = q.R * 0.62;
     if (Math.abs(q.r - R) < 1) return K('teal', 2);
     if (Math.abs(q.r - (R - 4)) < 0.6) return K('teal', 1);
-    if (Math.abs(q.r - R * 0.4) < 0.7) return K('ember', 1);
     return 0;
   },
   motifEm(room, x, y) {
     if (!combatRoom(room)) return 0;
     const q = roomPolar(room, x, y);
     const R = q.R * 0.62;
-    if (Math.abs(q.r - R * 0.4) < 0.7 && ((Math.floor(q.a * 12) & 1) === 0)) return K('ember', 2);
     return 0;
   },
   voidPx(x, y) { const h = hash2(x, y, 5); return h < 0.002 ? K('ember', 2) : K('ink', 0); },
