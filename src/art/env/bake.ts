@@ -352,6 +352,11 @@ function warmOf(c: Col): Col {
   WARM[c] = out;
   return out;
 }
+function coolOf(c: Col): Col {
+  if (c === pc('ink', 5)) return pc('steel', 0);
+  if (c === pc('steel', 0)) return pc('steel', 1);
+  return shade(c, 1);
+}
 function bakePools(ctx: Ctx, g: Buf, cx: number, cy: number, ls: LightDef[]) {
   for (const l of ls) {
     const R = l.radius * 0.55;
@@ -367,7 +372,7 @@ function bakePools(ctx: Ctx, g: Buf, cx: number, cy: number, ls: LightDef[]) {
         const t = (1 - d) * Math.min(1.2, l.intensity) * 1.4;
         if (t < bayer(x + cx, y + cy)) continue;
         const v = g.get(x, y);
-        g.set(x, y, warm ? warmOf(v) : shade(v, two && t - 1 > bayer(x + cy, y + cx) ? 2 : 1));
+        g.set(x, y, warm ? warmOf(v) : two && t - 1 > bayer(x + cy, y + cx) ? coolOf(coolOf(v)) : coolOf(v));
       }
   }
 }

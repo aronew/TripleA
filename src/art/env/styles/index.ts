@@ -164,7 +164,7 @@ const lab = make({
     const s = flagstone(x, y, 16, 21);
     const e = { l: x - s.x, r: s.x + s.w - 1 - x, t: y - s.y, b: s.y + s.h - 1 - y };
     if (e.r === 0 || e.b === 0) return K('ink', 2);
-    const svc = s.id < 0.04; // teal-oxidised service hatch
+    const svc = s.id < 0.025; // teal-oxidised service hatch
     const tone = svc ? K('teal', 1) : s.id > 0.78 ? K('ink', 5) : s.id > 0.4 ? K('ink', 4) : K('ink', 4);
     if (e.t === 0 || e.l === 0) return shade(tone, 1);
     if (e.b === 1 || e.r === 1) return K('ink', 3);
