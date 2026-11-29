@@ -92,6 +92,7 @@ export function drawHUD(ctx: Ctx2D, hud: HudView): void {
   if (hud.minimap) { drawMinimap(ctx, hud.minimap, SCREEN_W - 8 - 108, 8, 108, 68, hud.time); ry = 80; }
   drawCurrencies(ctx, hud, SCREEN_W - 8, ry);
   if (hud.prompt) drawPrompt(ctx, hud.prompt, hud.device, tracker.promptT);
+  drawGun(ctx, hud, reduce);
   if (hud.toasts?.length) drawToasts(ctx, hud.toasts);
   if (hud.banner) drawBanner(ctx, hud.banner);
 }
@@ -123,7 +124,7 @@ function drawVitals(ctx: Ctx2D, h: HudView, reduce: boolean, low: boolean) {
   drawIcon(ctx, wid, fx + Math.floor((fs - isz.w) / 2), fy + Math.floor((fs - isz.h) / 2));
   // special binding glyph on the frame corner when ready
   if (ready) {
-    const b = bindingFor('special', h.device);
+    const b = bindingFor('ability', h.device);
     const bw = bindingWidth(b, h.device);
     drawBinding(ctx, b, fx + fs - bw + 3, fy + fs - GLYPH_H + 4, h.device);
   }
@@ -227,7 +228,7 @@ function drawVitals(ctx: Ctx2D, h: HudView, reduce: boolean, low: boolean) {
     }
   }
   // label row
-  drawText(ctx, 'EMBER', BX, ey + 8, { color: ready ? R.ember[5] : R.steel[2], tracking: 1 });
+  drawText(ctx, 'ASH CORE', BX, ey + 8, { color: ready ? R.ember[5] : R.steel[2], tracking: 1 });
   drawText(ctx, 'DASH', dx0 - 1, ey + 8, { color: R.steel[2], tracking: 1 });
 }
 
@@ -476,7 +477,7 @@ export function drawPrompt(ctx: Ctx2D, p: PromptView, device: HudView['device'],
 // ---------------------------------------------------------------- toasts
 
 function drawToasts(ctx: Ctx2D, list: ToastView[]) {
-  let y = 300;
+  let y = 288;
   const scale = settings.get().textScale;
   for (const t of list.slice(-5).reverse()) {
     if (t.age > TOAST_LIFE) continue;
@@ -583,4 +584,74 @@ export function drawDamageNumber(ctx: Ctx2D, n: number, x: number, y: number, t:
   drawText(ctx, txt, xx, yy, { font: 'num', color: col, align: 'center', outline: o.crit ? R.ember[1] : true });
   if (o.crit) drawText(ctx, txt, xx, yy, { font: 'num', color: col, align: 'center', outline: false });
   return true;
+}
+
+// ---------------------------------------------------------------- gun / heat / vent (bottom-right)
+
+function drawGun(ctx: Ctx2D, h: HudView, reduce: boolean) {
+  if (h.heat === undefined && !h.gunName) return;
+  const W = 150, x = SCREEN_W - 8 - W, y = 316;
+  veil(ctx, 0.55, R.ink[0], { x: x - 4, y: y, w: W + 8, h: 40 });
+  // gun frame (right)
+  const fs = 28, fx = SCREEN_W - 8 - fs, fy = y + 6;
+  cutRect(ctx, fx + 1, fy + 2, fs, fs, 3, R.ink[0]);
+  cutRect(ctx, fx, fy, fs, fs, 3, COL.edge);
+  cutRect(ctx, fx + 1, fy + 1, fs - 2, fs - 2, 2, R.ink[2]);
+  const wid: IconId = h.weapon ? `weapon.${h.weapon}` : 'slot.weapon';
+  const isz = iconSize(wid);
+  drawIcon(ctx, wid, fx + Math.floor((fs - isz.w) / 2), fy + Math.floor((fs - isz.h) / 2));
+  const bx = x, bw = W - fs - 6;
+  if (h.gunName) drawText(ctx, h.gunName.toUpperCase(), bx + bw, y + 4, { color: R.bone[5], align: 'right', tracking: 1, shadow: true });
+  // heat / vent bar
+  const by = y + 15, bh = 7;
+  cutRect(ctx, bx - 1, by - 1, bw + 2, bh + 2, 1, R.ink[0]);
+  fill(ctx, bx, by, bw, bh, R.ink[2]);
+  const inner = bw - 2;
+  const venting = h.vent !== undefined && h.vent !== null;
+  if (venting) {
+    const [a, b] = h.ventWindow ?? [0.55, 0.72];
+    // sweet spot: hatched teal window with end ticks (shape cue)
+    const wx = bx + 1 + Math.round(inner * a), ww = Math.max(2, Math.round(inner * (b - a)));
+    for (let i = 0; i < ww; i++) fill(ctx, wx + i, by + 1, 1, bh - 2, (i & 1) ? R.teal[3] : R.teal[5]);
+    vline(ctx, wx - 1, by - 2, bh + 4, R.bone[5]);
+    vline(ctx, wx + ww, by - 2, bh + 4, R.bone[5]);
+    const cx = bx + 1 + Math.round(inner * clamp01(h.vent!));
+    fill(ctx, cx - 1, by - 3, 3, bh + 6, R.ink[0]);
+    vline(ctx, cx, by - 2, bh + 4, R.cyan[5]);
+    const hint = h.overheated ? 'OVERHEAT' : 'VENT';
+    drawText(ctx, hint, bx, y + 4, { color: h.overheated ? R.ember[5] : R.cyan[4], tracking: 1, shadow: true });
+  } else {
+    const hv = clamp01(h.heat ?? 0);
+    const hw = Math.round(inner * hv);
+    const hot = hv > 0.75;
+    fill(ctx, bx + 1, by + 1, hw, bh - 2, hot ? R.ember[4] : R.ember[2]);
+    hline(ctx, bx + 1, by + 1, hw, hot ? R.ember[6] : R.ember[3]);
+    // danger zone ticks over the last quarter
+    for (let i = Math.round(inner * 0.75); i < inner; i += 3) fill(ctx, bx + 1 + i, by + bh - 2, 1, 1, R.ember[1]);
+    drawText(ctx, 'HEAT', bx, y + 4, { color: hot ? R.ember[5] : R.steel[2], tracking: 1, shadow: true });
+    if (hot && !(reduce) && Math.sin(h.time * 10) > 0) hline(ctx, bx + 1, by, hw, R.ember[6]);
+  }
+  // alt-fire row
+  const ay = by + bh + 4;
+  const ab = bindingFor('altFire', h.device);
+  const gw = drawBinding(ctx, ab, bx, ay, h.device);
+  const ready = (h.altCooldown ?? 0) <= 0;
+  drawText(ctx, (h.altName ?? 'Alt-Fire'), bx + gw + 3, ay + 2, { color: ready ? R.bone[4] : R.steel[1], shadow: true });
+  if (!ready) {
+    const cw = 30, cx = bx + bw - cw;
+    fill(ctx, cx, ay + 4, cw, 3, R.ink[0]);
+    fill(ctx, cx, ay + 4, Math.round(cw * (1 - clamp01(h.altCooldown!))), 3, R.steel[2]);
+  }
+  if (h.perfectVentT && h.perfectVentT > 0) {
+    drawText(ctx, 'PERFECT VENT', bx + bw, ay + 2, { color: R.cyan[4], align: 'right', shadow: true });
+  }
+  // active-vent prompt when hot or venting
+  if ((h.heat ?? 0) > 0.75 || venting) {
+    const vb = bindingFor('vent', h.device);
+    const vw = bindingWidth(vb, h.device) + 34;
+    const px = bx + bw - vw, py = y - 12;
+    veil(ctx, 0.7, R.ink[0], { x: px - 2, y: py - 1, w: vw + 4, h: 13 });
+    drawBinding(ctx, vb, px, py, h.device);
+    drawText(ctx, 'VENT', px + vw - 32 + 8, py + 2, { color: venting ? R.cyan[4] : R.ember[5], tracking: 1 });
+  }
 }

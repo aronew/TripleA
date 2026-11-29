@@ -57,7 +57,7 @@ export type PathId = 'cinder' | 'arc' | 'rend' | 'gravity' | 'bulwark';
 export type CurrencyId = 'scrap' | 'ash' | 'core';
 export type BindAction =
   | 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight'
-  | 'light' | 'heavy' | 'dash' | 'special' | 'interact' | 'inventory' | 'map' | 'pause';
+  | 'fire' | 'altFire' | 'dash' | 'ability' | 'melee' | 'vent' | 'interact' | 'inventory' | 'map' | 'pause';
 
 export interface Cost { scrap?: number; ash?: number; core?: number }
 
@@ -183,11 +183,26 @@ export interface HudView {
   lagHp?: number;
   /** current shield points drawn as a cyan overlay over the HP bar */
   shield?: number;
+  /** Ash Core ability meter (field names kept for compatibility) */
   ember: number; emberMax: number;
   /** ember needed for one special; default = emberMax / 2 when segments === 2, else emberMax */
   specialCost?: number;
   /** number of segments drawn (default 4) */
   emberSegments?: number;
+  /** gun heat 0..1; overheated = forced vent in progress */
+  heat?: number;
+  overheated?: boolean;
+  /** vent sweet-spot window as fractions of the vent bar [start, end] (shown while venting) */
+  ventWindow?: [number, number];
+  /** 0..1 progress through an active/forced vent (null = not venting) */
+  vent?: number | null;
+  /** seconds left on the perfect-vent damage buff */
+  perfectVentT?: number;
+  /** gun display name and alt-fire label, e.g. 'Ash Carbine', 'Burst' */
+  gunName?: string;
+  altName?: string;
+  /** 0..1 alt-fire cooldown remaining (0 = ready) */
+  altCooldown?: number;
   dashCharges: number; dashMax: number;
   /** 0..1 progress of the recharging charge */
   dashRecharge: number;

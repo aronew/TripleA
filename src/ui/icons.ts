@@ -21,21 +21,25 @@ const DEFS: Record<string, Def> = {
     rows: '.........a|........ab|.......ab.|......ab..|.....ab...|..g.ab....|...gb.....|..dge.....|.d...g....|e.........',
     pal: W,
   },
-  'weapon.glaive': {
-    rows: '......aab.|.....aabbb|....aab..b|...tbb....|...tt.....|..d.......|.d........|d.........|..........|..........',
-    pal: { a: R.cyan[4], b: R.teal[4], t: R.teal[6], d: R.bone[2] },
+  'weapon.carbine': {
+    rows: '..........|..........|.aaaaaaaa.|bbbbbbbbbh|bccbbbbbb.|.dd.e.....|.dd.ee....|.d........|..........|..........',
+    pal: { a: R.steel[4], b: R.steel[2], c: R.ink[4], h: R.cyan[5], d: R.ink[5], e: R.steel[1] },
   },
-  'weapon.maul': {
-    rows: '.aaaaaaaa.|abbbsbbbbc|abbsssbbbc|abbbsbbbbc|.cccccccc.|....dd....|....dd....|....dd....|....dd....|....ee....',
-    pal: { a: R.steel[4], b: R.steel[2], c: R.steel[0], s: R.void[5], d: R.bone[2], e: R.void[4] },
+  'weapon.scatter': {
+    rows: '..........|..........|aaaaaaaa..|bbbbbbbbbh|bbbbbbbbbh|.dccc.....|.dd.......|.dd.......|..........|..........',
+    pal: { a: R.steel[3], b: R.steel[1], c: R.ember[4], h: R.ember[6], d: R.bone[2] },
   },
-  'weapon.coil': {
-    rows: '..........|.aaaaaaaa.|.bcbcbcbbh|.bbbbbbbb.|.dd.......|.ddd......|..dd......|..........|..........|..........',
-    pal: { a: R.steel[3], b: R.steel[1], c: R.cyan[3], h: R.cyan[5], d: R.bone[2] },
+  'weapon.rail': {
+    rows: '..........|..........|...aaaaaaa|bbbbbbbbbb|.cccccccch|bbbbbbbbbb|.dd.......|.d........|..........|..........',
+    pal: { a: R.steel[4], b: R.steel[2], c: R.cyan[3], h: R.cyan[5], d: R.ink[5] },
   },
-  'weapon.fangs': {
-    rows: 'a........a|ba......ab|.ba....ab.|..ba..ab..|...baab...|....bb....|...g..g...|..d....d..|.d......d.|e........e',
-    pal: { a: R.bone[5], b: R.bone[3], g: R.steel[3], d: R.ink[5], e: R.bone[4] },
+  'weapon.launcher': {
+    rows: '..........|.aaaaaa...|abbbbbbaa.|abccbbbbbh|abbbbbbaa.|.aaaaaa...|..dd......|..dd......|..........|..........',
+    pal: { a: R.steel[3], b: R.steel[1], c: R.ember[5], h: R.ember[6], d: R.bone[2] },
+  },
+  'weapon.arc': {
+    rows: '..........|....c.c...|.aaaaaaa..|abbbbbbbch|abcbcbbbch|.aaaaaaa..|..dd.c.c..|..dd......|..........|..........',
+    pal: { a: R.steel[3], b: R.steel[1], c: R.cyan[3], h: R.cyan[5], d: R.ink[5] },
   },
   'slot.weapon': {
     rows: '....aa....|....ab....|....ab....|....ab....|....ab....|....ab....|..gggggg..|....dd....|....dd....|....ee....',

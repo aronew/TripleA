@@ -22,6 +22,12 @@ export const SFX_GROUPS = {
     'augment_choose', 'floor_transition', 'teleport', 'secret_found', 'lava_burst', 'vent_flame',
   ],
   boss: ['boss_intro', 'boss_roar', 'boss_phase', 'boss_slam', 'boss_death'],
+  guns: [
+    'carbine_fire', 'carbine_alt', 'scatter_fire', 'scatter_alt', 'rail_fire', 'rail_charge', 'rail_beam',
+    'launcher_fire', 'launcher_detonate', 'arc_fire', 'arc_mine', 'shell_casing', 'overheat', 'vent', 'vent_perfect',
+    'ash_core_ability', 'melee_breaker', 'bullet_flyby', 'bullet_impact_metal', 'bullet_impact_stone',
+  ],
+  travel: ['dropship_launch', 'dropship_land', 'gate_open'],
   ui: ['ui_move', 'ui_select', 'ui_back', 'ui_error', 'ui_buy', 'ui_equip', 'ui_open', 'ui_close'],
 } as const;
 
@@ -47,7 +53,8 @@ export const BUS_IDS = ['master', 'music', 'sfx', 'ui', 'ambience'] as const;
 export type BusId = (typeof BUS_IDS)[number];
 
 /** Biomes with a dedicated ambience bed. Unknown biomes warn once and play nothing. */
-export const AMBIENCE_IDS = ['hub', 'lab', 'ashkar', 'ulun', 'verge', 'title', 'ruins'] as const;
+export const HUB_DECKS = ['bridge', 'hangar', 'forge', 'engineering', 'quarters', 'medbay', 'training'] as const;
+export const AMBIENCE_IDS = ['hub', 'lab', 'ashkar', 'ulun', 'verge', 'title', 'ruins', ...HUB_DECKS] as const;
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 
 export function groupOf(id: string): SfxGroup | undefined {

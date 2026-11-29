@@ -103,15 +103,15 @@ const SOLID_PROPS: Record<string, { kind: string; destructible?: boolean; merge?
 const DECAL_PROPS: Record<string, string> = { d: 'debris', w: 'cables', v: 'vent', n: 'banner' };
 const MARKERS: Record<string, { tag: string; prop?: string; solid?: boolean; variant?: number }> = {
   '@': { tag: 'playerStart' },
-  C: { tag: 'chest', prop: 'chest', solid: true },
-  L: { tag: 'lore', prop: 'mural' },
+  C: { tag: 'chest', prop: 'chest_base', solid: true },
+  L: { tag: 'lore', prop: 'monolith', solid: true },
   N: { tag: 'npc' },
   H: { tag: 'shrine', prop: 'shrine', solid: true },
   R: { tag: 'rest', prop: 'shrine', solid: true, variant: 1 },
-  A: { tag: 'altar', prop: 'altar', solid: true },
+  A: { tag: 'altar', prop: 'shrine', solid: true, variant: 2 },
   M: { tag: 'merchant' },
   B: { tag: 'bossSpawn' },
-  E: { tag: 'exit', prop: 'teleporter' },
+  E: { tag: 'exit', prop: 'circuit_gate' },
   Q: { tag: 'bossEntrance' },
 };
 

@@ -13,7 +13,7 @@
 import type { BakedSheet } from '@/shared/types';
 import type { PixelCanvas } from '@/art/core/pixel';
 import {
-  Frame, R, K, sEllipse, sCapsule, sPoly, finish, sideSheet, intent, heat, arcBand, shatter, lerp, clamp, type AnimDef,
+  Frame, R, K, sEllipse, sCapsule, sPoly, finish, sideSheet, intent, heat, arcBand, shatter, lerp, clamp, machineBurst, hitSparks, type AnimDef,
 } from './lib';
 
 const W = 64, OX = 32, OY = 58;
@@ -158,6 +158,8 @@ function drawBrute(p: Pose): Frame {
     // knee guard
     sEllipse(L, (ax + fx) / 2 + 1.5, (ay + fy) / 2 - 0.5, 3, 2.5, IRON, { bias: 0.2 });
   });
+  // --- dormant Circuit sigil on the breastplate (dim cyan)
+  { const [x, y] = T(-2, -14); for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) if (torso.isSet(Math.round(x) + dx, Math.round(y) + dy)) f.glow(Math.round(x) + dx, Math.round(y) + dy, K('cyan', dx + dy ? 0 : 1)); }
   // --- head: squat helm with visor slit
   const [hx, hy] = T(3.5, -20);
   f.part((L) => {
@@ -326,6 +328,7 @@ export function bakeForgeBrute(): BakedSheet {
     ],
     dur: [80, 120], loop: false,
   };
+  hit.frames = hit.frames.map((fr, i) => hitSparks(fr, 36, 30, 11 + i, true));
   // death: staggers, drops to its knees, the furnace bursts and the iron falls apart
   const kneel = drawBrute(P({ pitch: 0.5, crouch: 1, by: 4, bx: 2, a1: 1.3, a2: 1.6, b1: 1.4, b2: 1.6, visor: 0, furnace: 1, vent: 1, fa: 2, fb: -2 }));
   const death: AnimDef = {
@@ -337,6 +340,7 @@ export function bakeForgeBrute(): BakedSheet {
     ],
     dur: [100, 120, 160, 70, 80, 90, 100, 120, 140, 160], loop: false,
   };
+  death.frames = death.frames.map((fr, i) => i >= 3 ? machineBurst(fr, 34, 36, (i - 3) / 6, 93, 16, 24, OY) : fr);
   return sideSheet('forge_brute', OX, OY, {
     idle, move,
     windup: windup_slam, attack: attack_slam, recover, hit, death,

@@ -8,7 +8,7 @@
  */
 import type { BakedSheet } from '@/shared/types';
 import {
-  Frame, R, K, sEllipse, sCapsule, sPoly, finish, sideSheet, intent, heat, arcBand, shatter, lerp, type AnimDef,
+  Frame, R, K, sEllipse, sCapsule, sPoly, finish, sideSheet, intent, heat, arcBand, shatter, lerp, machineBurst, type AnimDef,
 } from './lib';
 
 const W = 32, OX = 16, OY = 27;
@@ -177,5 +177,6 @@ export function bakeEmberMite(): BakedSheet {
     frames: [base, ...[0.12, 0.28, 0.45, 0.62, 0.8, 1].map((t) => shatter(base, t, { seed: 77, cell: 2, cx: 13, cy: 20, groundY: OY + 1, power: 7, lift: 6, dissolveFrom: 0.25, keepShadow: true }))],
     dur: [60, 60, 70, 80, 90, 110, 120], loop: false,
   };
+  death.frames = death.frames.map((fr, i) => i ? machineBurst(fr, 14, 20, i / 6, 17, 7, 10, OY) : fr);
   return sideSheet('ember_mite', OX, OY, { idle, move, windup, attack, recover, hit, death });
 }

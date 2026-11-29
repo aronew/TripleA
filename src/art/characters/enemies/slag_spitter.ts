@@ -9,7 +9,7 @@
 import type { BakedSheet } from '@/shared/types';
 import type { PixelCanvas } from '@/art/core/pixel';
 import {
-  Frame, R, K, sEllipse, sCapsule, sPoly, finish, sideSheet, intent, heat, shatter, lerp, type AnimDef,
+  Frame, R, K, sEllipse, sCapsule, sPoly, finish, sideSheet, intent, heat, shatter, lerp, machineBurst, hitSparks, type AnimDef,
 } from './lib';
 
 const W = 32, OX = 16, OY = 28;
@@ -196,6 +196,7 @@ export function bakeSlagSpitter(): BakedSheet {
     frames: [drawSpitter(P({ bx: -2, tilt: -2, sac: 0.3, aim: -1.4, glow: 0.8 })), drawSpitter(P({ bx: -1, sac: -0.1, aim: -1.1, glow: 0.6 }))],
     dur: [70, 100], loop: false,
   };
+  hit.frames = hit.frames.map((fr, i) => hitSparks(fr, 16, 18, 7 + i, i === 0));
   const pre = drawSpitter(P({ squat: 0.8, sac: 1.1, aim: -0.6, glow: 1, charge: 0.3, eye: 0 }));
   const death: AnimDef = {
     frames: [
@@ -205,5 +206,6 @@ export function bakeSlagSpitter(): BakedSheet {
     ],
     dur: [80, 90, 70, 70, 80, 90, 110, 130, 150], loop: false,
   };
+  death.frames = death.frames.map((fr, i) => i >= 2 ? machineBurst(fr, 12, 18, (i - 2) / 7, 61, 9, 13, OY) : fr);
   return sideSheet('slag_spitter', OX, OY, { idle, move, windup, attack, recover, hit, death });
 }

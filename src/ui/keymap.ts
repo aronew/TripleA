@@ -15,25 +15,25 @@ export const PAD_BUTTONS = [
 export type PadButton = (typeof PAD_BUTTONS)[number];
 
 export const BIND_ACTIONS: BindAction[] = [
-  'moveUp', 'moveDown', 'moveLeft', 'moveRight', 'light', 'heavy', 'dash', 'special', 'interact', 'inventory', 'map', 'pause',
+  'moveUp', 'moveDown', 'moveLeft', 'moveRight', 'fire', 'altFire', 'dash', 'ability', 'melee', 'vent', 'interact', 'inventory', 'map', 'pause',
 ];
 
 export const ACTION_LABEL: Record<BindAction, string> = {
   moveUp: 'Move Up', moveDown: 'Move Down', moveLeft: 'Move Left', moveRight: 'Move Right',
-  light: 'Light Attack', heavy: 'Heavy Attack', dash: 'Dash', special: 'Special', interact: 'Interact',
+  fire: 'Fire', altFire: 'Alt-Fire', dash: 'Dash', ability: 'Ash Core', melee: 'Breaker Strike', vent: 'Vent', interact: 'Interact',
   inventory: 'Inventory', map: 'Map', pause: 'Pause',
 };
 
 export const DEFAULT_KEYMAP: Keymap = {
   moveUp: ['KeyW'], moveDown: ['KeyS'], moveLeft: ['KeyA'], moveRight: ['KeyD'],
-  light: ['Mouse0'], heavy: ['Mouse2'], dash: ['Space'], special: ['KeyQ', 'ShiftLeft'],
+  fire: ['Mouse0'], altFire: ['Mouse2'], dash: ['Space'], ability: ['KeyQ'], melee: ['KeyF'], vent: ['KeyR'],
   interact: ['KeyE'], inventory: ['Tab', 'KeyI'], map: ['KeyM'], pause: ['Escape'],
 };
 
 /** Movement on pad is the left stick ('LS' axis), aim is the right stick ('RS' axis). */
 export const DEFAULT_PADMAP: Padmap = {
   moveUp: ['LS'], moveDown: ['LS'], moveLeft: ['LS'], moveRight: ['LS'],
-  light: ['X'], heavy: ['Y'], dash: ['A'], special: ['RB'], interact: ['B'],
+  fire: ['RT'], altFire: ['LT'], dash: ['A'], ability: ['RB'], melee: ['B'], vent: ['X'], interact: ['Y'],
   inventory: ['Back'], map: ['DUp'], pause: ['Start'],
 };
 

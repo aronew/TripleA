@@ -532,7 +532,7 @@ export function compareStats(item: ItemView, other: ItemView | null | undefined)
 }
 
 const SLOT_LABEL: Record<ItemSlot, string> = { weapon: 'Weapon', armor: 'Armor', charm: 'Charm' };
-const ARCH_LABEL: Record<string, string> = { blade: 'Sabre', glaive: 'Glaive', maul: 'Maul', coil: 'Repeater', fangs: 'Twin Fangs' };
+const ARCH_LABEL: Record<string, string> = { carbine: 'Carbine', scatter: 'Scattergun', rail: 'Rail', launcher: 'Launcher', arc: 'Projector', blade: 'Breaker' };
 
 export interface CardOpts {
   compare?: ItemView | null;

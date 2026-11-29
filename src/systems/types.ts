@@ -7,12 +7,12 @@ import type {
   WeaponArchetype,
 } from '../shared/types';
 
-export type { ItemInstance, ItemSlot, Loadout, PlanetId, Rarity, StatBlock, StatusId, TriggerEffect, WeaponArchetype };
+export type { RoomKind, ItemInstance, ItemSlot, Loadout, PlanetId, Rarity, StatBlock, StatusId, TriggerEffect, WeaponArchetype };
 
 export const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'relic', 'ascendant'];
 export const PLANETS: readonly PlanetId[] = ['ashkar', 'ulun', 'verge'];
 export const STATUSES: readonly StatusId[] = ['burn', 'shock', 'rend', 'slow'];
-export const ARCHETYPES: readonly WeaponArchetype[] = ['blade', 'glaive', 'maul', 'coil', 'fangs'];
+export const ARCHETYPES: readonly WeaponArchetype[] = ['carbine', 'scatter', 'rail', 'launcher', 'arc', 'blade'];
 
 export function rarityIndex(r: Rarity): number {
   return RARITIES.indexOf(r);

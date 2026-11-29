@@ -585,3 +585,45 @@ export function tempSheet(name: string, size: number, body: RampName, keys: stri
 }
 
 export const ENEMY_KEYS = ['idle', 'move', 'windup', 'attack', 'recover', 'hit', 'death'];
+
+// ------------------------------------------------------------------ machine FX (wave 2: waking colony machines)
+
+/** Spark spray + tumbling bolts/plates over a frame (death breakups, heavy hit reactions). t 0..1. */
+export function machineBurst(src: Frame, cx: number, cy: number, t: number, seed: number, n = 10, reach = 14, groundY = src.h - 4): Frame {
+  const f = src.clone();
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI * (0.1 + 0.8 * hash2(i, 1, seed)) - (hash2(i, 2, seed) < 0.3 ? Math.PI * 0.15 : 0);
+    const sp = reach * (0.5 + hash2(i, 3, seed) * 0.7);
+    const x = cx + Math.cos(a) * sp * t * (hash2(i, 5, seed) < 0.5 ? 1 : -1);
+    const y = Math.min(groundY, cy + Math.sin(a) * sp * t + 22 * t * t);
+    if (i % 3 === 0) {
+      // part: 2x2 bolt / 3x2 plate, outlined, persists until late
+      if (t > 0.92) continue;
+      const w = 2 + (i % 2);
+      f.a.rect(Math.round(x) - 1, Math.round(y) - 1, w + 2, 4, OUTLINE);
+      f.a.rect(Math.round(x), Math.round(y), w, 2, i % 2 ? K('bone', 2) : K('steel', 1));
+    } else if (t < 0.75) {
+      // spark streak along its velocity
+      const len = 2 + (1 - t) * 3;
+      const col = t < 0.35 ? K('ember', 7) : t < 0.55 ? K('ember', 6) : K('ember', 4);
+      const ex = x - Math.cos(a) * len * 0.6, ey = y - Math.sin(a) * len * 0.6;
+      f.e.line(Math.round(x), Math.round(y), Math.round(ex), Math.round(ey), col);
+      f.a.line(Math.round(x), Math.round(y), Math.round(ex), Math.round(ey), col);
+    }
+  }
+  return f;
+}
+
+/** Bright impact sparks for hit frames that must read under bullet spam. */
+export function hitSparks(src: Frame, cx: number, cy: number, seed: number, big = false): Frame {
+  const f = src.clone();
+  const n = big ? 7 : 5;
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * (0.65 + 0.7 * hash2(i, 9, seed));
+    const d = (big ? 6 : 4) + hash2(i, 4, seed) * 4;
+    const x1 = cx + Math.cos(a) * d, y1 = cy + Math.sin(a) * d;
+    f.e.line(Math.round(cx + Math.cos(a) * 2), Math.round(cy + Math.sin(a) * 2), Math.round(x1), Math.round(y1), i % 2 ? K('ember', 6) : K('ember', 7));
+  }
+  f.e.px(Math.round(cx), Math.round(cy), K('ember', 7));
+  return f;
+}

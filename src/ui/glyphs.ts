@@ -216,7 +216,7 @@ export const MENU_GLYPH: Record<'confirm' | 'back' | 'tabL' | 'tabR' | 'alt', Re
   back: { kbm: 'Escape', pad: 'B' },
   tabL: { kbm: 'KeyQ', pad: 'LB' },
   tabR: { kbm: 'KeyE', pad: 'RB' },
-  alt: { kbm: 'KeyF', pad: 'X' },
+  alt: { kbm: 'KeyX', pad: 'X' },
 };
 
 /** Draw "[glyph] Label" and return total width. y = top of the 11 px glyph row. */

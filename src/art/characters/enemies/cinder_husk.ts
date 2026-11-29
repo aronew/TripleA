@@ -9,7 +9,7 @@
 import type { BakedSheet } from '@/shared/types';
 import {
   Frame, R, K, sEllipse, sPoly, sCapsule, finish, sideSheet, intent, heat, arcBand, shatter,
-  lerp, type AnimDef,
+  lerp, machineBurst, hitSparks, type AnimDef,
 } from './lib';
 
 const W = 32, OX = 16, OY = 28;
@@ -145,6 +145,8 @@ function drawHusk(p: Pose): Frame {
     if (arm.isSet(x, y)) f.glow(x, y, se2, sb2);
   }
 
+  // dormant Circuit node grafted into the hump (dim cyan: enemy tech stays cyan[0..1])
+  { const [nx, ny] = T(-3, -6); const rx = Math.round(nx), ry = Math.round(ny); if (torso.isSet(rx, ry)) { f.a.px(rx, ry, K('cyan', 0)); f.glow(rx + 1, ry, K('cyan', 1)); } }
   // intent eye under the brow
   const [eb, ee] = intent(p.eye);
   const exx = Math.round(hx + 1.5), eyy = Math.round(hy);
@@ -240,6 +242,7 @@ export function bakeCinderHusk(): BakedSheet {
     ],
     dur: [70, 110], loop: false,
   };
-  const death: AnimDef = { frames: deathFrames(), dur: [80, 90, 90, 70, 70, 80, 90, 110, 130, 160], loop: false };
+  hit.frames = hit.frames.map((fr, i) => hitSparks(fr, 18, 15, 3 + i, i === 0));
+  const death: AnimDef = { frames: deathFrames().map((fr, i) => i >= 2 ? machineBurst(fr, 13, 20, Math.min(1, (i - 2) / 7), 41, 8, 12, OY) : fr), dur: [80, 90, 90, 70, 70, 80, 90, 110, 130, 160], loop: false };
   return sideSheet('cinder_husk', OX, OY, { idle, move, windup, attack, recover, hit, death });
 }

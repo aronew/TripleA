@@ -53,12 +53,41 @@ export interface RoomInfo {
   spawnPoints: Point[];
   /** optional named markers from the template (e.g. 'chest', 'npc', 'bossSpawn', 'lore') */
   markers: Array<Point & { tag: string }>;
+  /** (procgen, optional) encounter plan for combat/elite/boss rooms (and the cursed-altar ambush) */
+  encounter?: EncounterPlan;
+  /** (procgen, optional) used entrances: socket cells on the room's ring, side, and the room beyond */
+  entrances?: Array<{ x: number; y: number; w: number; h: number; side: 'n' | 's' | 'e' | 'w'; to: number; secret?: boolean }>;
+  /** (procgen, optional) event subtype: 'shrine' | 'npc' | 'lore' | 'altar' */
+  eventType?: string;
+  /** (procgen, optional) template design tags (motifs) */
+  tags?: string[];
+}
+
+/** (procgen) one enemy spawn; x/y are tile coords (fractional = centre of tile is +0.5) */
+export interface EncounterSpawn { enemy: string; x: number; y: number; elite?: boolean; boss?: boolean }
+export interface EncounterWave {
+  spawns: EncounterSpawn[];
+  /** 'enter' = on encounter start; 'remaining' = when <= `remaining` enemies of the previous wave are alive */
+  trigger: 'enter' | 'remaining';
+  remaining?: number;
+  delayMs: number;
+}
+export interface EncounterPlan {
+  kind: 'normal' | 'elite' | 'boss' | 'ambush';
+  /** 'enter' = player steps into the room interior; 'interact' = player uses the room's altar marker */
+  trigger: 'enter' | 'interact';
+  sealDoors: boolean;
+  budget: number;
+  cost: number;
+  waves: EncounterWave[];
 }
 
 export interface DoorInfo {
   x: number; y: number; // tile coords of the door cell(s) origin
   w: number; h: number; // usually 1x2 / 2x1 / 3x1
   rooms: [number, number];
+  /** (procgen, optional) wall side of rooms[0] that holds the door; rooms[0] owns the door */
+  side?: 'n' | 's' | 'e' | 'w';
   /** secret doors are hidden walls until revealed */
   secret?: boolean;
 }
@@ -70,6 +99,10 @@ export interface PropPlacement {
   solid: boolean; // engine adds a collider footprint
   destructible?: boolean;
   roomId?: number;
+  /** (procgen, optional) footprint in tiles from the top-left (x,y) */
+  w?: number; h?: number;
+  /** (procgen, optional) this prop is the visual of a room marker with this tag */
+  markerTag?: string;
 }
 
 export interface LogicalMap {
@@ -84,6 +117,14 @@ export interface LogicalMap {
   playerStart: Point; // tile coords
   bossRoomId: number | null;
   exitRoomId: number | null;
+  /** (procgen, optional) per-cell owner: room id for room cells, -2 corridor, -1 wall/void */
+  roomOf?: Int16Array;
+  /** (procgen, optional) room ids start -> exit/boss */
+  mainPath?: number[];
+  /** (procgen, optional) corridor rects (tiles) and the rooms they join */
+  corridors?: Array<{ rooms: [number, number]; rects: Array<{ x: number; y: number; w: number; h: number }>; secret?: boolean }>;
+  /** (procgen, optional) generation metadata: attempts, failed derived seeds, metrics */
+  gen?: { attempts: number; usedSeed: number; failures: Array<{ seed: number; reason: string }>; ms: number; stats: Record<string, number> };
 }
 
 // ---------------------------------------------------------------- Art contracts
@@ -148,6 +189,21 @@ export interface StatBlock {
   bossDamage: number; // multiplier vs bosses
   /** (systems, optional) loot luck: shifts rarity weights toward rarer tiers. 0 = none. */
   luck?: number;
+  // (systems, optional) firearm stats, always filled by computeStats. Combat multiplies the gun's base values.
+  /** heat capacity before overheat (base 100) */
+  heatCapacity?: number;
+  /** heat dissipated per second when not firing (base 35) */
+  coolRate?: number;
+  /** fire-rate multiplier (1 = gun base) */
+  fireRate?: number;
+  /** spread multiplier (1 = gun base; lower = tighter) */
+  spread?: number;
+  /** projectile speed multiplier */
+  projectileSpeed?: number;
+  /** extra enemies pierced per projectile */
+  pierce?: number;
+  /** damage multiplier on the melee Breaker strike */
+  meleeMult?: number;
 }
 
 /** Event-driven augment hooks executed by the combat system. */
