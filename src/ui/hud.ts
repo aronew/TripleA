@@ -143,8 +143,8 @@ function drawVitals(ctx: Ctx2D, h: HudView, reduce: boolean, low: boolean) {
     fill(ctx, BX + 1 + hpW, HP_Y + 1, lagW - hpW, bh - 2, t.hold > 0 ? R.bone[5] : R.bone[3]);
   }
   const healing = t.healT < 0.35;
-  let base = low ? R.crimson[3] : R.teal[4];
-  let hi = low ? R.crimson[5] : R.teal[6];
+  let base: string = low ? R.crimson[3] : R.teal[4];
+  let hi: string = low ? R.crimson[5] : R.teal[6];
   if (healing && !reduce) { base = t.healT < 0.12 ? R.bone[5] : R.teal[6]; hi = R.bone[5]; }
   else if (healing) { base = R.teal[5]; }
   fill(ctx, BX + 1, HP_Y + 1, hpW, bh - 2, base);
@@ -533,7 +533,7 @@ function drawBanner(ctx: Ctx2D, b: BannerView) {
   const w = tw + 60;
   const x = Math.round(SCREEN_W / 2 - w / 2);
   if (k <= 0.05) return;
-  veil(ctx, 0.65 * qa(k, 4), R.ink[0], { x, y - 4, w, h: b.subtitle ? 32 : 22 });
+  veil(ctx, 0.65 * qa(k, 4), R.ink[0], { x, y: y - 4, w, h: b.subtitle ? 32 : 22 });
   divider(ctx, x, y - 4, w, col);
   drawText(ctx, b.title, SCREEN_W / 2, y + 1, { font: 'head', align: 'center', color: k < 0.5 ? R.steel[3] : R.bone[5], shadow: true });
   if (b.subtitle) drawText(ctx, b.subtitle, SCREEN_W / 2, y + 16, { align: 'center', color: col, shadow: true });

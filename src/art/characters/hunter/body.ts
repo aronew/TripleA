@@ -200,7 +200,7 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
 
   // lantern on a short chain from the right hip, outside the cloak
   {
-    const anchor: V3 = [pel[0] + 1.4, pel[1] + 5.2, pel[2] - 0.2];
+    const anchor: V3 = [pel[0] + 1.8, pel[1] + 6.4, pel[2] - 0.2];
     const lp: V3 = [anchor[0] + pose.lantern[0], anchor[1] + 0.6 + pose.lantern[1], anchor[2] - 3.1];
     rig.line3(anchor, add(lp, [0, 0, 1.6]), c('bone', 1), M.leather, PART.lantern, 0, 0.2);
     const [sx, sy, d] = rig.project(lp);
