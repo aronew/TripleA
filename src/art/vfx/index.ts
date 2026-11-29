@@ -177,9 +177,9 @@ function muzzleShape(a: GunA, f: number): (x: number, y: number) => number {
   return (x, y) => {
     const ax = Math.abs(y);
     switch (a) {
-      case 'carbine': { const L = [7, 5, 2][f], W = [2.6, 1.6, 1][f]; if (x < -1 || x > L) return -1; const w = W * (1 - x / (L + 1)) + (x < 1 ? 1.2 : 0); if (ax > w) return -1; return ax < w * 0.45 ? 3 - f : 2 - f; }
-      case 'scatter': { const L = [8, 6, 3][f]; if (x < -1 || x > L) return -1; const w = 1 + x * [0.75, 0.6, 0.4][f]; if (ax > w) return -1; return ax < w * 0.4 ? 3 - f : (x + ax) % 3 < 1.5 ? 1 : 2 - f; }
-      case 'rail': { const L = [14, 9, 4][f]; if (x < -2 || x > L) return -1; const ring = Math.abs(Math.hypot(x, y * 1.6) - [3, 4.5, 5.5][f]) < 0.8; if (ring) return 2 - Math.min(f, 2); if (ax > (x < 2 ? 2 : 0.6)) return -1; return 3 - f; }
+      case 'carbine': { const L = [10, 7, 3][f], W = [3.4, 2.2, 1.2][f]; if (x < -1 || x > L) return -1; const w = W * (1 - x / (L + 1)) + (x < 1 ? 1.2 : 0); if (ax > w) return -1; return ax < w * 0.45 ? 3 - f : 2 - f; }
+      case 'scatter': { const L = [12, 9, 4][f]; if (x < -1 || x > L) return -1; const w = 1 + x * [0.75, 0.6, 0.4][f]; if (ax > w) return -1; return ax < w * 0.4 ? 3 - f : (x + ax) % 3 < 1.5 ? 1 : 2 - f; }
+      case 'rail': { const L = [18, 12, 5][f]; if (x < -2 || x > L) return -1; const ring = Math.abs(Math.hypot(x, y * 1.6) - [3, 4.5, 5.5][f]) < 0.8; if (ring) return 2 - Math.min(f, 2); if (ax > (x < 2 ? 2 : 0.6)) return -1; return 3 - f; }
       case 'launcher': { const r = Math.hypot(x - 2, y); const R = [3.5, 5, 6][f]; if (r > R) return -1; if (f >= 1 && r < R - 1.6) return -1; return r < 2 ? 3 - f : 1; }
       case 'arc': { if (x < 0 || x > 9 - f * 2) return -1; const zig = Math.round(Math.sin(x * 1.7 + f * 2) * 1.6); if (Math.abs(y - zig) <= 0.5 || Math.abs(y + zig) <= 0.5) return 3 - f; return -1; }
     }
@@ -212,20 +212,24 @@ function proj(name: string, w: number, h: number, ms: number[], draw: Draw, loop
 }
 
 function explosion(name: string, R: number, frames: number, ramp: string[]): BakedSheet {
-  const S = R * 2 + 6, o = S / 2;
-  return one(name, anim(S, S, o, o, Array(frames).fill(55), (p, f) => {
-    const t = (f + 1) / frames;
-    if (f === 0) { p.disc(o, o, R * 0.45, ramp[3]); p.disc(o, o, R * 0.3, c('ember', 7)); return; }
-    const rr = R * Math.pow(t, 0.55);
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const d = Math.hypot(x + 0.5 - o, (y + 0.5 - o) * 1.15) / rr;
-      if (d > 1) continue;
-      const n = hash2(x >> 1, y >> 1, f);
-      if (d > 0.75 && f < frames - 2) { p.px(x, y, ramp[2]); continue; } // bright shock rim
-      if (d < 0.75 - t * 0.6) continue; // hollowing core
-      if (n < t * 0.7) continue;
-      p.px(x, y, f > frames - 3 ? c('ink', 3) : ramp[n > 0.8 ? 3 : 1]);
+  const S = R * 2 + 8, o = S / 2;
+  const puffs = Array.from({ length: 9 }, (_, k) => ({ a: hash2(k, 1, R) * Math.PI * 2, d: 0.25 + hash2(k, 2, R) * 0.55, r: 0.32 + hash2(k, 3, R) * 0.22 }));
+  return one(name, anim(S, S, o, o + 2, Array(frames).fill(60), (p, f) => {
+    const t = f / (frames - 1);
+    if (f === 0) { // flash: hot irregular core + spikes
+      p.disc(o, o, R * 0.32, ramp[3]); p.disc(o, o, R * 0.2, c('ember', 7));
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + 0.3; p.line(o, o, o + Math.cos(a) * R * 0.6, o + Math.sin(a) * R * 0.5, ramp[2]); }
+      return;
     }
+    const grow = Math.pow(Math.min(1, t * 1.6), 0.6);
+    const rise = t * R * 0.35;
+    for (const q of puffs) {
+      const x = o + Math.cos(q.a) * q.d * R * grow, y = o + Math.sin(q.a) * q.d * R * grow * 0.8 - rise * (1 - q.d);
+      const r = q.r * R * (0.7 + grow * 0.5) * (t > 0.6 ? 1 - (t - 0.6) : 1);
+      if (t < 0.5) { p.disc(x, y, r, ramp[1]); p.disc(x - r * 0.25, y - r * 0.25, r * 0.65, ramp[2]); if (t < 0.3) p.disc(x - r * 0.3, y - r * 0.3, r * 0.3, ramp[3]); }
+      else { p.disc(x, y, r, t > 0.8 ? c('ink', 2) : c('ink', 3)); p.disc(x - r * 0.3, y - r * 0.3, r * 0.5, t > 0.8 ? c('ink', 3) : c('steel', 0)); if (t < 0.7) p.px(x, y + r * 0.4, ramp[1]); }
+    }
+    if (t < 0.5) p.outline(ramp[0]);
   }));
 }
 
@@ -260,7 +264,7 @@ const BUILDERS: Record<string, () => BakedSheet | null> = {
   proj_pellet: () => proj('proj_pellet', 6, 5, [60], (p) => { p.line(0, 2, 4, 2, c('cyan', 3)); p.px(4, 2, c('cyan', 5)); p.px(3, 1, c('cyan', 4)); }),
   proj_slug: () => proj('proj_slug', 12, 7, [60, 60], (p, f) => { p.ellipse(7, 3.5, 3.5, 2.2, c('cyan', 4)); p.ellipse(8, 3.5, 2, 1.2, c('cyan', 5)); p.line(0, 3, 4, 3, f ? c('cyan', 2) : c('cyan', 3)); }),
   rail_beam: () => proj('rail_beam', 16, 9, [40, 40, 40], (p, f) => { for (let x = 0; x < 16; x++) { const w = 2 + ((x + f * 3) % 6 < 3 ? 1 : 0); for (let y = -w; y <= w; y++) p.px(x, 4 + y, Math.abs(y) < 1 ? c('cyan', 5) : Math.abs(y) < 2 ? c('cyan', 4) : c('cyan', 2)); } }),
-  arc_beam: () => proj('arc_beam', 16, 11, [40, 40, 40], (p, f) => { let y = 5; for (let x = 0; x < 16; x++) { const ny = 5 + Math.round((hash2(x >> 2, f, 31) - 0.5) * 6); p.line(x, y, x + 1, ny, c('cyan', 4)); p.px(x, ny, c('cyan', 5)); y = ny; } }),
+  arc_beam: () => proj('arc_beam', 16, 11, [40, 40, 40], (p, f) => { let y = 5; for (let x = 0; x < 16; x++) { const ny = Math.max(2, Math.min(8, y + Math.round((hash2(x, f, 31) - 0.5) * 2.6))); p.line(x, y, x + 1, ny, c('cyan', 4)); p.px(x, ny, c('cyan', 5)); y = ny; } }),
   arc_chain: () => proj('arc_chain', 16, 9, [35, 35, 35], (p, f) => { let y = 4; for (let x = 0; x < 16; x++) { const ny = 4 + Math.round((hash2(x >> 1, f, 17) - 0.5) * 5); p.line(x, y, x + 1, ny, c('cyan', 3)); y = ny; } }),
   proj_grenade: () => proj('proj_grenade', 9, 9, [70, 70, 70, 70], (p, f) => { p.disc(4.5, 4.5, 3, c('ink', 3)); p.disc(4, 4, 1.8, c('steel', 1)); const a = (f / 4) * Math.PI * 2; p.px(4.5 + Math.cos(a) * 2, 4.5 + Math.sin(a) * 2, c('cyan', 5)); p.outline(c('ink', 0)); }),
   shell_casing: () => proj('shell_casing', 5, 5, [50, 50, 50, 50], (p, f) => { const v = [[0, 2, 3, 2], [1, 1, 3, 3], [2, 0, 2, 3], [1, 3, 3, 1]][f]; p.line(v[0], v[1], v[2], v[3], c('ember', 4)); p.px(v[2], v[3], c('ember', 6)); }, true),
@@ -268,7 +272,7 @@ const BUILDERS: Record<string, () => BakedSheet | null> = {
   explosion_small: () => explosion('explosion_small', 12, 6, [c('ember', 3), c('ember', 5), c('ember', 6), c('ember', 7)]),
   explosion_large: () => explosion('explosion_large', 22, 8, [c('ember', 3), c('ember', 5), c('ember', 6), c('ember', 7)]),
   vent_steam: () => one('vent_steam', anim(20, 28, 10, 24, [70, 70, 80, 90, 100, 110], (p, f) => {
-    for (let k = 0; k < 5; k++) { const y = 22 - f * 3 - k * 3 - hash2(k, 1, 4) * 2, x = 10 + Math.sin(k * 2.1 + f * 0.6) * 3, r = 1.4 + f * 0.45 + k * 0.2; if (y < 2) continue; p.disc(x, y, r, f > 3 ? c('steel', 1) : c('steel', 2)); p.px(x - r * 0.5, y - r * 0.6, c('steel', 3)); }
+    for (let k = 0; k < 5; k++) { const y = 22 - f * 3 - k * 3 - hash2(k, 1, 4) * 2, x = 10 + Math.sin(k * 2.1 + f * 0.6) * 3, r = 1.4 + f * 0.45 + k * 0.2; if (y < 2) continue; p.disc(x, y, r, f > 3 ? c('steel', 2) : c('steel', 3)); p.disc(x - r * 0.3, y - r * 0.35, r * 0.5, c('steel', 4)); }
   }, false, false)),
   core_burst: () => one('core_burst', anim(64, 48, 32, 30, [50, 50, 60, 60, 70, 80, 90], (p, f) => {
     const R = 5 + f * 4.2;

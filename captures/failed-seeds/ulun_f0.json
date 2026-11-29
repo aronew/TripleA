@@ -1,0 +1,42 @@
+[
+ {
+  "seed": 0,
+  "derived": 3946706492,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 12,
+  "derived": 1558795578,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 12,
+  "derived": 622993231,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 20,
+  "derived": 2135190645,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 29,
+  "derived": 3343251210,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 90,
+  "derived": 4174682260,
+  "reason": "north wall too thin to void at 24,47"
+ },
+ {
+  "seed": 147,
+  "derived": 811034922,
+  "reason": "north wall too thin to void at 44,100"
+ },
+ {
+  "seed": 148,
+  "derived": 338132553,
+  "reason": "room count 13"
+ }
+]
