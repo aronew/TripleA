@@ -19,10 +19,10 @@ scenes.register('lab', () => new LabScene());
 const unlock = () => { try { audio.unlock(); } catch { /* */ } };
 window.addEventListener('pointerdown', unlock, { once: true });
 window.addEventListener('keydown', unlock, { once: true });
-// perf: ?perf=high (always full-res output) | low | auto (default: drop to low-res output if <56 fps for 2 s)
-const perf = params.get('perf') ?? 'auto';
-if (perf === 'low') renderer.setLowResOutput(true);
-if (perf === 'auto') { let bad = 0; setInterval(() => { if (renderer.lowResOutput) return; bad = loop.fps < 56 ? bad + 1 : 0; if (bad >= 4) { renderer.setLowResOutput(true); console.info('[engine] perf auto: low-res output'); } }, 500); }
+// output path (fixed, no runtime switching → no flapping, G-010):
+//   default: 640x360 canvas composited directly, upscaled by CSS image-rendering:pixelated (cheap; holds 60 on software GL)
+//   ?perf=high: integer-scaled full-res backing store with sub-pixel camera offset (sharper scrolling, ~2x GPU cost)
+renderer.setLowResOutput(params.get('perf') !== 'high');
 const id = params.get('scene') ?? 'lab';
 scenes.go(scenes.has(id) ? id : 'lab').then(() => loop.start());
 (window as any).__engine = { renderer, input, loop, scenes };

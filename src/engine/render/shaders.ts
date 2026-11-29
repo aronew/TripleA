@@ -298,6 +298,7 @@ void main() {
     c = mix(c, vec3(0.45, 0.05, 0.1), uLowHp * vig * pulse * 0.7);
   }
   c += vec3(uFlash);
+  if (uDirect > 0.5) { vec4 ui = texture(tUi, vUv); c = mix(c, ui.rgb, ui.a); }
   outColor = vec4(c, 1.0);
 }`;
 

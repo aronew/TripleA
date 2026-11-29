@@ -77,6 +77,21 @@ per tile row into strips up to 1024 px wide, with sortY = (row+1)*16. The engine
   - The floor is lifted to teal[2]/teal[3] diamonds so dark actors separate. The nave runner is no longer a near-black band, and the pit has a brighter teal bank lip.
   - Remaining: the pit still reads mostly by darkness alone, and the water surface is very busy.
 
+## Lab rework after critic V-001/V-005/V-006 (rounds r6–r10; lab_game_r6..r9, lab_gal_r10)
+- Deck: an ink/steel plate floor of mixed sizes with rare teal-oxidised service hatches, brushed streaks, worn traffic lanes and grime. The warm-grey mat is gone.
+- Ring: an inlaid steel groove with teal glyph ticks and a scorched duel centre. No paint and no orange (fixes V-006). The north-wall kick plate is no longer orange.
+- Landmark (north wall, off-centre): a 96 px observation window with Ashkar rising, framed by pilasters.
+  West of it is a lit weapon rack. Consoles sit NE, a crate stack SE, a wreck, cables and a vent SW, and a banner on the west wall. The layout is asymmetric.
+- `dressMap(map)` (exported) auto-dresses prop-less arena maps. renderMapLayers uses it when `map.props` is empty and the map has no rooms.
+- Authored light pools are baked into the floor albedo, Hades-style: a warm key from the floor lamp and rack, ember spill from the window,
+  and a cool overhead spot on the ring that lifts the arena centre 1–2 steps (ink→steel). Edges fall dark, so the eye goes to the fight.
+  Actor separation (G-009) now comes from value: lit centre vs dark actors, plus the engine rim light.
+- r6 critique: an all-navy field, invisible pools in the engine, too many green hatches, an orange kick plate. r7: warm pools appeared but the centre stayed dead.
+  r8/r9: the spot pool was too weak because the ink ramp tops out. r10: ink5→steel cross-ramp lift and a stronger falloff, so the centre now reads as a stage.
+- Remaining: the centre pool is still modest vs the Hades reference. Hatches read slightly green. The landmark is half-clipped by the lab's 2-row north wall at the camera start.
+  The real-game r10 capture could not be taken because the engine currently fails with a fragment-shader compile error ("'a' : redefinition"), which is not env code.
+- Integration request (engine): merge `dressMap(map)` into map.props in the lab so the dressing props get colliders.
+
 ## Known defects
 - Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
 - The bridge has no side rails.

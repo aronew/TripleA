@@ -235,6 +235,7 @@ export class Renderer {
       tAlb: { value: this.texAlb }, tEm: { value: this.texEm }, tLight: { value: this.rtLight.texture }, tGlow: { value: this.rtGlowA.texture },
       uGlow: { value: 1 }, uVig: { value: 0.4 }, uLowHp: { value: 0 }, uSlow: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 },
       uRes: { value: new THREE.Vector2(RW, RH) }, uPad: { value: PAD },
+      uDirect: { value: 0 }, uOff: { value: new THREE.Vector2(PAD, PAD) }, tUi: { value: this.uiTex },
     });
     this.matFinal = fsMat(S.FINAL_FS, { tComp: { value: this.rtComp.texture }, tUi: { value: this.uiTex }, uOff: { value: new THREE.Vector2(PAD, PAD) }, uRes: { value: new THREE.Vector2(RW, RH) }, uView: { value: new THREE.Vector2(LOGICAL_W, LOGICAL_H) } });
     this.fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.matComp);
@@ -411,19 +412,27 @@ export class Renderer {
     // composite
     const u = this.matComp.uniforms;
     u.uGlow.value = this.passes.glow ? this.glow : 0; u.uVig.value = this.vignette; u.uLowHp.value = this.lowHp; u.uSlow.value = this.slow; u.uTime.value = this.time; u.uFlash.value = this.flash;
-    this.fsQuad.material = this.matComp;
-    gl.setRenderTarget(this.rtComp); gl.render(this.sceneFs, this.cam);
-    this.mark('composite');
-    // final upscale + UI
     this.uiTex.needsUpdate = true;
-    (this.matFinal.uniforms.uOff.value as THREE.Vector2).set(PAD + (viewX - fx), PAD + (viewY - fy));
-    this.fsQuad.material = this.matFinal;
-    gl.setRenderTarget(null);
-    gl.setViewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.setScissorTest(false);
-    gl.setClearColor(0x000000, 1); gl.clear();
-    gl.setViewport(this.offX, this.canvas.height - this.offY - LOGICAL_H * this.scale, LOGICAL_W * this.scale, LOGICAL_H * this.scale);
-    gl.render(this.sceneFs, this.cam);
+    if (this.lowResOutput) {
+      // default path: composite straight into the 640x360 canvas (one pass fewer, no full-res blit)
+      u.uDirect.value = 1; (u.uOff.value as THREE.Vector2).set(PAD + (viewX - fx), PAD + (viewY - fy));
+      this.fsQuad.material = this.matComp;
+      gl.setRenderTarget(null); gl.setViewport(0, 0, LOGICAL_W, LOGICAL_H); gl.render(this.sceneFs, this.cam);
+      this.mark('composite');
+    } else {
+      u.uDirect.value = 0;
+      this.fsQuad.material = this.matComp;
+      gl.setRenderTarget(this.rtComp); gl.render(this.sceneFs, this.cam);
+      this.mark('composite');
+      (this.matFinal.uniforms.uOff.value as THREE.Vector2).set(PAD + (viewX - fx), PAD + (viewY - fy));
+      this.fsQuad.material = this.matFinal;
+      gl.setRenderTarget(null);
+      gl.setViewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.setScissorTest(false);
+      gl.setClearColor(0x000000, 1); gl.clear();
+      gl.setViewport(this.offX, this.canvas.height - this.offY - LOGICAL_H * this.scale, LOGICAL_W * this.scale, LOGICAL_H * this.scale);
+      gl.render(this.sceneFs, this.cam);
+    }
     this.mark('final+ui');
     this.stats.drawCalls = gl.info.render.calls;
 

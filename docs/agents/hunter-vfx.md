@@ -36,7 +36,9 @@ import { getVfxSheet, listVfxSheets, getSmearAnim } from '@/art/vfx';
 - Hunter weapon overrides: prefer `<w>.idle`, `<w>.run`, `<w>.dash`, `<w>.hit` when present, and fall back to `idle`/`run`/`dash`/`hit`.
 
 ## Integration requests
-(none yet)
+- **Engine (src/game/weapons/blade.ts, player.ts):** blade smears were enlarged for V-004. Visual radii are now light1/2 r0 9 → r 29 (150° arc), heavy 9 → 37, thrust 6 → 35 (width about 8), ring 14 → 38. Please match the hitboxes (currently 26/34), or keep them slightly smaller on purpose; the visual can overshoot by about 3 px.
+- **Engine:** smears play for 3×40 ms = 120 ms, which is too short to register at 60 fps (verified at a 0.15 timeScale). Please use `frameMs` 55 for lights and 65 for heavy and ring (165–260 ms total). The tails are authored to fade over those frames.
+- **Engine:** as of 2026-11-29 the lab scene renders black because of a composite fragment shader compile error (`ERROR 0:67: 'a' : redefinition`). That blocks in-game art verification.
 
 ## Critique log
 (rounds appended below)
