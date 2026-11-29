@@ -249,6 +249,8 @@ export class Renderer {
   /** low-res output: canvas backing store = 640x360 and the browser upscales with image-rendering:pixelated
    *  (used automatically when software GL cannot hold 60 fps; loses sub-pixel camera smoothing). */
   lowResOutput = false;
+  /** set by the UI owner after drawing into uiCtx; the texture is only re-uploaded when dirty */
+  uiDirty = true;
   setLowResOutput(v: boolean) { this.lowResOutput = v; this.resize(); }
 
   resize() {
@@ -412,7 +414,7 @@ export class Renderer {
     // composite
     const u = this.matComp.uniforms;
     u.uGlow.value = this.passes.glow ? this.glow : 0; u.uVig.value = this.vignette; u.uLowHp.value = this.lowHp; u.uSlow.value = this.slow; u.uTime.value = this.time; u.uFlash.value = this.flash;
-    this.uiTex.needsUpdate = true;
+    if (this.uiDirty) { this.uiTex.needsUpdate = true; this.uiDirty = false; }
     if (this.lowResOutput) {
       // default path: composite straight into the 640x360 canvas (one pass fewer, no full-res blit)
       u.uDirect.value = 1; (u.uOff.value as THREE.Vector2).set(PAD + (viewX - fx), PAD + (viewY - fy));

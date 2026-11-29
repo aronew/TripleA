@@ -287,8 +287,8 @@ void main() {
   vec3 a = texture(tAlb, uv).rgb;
   vec3 l = texture(tLight, uv).rgb * 2.0;
   vec3 e = texture(tEm, uv).rgb;
-  vec3 g = texture(tGlow, uv).rgb;
-  vec3 c = a * l + e + g * uGlow;
+  vec3 c = a * l + e;
+  if (uGlow > 0.0) c += texture(tGlow, uv).rgb * uGlow; // skipped entirely on the default (no-bloom) path
   vec2 vv = (uv * uRes - uPad) / (uRes - 2.0 * uPad) - 0.5;
   float r = length(vv * vec2(1.0, 0.78));
   float vig = smoothstep(0.32, 0.78, r);

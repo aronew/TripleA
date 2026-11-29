@@ -57,6 +57,12 @@ perfect dodge requires the attack to activate after the dash began; accel 67 ms 
 Probes: tools/engine-dodge.mjs (frame-exact dodge table → captures/engine/dodge_probe.jsonl), tools/engine-perf.mjs (per-pass GPU ms), tools/engine-critic-rerun*.mjs.
 Enemies get a cool rim light for silhouette separation (G-009 support; env owns the floor fix).
 
+## Round 3 (perf / G-010 / env + vfx requests)
+Default output is fixed (no auto switching): 640×360 canvas, direct composite, no bloom, UI uploaded at 30 Hz. `?perf=high` = full-res + sub-pixel camera + bloom.
+Perf (tools/engine-perf.mjs [default|high] [trials] [burn], logs loadavg): load 3.2–4.5 → 20 enemies 60 median/58 min, waves 60; +3 busy procs → 48–52 / 56–60.
+Lab: 3-row north wall, env `dressMap()` props with colliders (grid.propSolid). Sabre: smears 55 ms/frame (lights), 65 (heavy/ring), drawn above actors;
+hitboxes = smear outer radius + ~2 px (light 31, thrust capsule →35 r7, heavy 39, ring 40); hit flash 1 frame.
+
 ## Known defects
 - S3: full-res output (perf=high) is 42–44 fps on SwiftShader with 20 enemies (final 1280×720 blit ~8 ms); default auto mode drops to 640×360 CSS-upscaled output and holds 60 median.
 - S3: perfect-dodge probe/fight bot is crude; the scripted fight bot takes damage (AI is not a skill measure).

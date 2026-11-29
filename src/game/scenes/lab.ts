@@ -41,6 +41,7 @@ export class LabScene implements Scene {
   panel: HTMLDivElement | null = null;
   panelOpen = false;
   lagHp = 100;
+  uiTick = 0;
 
   enter(ctx: EngineContext) {
     this.ctx = ctx;
@@ -149,7 +150,8 @@ export class LabScene implements Scene {
     R.slow = this.ctx.loop.slowActive ? 1 : 0;
     R.flash *= 0.8;
     try { audio.setListener(p.x, p.y); } catch { /* */ }
-    this.drawUi(v.x, v.y);
+    // UI canvas redraw + upload at 30 Hz (halves the per-frame texture upload on software GL)
+    if ((this.uiTick = (this.uiTick + 1) % 2) === 0 || this.panelOpen) { this.drawUi(v.x, v.y); R.uiDirty = true; }
     R.render(v.x, v.y);
     if (this.panelOpen) this.updatePanel();
   }
