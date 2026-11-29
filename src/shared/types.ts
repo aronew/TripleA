@@ -120,7 +120,8 @@ export interface LightDef {
 
 export type StatusId = 'burn' | 'shock' | 'rend' | 'slow';
 export type DamageType = 'physical' | 'fire' | 'arc' | 'void';
-export type WeaponArchetype = 'blade' | 'glaive' | 'maul' | 'coil' | 'fangs';
+/** Firearms + 'blade' (melee Breaker). See docs/DIRECTION.md. */
+export type WeaponArchetype = 'carbine' | 'scatter' | 'rail' | 'launcher' | 'arc' | 'blade';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'relic' | 'ascendant';
 export type ItemSlot = 'weapon' | 'armor' | 'charm';
 
