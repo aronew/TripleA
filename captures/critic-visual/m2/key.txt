@@ -1,0 +1,5 @@
+pairA: coin=0 left=OURS(hub2_quarters.png) right=REF(../../reference/eastward_04.jpg)
+pairB: coin=1 left=REF(../../reference/unsighted_00.jpg) right=OURS(boss_50.png)
+pairC: coin=1 left=REF(../../reference/dreadhunter_08.jpg) right=OURS(crowd_1.png)
+pairD: coin=1 left=REF(../../reference/replaced_05.jpg) right=OURS(combat0_1.png)
+pairE: coin=1 left=REF(../../reference/lastnight_02.jpg) right=OURS(hub2_hangar.png)
