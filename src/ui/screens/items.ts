@@ -92,7 +92,13 @@ export class InventoryScreen extends Screen<InventoryView> {
     this.rects = [];
     // left: equipped + Rook preview
     const lp = panel(ctx, 12, 40, 150, 210, { title: 'Equipped' });
-    drawRookPreview(ctx, lp.x + 96, lp.y + 150, v.equipped.armor, v.equipped.weapon, this.t);
+    const fit = this.list.index >= 3 ? this.cell() : null;
+    if (fit && (fit.slot === 'weapon' || fit.slot === 'armor')) {
+      drawRookPreview(ctx, lp.x + 70, lp.y + 150, v.equipped.armor, v.equipped.weapon, this.t);
+      drawRookPreview(ctx, lp.x + 112, lp.y + 150, fit.slot === 'armor' ? fit : v.equipped.armor, fit.slot === 'weapon' ? fit : v.equipped.weapon, this.t);
+      drawText(ctx, 'NOW', lp.x + 70, lp.y + 156, { align: 'center', color: R.steel[3], tracking: 1 });
+      drawText(ctx, 'WITH', lp.x + 112, lp.y + 156, { align: 'center', color: R.cyan[4], tracking: 1 });
+    } else drawRookPreview(ctx, lp.x + 96, lp.y + 150, v.equipped.armor, v.equipped.weapon, this.t);
     SLOTS.forEach((s, i) => {
       const x = lp.x, y = lp.y + 4 + i * 48;
       const it = v.equipped[s];

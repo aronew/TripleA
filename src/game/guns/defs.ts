@@ -27,7 +27,7 @@ export const CARBINE: GunDef = {
 export const SCATTER: GunDef = {
   id: 'scatter', name: 'Breach Scattergun',
   heatMax: 100, coolDelay: 0.35, coolRate: 50, ventMs: 1000, sweet: [0.45, 0.62], perfect: { dmgMult: 1.3, seconds: 3 },
-  muzzleDist: 15, core: 0xffb45c,
+  muzzleDist: 13, core: 0xffb45c,
   primary: {
     mode: 'semi', rate: 1.6, dmg: 4.5, speed: 470, r: 3, life: 0.32, kb: 150, poise: 8, pellets: 8, fanDeg: 30,
     heat: 17, recoil: 5, kick: 2.6, shake: 0.08, sfx: 'scatter_fire', tracer: { len: 9, color: 0xffb45c }, shells: 1, muzzle: 'big', moveMult: 0.75,
@@ -41,7 +41,7 @@ export const SCATTER: GunDef = {
 export const RAIL: GunDef = {
   id: 'rail', name: 'Lance Rail',
   heatMax: 100, coolDelay: 0.4, coolRate: 45, ventMs: 1000, sweet: [0.5, 0.64], perfect: { dmgMult: 1.35, seconds: 3 },
-  muzzleDist: 17, core: 0xa6f0f7,
+  muzzleDist: 20, core: 0xa6f0f7,
   primary: {
     mode: 'semi', rate: 2.2, dmg: 26, speed: 1150, r: 3, life: 0.4, pierce: 1, kb: 120, poise: 30, heat: 14,
     recoil: 4, kick: 1.8, hitstop: 3, sfx: 'rail_fire', tracer: { len: 26, color: 0xe8feff, width: 2 }, shells: 0, muzzle: 'arc', moveMult: 0.8,
@@ -56,7 +56,7 @@ export const RAIL: GunDef = {
 export const LAUNCHER: GunDef = {
   id: 'launcher', name: 'Cinder Launcher',
   heatMax: 100, coolDelay: 0.4, coolRate: 45, ventMs: 1000, sweet: [0.45, 0.6], perfect: { dmgMult: 1.3, seconds: 3 },
-  muzzleDist: 15, core: 0xf5822a,
+  muzzleDist: 11, core: 0xf5822a,
   primary: {
     mode: 'lob', rate: 1.4, dmg: 24, speed: 0, r: 34, life: 0, kb: 220, poise: 45, heat: 19,
     lob: { maxRange: 190, flight: 0.42, radius: 34, status: 'burn' }, status: { id: 'burn', chance: 1, stacks: 2 },
@@ -72,7 +72,7 @@ export const LAUNCHER: GunDef = {
 export const ARC: GunDef = {
   id: 'arc', name: 'Arc Projector',
   heatMax: 100, coolDelay: 0.3, coolRate: 50, ventMs: 900, sweet: [0.42, 0.58], perfect: { dmgMult: 1.25, seconds: 3 },
-  muzzleDist: 14, core: 0x4fd2e6,
+  muzzleDist: 13, core: 0x4fd2e6,
   primary: {
     mode: 'beam', rate: 10, dmg: 4, speed: 0, r: 0, life: 0, kb: 20, poise: 4, heat: 3.2,
     beam: { range: 120, tickMs: 100, coneDeg: 50, chain: 2, chainRange: 64 }, status: { id: 'shock', chance: 0.5 },

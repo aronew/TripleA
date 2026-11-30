@@ -11,42 +11,42 @@
   {
    "id": "slag_spitter",
    "lead": 8,
-   "dashAt": 17,
+   "dashAt": 15,
    "dmg": 8,
    "dmgThroughDash": 8
   },
   {
    "id": "slag_spitter",
    "lead": 16,
-   "dashAt": 20,
+   "dashAt": 22,
    "dmg": 8,
    "dmgThroughDash": 8
   },
   {
    "id": "slag_spitter",
    "lead": 24,
-   "dashAt": 33,
+   "dashAt": 31,
    "dmg": 0,
    "dmgThroughDash": 0
   },
   {
    "id": "slag_spitter",
    "lead": 32,
-   "dashAt": 40,
+   "dashAt": 39,
    "dmg": 0,
    "dmgThroughDash": 0
   },
   {
    "id": "slag_spitter",
    "lead": 48,
-   "dashAt": 55,
+   "dashAt": 58,
    "dmg": 0,
    "dmgThroughDash": 0
   },
   {
    "id": "slag_spitter",
    "lead": 64,
-   "dashAt": 69,
+   "dashAt": 72,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -60,14 +60,14 @@
   {
    "id": "forge_brute",
    "lead": 8,
-   "dashAt": 18,
-   "dmg": 10,
-   "dmgThroughDash": 10
+   "dashAt": 17,
+   "dmg": 0,
+   "dmgThroughDash": 0
   },
   {
    "id": "forge_brute",
    "lead": 16,
-   "dashAt": 24,
+   "dashAt": 25,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -81,7 +81,7 @@
   {
    "id": "forge_brute",
    "lead": 32,
-   "dashAt": 42,
+   "dashAt": 41,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -95,7 +95,7 @@
   {
    "id": "forge_brute",
    "lead": 64,
-   "dashAt": 73,
+   "dashAt": 72,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -103,41 +103,41 @@
    "id": "crucible_saint",
    "lead": -1,
    "dashAt": null,
-   "dmg": 10,
+   "dmg": 0,
    "dmgThroughDash": null
   },
   {
    "id": "crucible_saint",
    "lead": 8,
-   "dashAt": 17,
-   "dmg": 0,
-   "dmgThroughDash": 0
+   "dashAt": 18,
+   "dmg": 10,
+   "dmgThroughDash": 10
   },
   {
    "id": "crucible_saint",
    "lead": 16,
-   "dashAt": 25,
+   "dashAt": 21,
    "dmg": 0,
    "dmgThroughDash": 0
   },
   {
    "id": "crucible_saint",
    "lead": 24,
-   "dashAt": 33,
+   "dashAt": 32,
    "dmg": 10,
    "dmgThroughDash": 10
   },
   {
    "id": "crucible_saint",
    "lead": 32,
-   "dashAt": 42,
+   "dashAt": 40,
    "dmg": 10,
    "dmgThroughDash": 10
   },
   {
    "id": "crucible_saint",
    "lead": 48,
-   "dashAt": 57,
+   "dashAt": 56,
    "dmg": 10,
    "dmgThroughDash": 0
   },
@@ -153,17 +153,17 @@
   {
    "id": "cinder_husk",
    "atk": "lunge",
-   "windupToDamageMs": 500
+   "windupToDamageMs": 483
   },
   {
    "id": "forge_brute",
    "atk": "slam",
-   "windupToDamageMs": 750
+   "windupToDamageMs": 733
   },
   {
    "id": "censer_knight",
    "atk": "swing",
-   "windupToDamageMs": 600
+   "windupToDamageMs": 567
   },
   {
    "id": "ember_mite",

@@ -22,6 +22,8 @@ import { BLADE } from './weapons/blade';
 import { GunRuntime } from './guns/gun';
 import { GUNS } from './guns/defs';
 import { gunSprite } from './vfx';
+import { getGunSheet, gunDirIndex, GUN_MUZZLE } from '../art/characters/hunter/guns';
+import { ROOK_HAND_ANCHOR } from '../art/characters/hunter';
 import { TILE, Cell } from '../shared/types';
 
 export const DASH_MS = 200, IFRAME_START = 30, IFRAME_END = 170, PERFECT_END = 130, DASH_DIST = 78;
@@ -38,6 +40,10 @@ export class Player extends Actor {
   /** equipped gun + per-gun runtime (heat persists per gun) */
   guns: Record<string, GunRuntime> = {};
   gun: GunRuntime = this.gunFor('carbine');
+  /** armour tier (0..2) selects the 'rook@a<tier>' sheet; gun tier selects the gun sheet tier */
+  armorTier = 0;
+  gunTier = 0;
+  handX = 0; handY = 0;
   gunFor(id: string) { return (this.guns[id] ??= new GunRuntime(GUNS[id])); }
   setGun(id: string) {
     if (!GUNS[id]) return;
@@ -403,17 +409,29 @@ export class Player extends Actor {
   draw(w: World, alpha: number) {
     const R = w.renderer;
     const x = this.ix(alpha), y = this.iy(alpha);
-    const sheet = getCharacterSheet('hunter');
+    // Rook body+armour sheet ('rook' = tier 0, 'rook@a1/2' bake the armour layer in; identical keys/timings)
+    const sheet = getCharacterSheet(this.armorTier ? `rook@a${this.armorTier}` : 'rook');
     const wp = this.weapon.id;
     let keys: string[], t = this.stateMs;
     let warp: MoveDef | null = null;
     switch (this.state) {
-      case 'attack': keys = [`${wp}.${this.move!.anim}`, `${wp}.light1`, 'idle']; warp = this.move; break;
+      case 'attack': keys = this.move!.kind === 'special' ? ['ability', `${wp}.special`, 'idle'] : [`${wp}.${this.move!.anim}`, `${wp}.light1`, 'idle']; warp = this.move; break;
       case 'charge': keys = [`${wp}.heavyCharge`, `${wp}.idle`, 'idle']; break;
       case 'dash': keys = [`${wp}.dash`, 'dash', 'run']; break;
       case 'hurt': keys = [`${wp}.hit`, 'hit', 'idle']; break;
       case 'dead': keys = ['death', 'hit']; t = this.deadMs; break;
-      default: keys = this.speed > 12 ? [`${wp}.run`, 'run'] : [`${wp}.idle`, 'idle']; t = w.time * 1000;
+      default: {
+        t = w.time * 1000;
+        if (this.gun.vent) { keys = ['vent', 'aim', 'idle']; t = this.gun.vent.t; break; }
+        if (this.gun.firingRecently) {
+          // aim set: strafe / backpedal relative to the aim so the legs read correctly while shooting
+          if (this.speed < 12) keys = ['aim', 'idle'];
+          else {
+            const rel = Math.atan2(Math.sin(Math.atan2(this.vy, this.vx) - this.aim), Math.cos(Math.atan2(this.vy, this.vx) - this.aim));
+            keys = Math.abs(rel) < 0.8 ? ['aim_run', 'run'] : Math.abs(rel) > 2.3 ? ['backpedal', 'run'] : rel > 0 ? ['strafeR', 'run'] : ['strafeL', 'run'];
+          }
+        } else keys = this.speed > 12 ? [`${wp}.run`, 'run'] : [`${wp}.idle`, 'idle'];
+      }
     }
     const res = resolveAnim(sheet, keys, this.facing);
     if (!res) return;
@@ -425,14 +443,26 @@ export class Player extends Actor {
     R.drawSprite(a.frames[fi] as HTMLCanvasElement, (a.emissive?.[fi] ?? null) as HTMLCanvasElement | null, x - a.ox, y - a.oy + (1 - fall) * 10, {
       flip: res.flip, flash: this.flash > 0 ? 1 : this.state === 'charge' && this.chargeLevel === 2 && Math.floor(w.time * 12) % 2 ? 0.35 : 0, alpha: (blink ? 0.45 : 1) * fall, sortY: y, selfLit: 0.15,
     });
-    // gun layer (TEMP procedural until hunter-vfx ships Rook gun sprites): grip at the hands, recoil pulls it back,
-    // drawn behind the body when aiming up
+    // gun layer: hunter-vfx gun sheet (16 native angles; hold a<i>, fire recoil f<i>, alt charge c<i>) at the hand anchor,
+    // behind the body when aiming up (sin(aim) < -0.35). Falls back to the TEMP procedural gun if the sheet is missing.
     if (!this.dead && this.state !== 'dash' && this.state !== 'attack' && this.state !== 'charge') {
-      const ai = Math.round(this.aim / (Math.PI / 8));
-      const gs = gunSprite(this.gun.def.id, ((ai % 16) + 16) % 16);
-      const rc = this.gun.recoil;
-      const gx = x + Math.cos(this.aim) * (3 - rc), gy = y - 10 + Math.sin(this.aim) * (2 - rc * 0.7);
-      R.drawSprite(gs.canvas, gs.emissive, gx - gs.ox, gy - gs.oy, { sortY: Math.sin(this.aim) < -0.2 ? y - 0.5 : y + 0.5, selfLit: 0.15 });
+      const arch = this.gun.def.id;
+      const gi = gunDirIndex(this.aim);
+      const gsh = getGunSheet(arch as any, this.gunTier);
+      const sinceShot = this.gun.msSinceShot;
+      const key = this.gun.chargeMs >= 0 ? `c${gi}` : sinceShot < 150 ? `f${gi}` : `a${gi}`;
+      const ga = (gsh.anims[key] ?? gsh.anims[`a${gi}`])?.side;
+      const anc = ROOK_HAND_ANCHOR[res.facing] ?? { x: 0, y: -12 };
+      const ax = x + (res.flip ? -anc.x : anc.x), ay = y + anc.y;
+      const behind = Math.sin(this.aim) < -0.35;
+      if (ga && ga.frames.length) {
+        const gf = key.startsWith('f') ? frameAt({ ...ga, loop: false }, sinceShot) : frameAt(ga, w.time * 1000);
+        R.drawSprite(ga.frames[gf] as HTMLCanvasElement, (ga.emissive?.[gf] ?? null) as HTMLCanvasElement | null, ax - ga.ox - Math.cos(this.aim) * this.gun.recoil * 0.5, ay - ga.oy - Math.sin(this.aim) * this.gun.recoil * 0.5, { sortY: behind ? y - 0.5 : y + 0.5, selfLit: 0.15 });
+      } else {
+        const gs = gunSprite(arch, gi);
+        R.drawSprite(gs.canvas, gs.emissive, ax - gs.ox, ay - gs.oy, { sortY: behind ? y - 0.5 : y + 0.5, selfLit: 0.15 });
+      }
+      this.handX = ax; this.handY = ay;
     }
     this.gun.draw(w);
     // occlusion silhouette (V-011): when a taller sprite in front covers the hunter, redraw the hunter on top as a

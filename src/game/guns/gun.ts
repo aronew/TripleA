@@ -33,11 +33,15 @@ export class GunRuntime {
   constructor(public def: GunDef) {}
 
   get ventFrac() { return this.vent ? Math.min(1, this.vent.t / this.vent.dur) : 0; }
+  get msSinceShot() { return this.sinceShot * 1000; }
   get firingRecently() { return this.sinceShot < 0.45 || this.chargeMs >= 0; }
 
+  /** muzzle = Rook's hand anchor (art contract) + aim dir × muzzle length */
   muzzle(p: Player): { x: number; y: number } {
     const a = p.aim;
-    return { x: p.x + Math.cos(a) * this.def.muzzleDist, y: p.y - 10 + Math.sin(a) * this.def.muzzleDist * 0.85 };
+    const hx = p.handX || p.x, hy = p.handY || p.y - 12;
+    const dx = p.handX ? hx - p.x : 0, dy = p.handY ? hy - p.y : -12;
+    return { x: p.x + dx + Math.cos(a) * this.def.muzzleDist, y: p.y + dy + Math.sin(a) * this.def.muzzleDist };
   }
 
   /** Called every sim step. canFire = Rook is in a state that allows shooting. */

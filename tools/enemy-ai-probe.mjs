@@ -47,7 +47,7 @@ if (part === 'all' || part === 'dodge') {
         const d = near.length ? Math.min(...near) : 999;
         if (lead >= 0 && !dashed && d <= lead + 10) { G.key('KeyD', true); G.key('Space', true); dashed = true; dashAt = Math.round(d); dashT = w.time; await frame(); await frame(); G.key('Space', false); }
         if (dashed && p.state !== 'dash') G.key('KeyD', false);
-        if (dashed && hpAfter === null && w.time - dashT > 0.35) hpAfter = p.hp;
+        if (dashed && hpAfter === null && w.time - dashT > 0.22) hpAfter = p.hp; // through-dash window: dash 200 ms + 1 frame
         if (!near.length) break;
         await frame();
       }

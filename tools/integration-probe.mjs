@@ -8,6 +8,6 @@ await page.screenshot({ path: '/home/user/TripleA/captures/integration/p_hub.png
 console.log(JSON.stringify(await page.evaluate(() => ({ s: __game.scene, f: __game.flow, i: __game.interactables(), p: __game.player, v: __game.hubVariant }))));
 await page.goto('http://localhost:5130/?scene=dungeon&planet=ashkar&floor=0&seed=123'); await sleep(7000);
 await page.screenshot({ path: '/home/user/TripleA/captures/integration/p_dungeon.png' });
-console.log(JSON.stringify(await page.evaluate(() => ({ s: __game.scene, d: __game.dungeon, r: __game.rooms() }))));
+console.log(errors.join('\n'));console.log(JSON.stringify(await page.evaluate(() => ({ s: window.__game?.scene, d: window.__game?.dungeon }))));
 console.log(errors.slice(0, 8).join('\n'));
 await browser.close(); v.kill();
