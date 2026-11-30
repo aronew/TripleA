@@ -1,3 +1,4 @@
+// NOTE (engine, wave 2): melee moved to F (LMB now fires the gun); clicks below were remapped to KeyF so M1 melee probes stay valid.
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright'); import fs from 'fs';
 const OUT='captures/critic-gameplay/r5'; const R={slam:[],errs:[]};
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -19,10 +20,10 @@ for(const pre of [9999,550,450,400,350,325,300,275,250,225,200,175,150,125,100,7
 {const {ctx,pg}=await fresh();
  await pg.evaluate(()=>{__game.godmode(true);const p=__game.player;__game.spawn('cinder_husk',p.x+34,p.y);__game.spawn('forge_brute',p.x+40,p.y+60)});
  await pg.waitForTimeout(300); await pg.evaluate(()=>__game.timeScale(0.25));
- for(let i=0;i<3;i++){await pg.mouse.down();await pg.waitForTimeout(40);await pg.mouse.up();await pg.waitForTimeout(1100);}
- await pg.waitForTimeout(1500); await pg.mouse.move(800,560); await pg.mouse.down({button:'right'});
+ for(let i=0;i<3;i++){await pg.keyboard.down('KeyF');await pg.waitForTimeout(40);await pg.keyboard.up('KeyF');await pg.waitForTimeout(1100);}
+ await pg.waitForTimeout(1500); await pg.mouse.move(800,560); await pg.keyboard.down('KeyF');
  for(let i=0;i<12;i++){await pg.screenshot({path:`${OUT}/png/c_${String(i).padStart(2,'0')}.png`});await pg.waitForTimeout(60);}
- await pg.mouse.up({button:'right'}); await ctx.close();}
+ await pg.keyboard.up('KeyF'); await ctx.close();}
 if(0)// snag
 {const {ctx,pg}=await fresh(); R.snag=[];
  for(let k=0;k<8;k++){const a=k*Math.PI/4;const keys=[];if(Math.cos(a)>.3)keys.push('KeyD');if(Math.cos(a)<-.3)keys.push('KeyA');if(Math.sin(a)>.3)keys.push('KeyS');if(Math.sin(a)<-.3)keys.push('KeyW');

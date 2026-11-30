@@ -1,3 +1,4 @@
+// NOTE (engine, wave 2): melee moved to F (LMB now fires the gun); clicks below were remapped to KeyF so M1 melee probes stay valid.
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright'); import fs from 'fs';
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const ctx=await b.newContext({viewport:{width:1280,height:720},recordVideo:{dir:'captures/critic-gameplay/r3/props',size:{width:1280,height:720}}}); const pg=await ctx.newPage(); pg.on('pageerror',e=>console.log('PAGEERR',e.message)); pg.on('framenavigated',f=>console.log('NAV',f.url()));
@@ -6,7 +7,7 @@ const out={reach:[],snag:[]};
 for(const d of [30,40,46,52,58,64]) for(const ang of [0,0.6]){ // ang: enemy off-axis (rad) from aim
   await pg.evaluate(([d,a])=>{__game.clear();__game.godmode(true);const p=__game.player;__game.spawn('cinder_husk',p.x+d*Math.cos(a),p.y+d*Math.sin(a))},[d,ang]);
   await pg.mouse.move(1000,360); await pg.waitForTimeout(80);
-  const h0=await pg.evaluate(()=>__game.enemies()[0]?.hp); await pg.mouse.down(); await pg.waitForTimeout(30); await pg.mouse.up(); await pg.waitForTimeout(350);
+  const h0=await pg.evaluate(()=>__game.enemies()[0]?.hp); await pg.keyboard.down('KeyF'); await pg.waitForTimeout(30); await pg.keyboard.up('KeyF'); await pg.waitForTimeout(350);
   out.reach.push({d,ang,hit:h0-(await pg.evaluate(()=>__game.enemies()[0]?.hp??0))});}
 await pg.evaluate(()=>__game.clear());
 // snag: run & dash in 8 directions from arena centre across props for 3s each, track stuck time

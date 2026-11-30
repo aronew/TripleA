@@ -96,3 +96,11 @@ All screens emit `{type:'close',screen}` when backed out.
   fallback, gun name/OVERHEAT/VENTING state, 8 chunky slanted heat cells (amber→hot ember, flicker >75% unless reduceFlashes),
   vent sweet-spot overlaid on the cells with cursor, alt-fire glyph+cooldown, VENT prompt above the plate.
 - Star chart: orbits denser (Verge = violet while locked), dithered atmospheric halo on each planet (stronger on the focused one).
+
+## Wave 2d — real art plugged in (r9)
+- `src/ui/artBridge.ts`: `installArt()` (call once at boot) installs `getRookPreview` as the gear preview (2× in Armory, 1× NOW/WITH);
+  `gunRender(arch, rarity)` / `withRender(item)` give 48 px `getWeaponIcon` renders (emissive merged; tier 1 from Rare up) for
+  `ItemView.render` and `HudView.gunRender`; `portraitFrame(id, mood, t)` animates `getPortraitSheet` busts.
+- `DialogueView.portraitId` + `mood`: the bust plays `talk` while text types, then shows `mood`.
+- Fixed: "ASH COREDASH" overlap with 2 Ember segments — `vitalsLayout(segs)` places the dash block after max(bar, label); gallery `hud-2seg`, test added (25 tests).
+- Gallery uses real art by default (`&art=0` for fallbacks).

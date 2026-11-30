@@ -7,10 +7,12 @@ import {
   AugmentScreen, ConfirmScreen, DialogueScreen, DomNavSource, HangarScreen, InventoryScreen, JournalScreen, MapScreen, MedbayScreen,
   PauseScreen, SettingsScreen, ShopScreen, SmithScreen, StarChartScreen, SummaryScreen, TitleScreen, TrainingScreen, UIManager,
   UpgradeTreeScreen, drawDamageNumber, drawHUD, drawText, drawIcon, ALL_ICONS, iconCanvas, drawBinding, settings,
-  type HudView, type ItemView, type MinimapView, type Screen, type UpgradeTreeView,
+  installArt, gunRender, type HudView, type ItemView, type MinimapView, type Screen, type UpgradeTreeView,
 } from '@/ui';
 
 const R = RAMPS;
+const ART = new URLSearchParams(location.search).get('art') !== '0';
+if (ART) installArt();
 // stand-in hero render (3× icon) until art exports 32–48 px weapon renders
 function bigRender(id: Parameters<typeof iconCanvas>[0]): HTMLCanvasElement {
   const src = iconCanvas(id); const c = document.createElement('canvas'); c.width = src.width * 3; c.height = src.height * 3;
@@ -24,10 +26,10 @@ const device = (q.get('dev') ?? 'kbm') as 'kbm' | 'pad';
 // ---------------------------------------------------------------- mock data
 const carbine: ItemView = { uid: 'w1', name: 'Ash Carbine', slot: 'weapon', rarity: 'rare', level: 2, archetype: 'carbine',
   stats: [{ key: 'dmg', label: 'Damage', value: 14 }, { key: 'rof', label: 'Fire rate', value: 8.5, fmt: 'f1' }, { key: 'heat', label: 'Heat per shot', value: 0.06, fmt: 'pct', better: 'lower' }, { key: 'crit', label: 'Crit chance', value: 0.08, fmt: 'pct' }],
-  mods: [{ text: 'Hits apply {burn}Burn{/} (15%)', path: 'cinder', tier: 2 }, { text: 'Perfect vents grant {good}+20%{/} damage for 4s', tier: 3 }], flavor: 'Its last owner hummed while reloading. The gun still does.', render: q.get('render') === '0' ? null : bigRender('weapon.carbine') };
+  mods: [{ text: 'Hits apply {burn}Burn{/} (15%)', path: 'cinder', tier: 2 }, { text: 'Perfect vents grant {good}+20%{/} damage for 4s', tier: 3 }], flavor: 'Its last owner hummed while reloading. The gun still does.', render: ART ? gunRender('carbine', 'rare') : bigRender('weapon.carbine') };
 const rail: ItemView = { uid: 'w2', name: 'Lance Rail of the Choir', slot: 'weapon', rarity: 'relic', level: 0, archetype: 'rail', isNew: true,
   stats: [{ key: 'dmg', label: 'Damage', value: 42 }, { key: 'rof', label: 'Fire rate', value: 2.2, fmt: 'f1' }, { key: 'heat', label: 'Heat per shot', value: 0.18, fmt: 'pct', better: 'lower' }, { key: 'pierce', label: 'Pierce', value: 3 }],
-  mods: [{ text: 'Charged beams {shock}Shock{/} and chain to 2 foes', path: 'arc', tier: 3 }, { text: '+15% damage to gate wardens', tier: 1 }], render: bigRender('weapon.rail') };
+  mods: [{ text: 'Charged beams {shock}Shock{/} and chain to 2 foes', path: 'arc', tier: 3 }, { text: '+15% damage to gate wardens', tier: 1 }], render: ART ? gunRender('rail', 'relic') : bigRender('weapon.rail') };
 const scatter: ItemView = { uid: 'w3', name: 'Breach Scattergun', slot: 'weapon', rarity: 'uncommon', level: 1, archetype: 'scatter', stats: [{ key: 'dmg', label: 'Damage', value: 6 }, { key: 'rof', label: 'Fire rate', value: 1.6, fmt: 'f1' }, { key: 'heat', label: 'Heat per shot', value: 0.12, fmt: 'pct', better: 'lower' }], mods: [{ text: 'Knockback +30%' }] };
 const launcher: ItemView = { uid: 'w4', name: 'Cinder Launcher', slot: 'weapon', rarity: 'ascendant', level: 4, archetype: 'launcher', stats: [{ key: 'dmg', label: 'Damage', value: 30 }, { key: 'rof', label: 'Fire rate', value: 1.2, fmt: 'f1' }], mods: [{ text: 'Grenades leave {burn}burning{/} slag', path: 'cinder', tier: 3 }] };
 const arc: ItemView = { uid: 'w5', name: 'Arc Projector', slot: 'weapon', rarity: 'common', level: 0, archetype: 'arc', stats: [{ key: 'dmg', label: 'Damage', value: 5 }], mods: [] };
@@ -51,7 +53,7 @@ function hud(t: number, variant: string): HudView {
     hp: low ? 22 : 86 - (Math.floor(t) % 4 === 0 ? 0 : 12), maxHp: 120, shield: low ? 0 : 10,
     ember: low ? 100 : 62, emberMax: 100, specialCost: 50, emberSegments: variant === '2seg' ? 2 : 4,
     heat: variant === 'vent' ? 1 : (Math.sin(t) * 0.5 + 0.5) * 0.9, overheated: variant === 'vent', vent: variant === 'vent' ? (t * 0.6) % 1 : null, ventWindow: [0.58, 0.74],
-    gunName: 'Ash Carbine', altName: 'Burst', altCooldown: low ? 0.6 : 0, weapon: 'carbine',
+    gunRender: ART ? gunRender('carbine', 'rare') : null, gunName: 'Ash Carbine', altName: 'Burst', altCooldown: low ? 0.6 : 0, weapon: 'carbine',
     dashCharges: 1, dashMax: 2, dashRecharge: (t * 0.7) % 1,
     statuses: [{ id: 'burn', kind: 'debuff', stacks: 3, remaining: 2.2, duration: 4 }, { id: 'haste', kind: 'buff', remaining: 5, duration: 8 }, { id: 'shield', kind: 'buff' }],
     scrap: 1240, ash: 85, cores: 3, boss: variant === 'boss' ? { name: 'The Crucible Saint', title: 'Warden of the Ashkar gate', hp: 1800 - (t * 40) % 600, maxHp: 3000, phase: 2, phases: 2, thresholds: [0.5] } : null,
@@ -109,7 +111,7 @@ const mk = (id: string): Screen => {
       { id: 'a1', name: 'Kindled Rounds', path: 'cinder', rarity: 'rare', desc: 'Every 4th shot fires an {burn}incendiary{/} round that applies 2 Burn stacks.', isNew: true },
       { id: 'a2', name: 'Overload', path: 'cinder', path2: 'arc', rarity: 'relic', desc: '{burn}Burning{/} enemies that are {shock}Shocked{/} explode for 40 damage.', duoHint: 'Cinder + Arc — unlocked by your build.' },
       { id: 'a3', name: 'Vent Ward', path: 'bulwark', rarity: 'common', rank: 2, desc: 'Perfect vents grant a shield of {good}12{/} for 4s.', duoHint: 'Pairs with Gravity: Event Horizon' }] });
-    case 'dialogue': return new DialogueScreen({ speaker: 'Maren Vey', role: 'Quartermaster', text: 'You came back lighter than you left, Rook. That usually means the planet kept something. {gold}Bring me gate cores{/} and I can get the forge running hot again.', choices: [{ id: 'c1', label: 'What do you need?' }, { id: 'c2', label: 'Show me your stock.' }, { id: 'c3', label: 'Ask about the Circuit', disabled: true, hint: 'Later' }] });
+    case 'dialogue': return new DialogueScreen({ portraitId: 'maren', mood: 'happy', speaker: 'Maren Vey', role: 'Quartermaster', text: 'You came back lighter than you left, Rook. That usually means the planet kept something. {gold}Bring me gate cores{/} and I can get the forge running hot again.', choices: [{ id: 'c1', label: 'What do you need?' }, { id: 'c2', label: 'Show me your stock.' }, { id: 'c3', label: 'Ask about the Circuit', disabled: true, hint: 'Later' }] });
     case 'death': return new SummaryScreen({ outcome: 'death', planet: 'Ashkar', depth: 'Stratum II', cause: 'Struck down by a Forge Brute', time: 754, stats: [{ label: 'Kills', value: '87' }, { label: 'Rooms', value: '14' }, { label: 'Damage', value: '18.2k' }, { label: 'Perfect vents', value: '23' }], kept: [{ icon: 'cur.ash', label: 'Ash', amount: '+32' }, { icon: 'weapon.carbine', label: 'Ash Carbine (equipped)', rarity: 'rare' }, { icon: 'slot.armor', label: 'Ceramic Salvager Plate', rarity: 'uncommon' }, { icon: 'misc.codex', label: '2 memory fragments' }], lost: [{ icon: 'cur.scrap', label: 'Scrap', amount: '460' }, { icon: 'weapon.rail', label: 'Lance Rail of the Choir', rarity: 'relic' }, { icon: 'path.cinder', label: '4 augments' }] });
     case 'return': return new SummaryScreen({ outcome: 'victory', planet: 'Ashkar', depth: 'Gate core', time: 1310, stats: [{ label: 'Kills', value: '164' }, { label: 'Rooms', value: '31' }, { label: 'Warden', value: 'Slain' }], kept: [{ icon: 'cur.ash', label: 'Ash', amount: '+60' }, { icon: 'cur.core', label: 'Gate core', amount: '+1' }, { icon: 'cur.scrap', label: 'Scrap', amount: '980' }, { icon: 'weapon.rail', label: 'Lance Rail of the Choir', rarity: 'relic' }], lost: [] });
     case 'journal': return new JournalScreen({ quests: [{ id: 'q1', title: 'Lights in the Hangar', giver: 'Juno', state: 'active', tracked: true, steps: [{ text: 'Recover 3 power relays on Ashkar', done: true }, { text: 'Install the relays in Engineering', done: false }], reward: '120 Ash · Hangar restored' }, { id: 'q2', title: 'The Counting Voice', giver: 'Archivist Ilo', state: 'new', steps: [{ text: 'Find memory fragments from Forge Brutes', done: false }] }, { id: 'q3', title: 'First Drop', giver: 'Maren Vey', state: 'done', steps: [{ text: 'Survive Ashkar', done: true }] }], codex: [{ id: 'k1', category: 'Circuit', title: 'The Circuit', body: 'Before the collapse, the Circuit carried millions between the colony worlds in an instant. Then every gate closed at once.', discovered: true }, { id: 'k2', category: 'Ashkar', title: 'Pyre Foundries', body: '…', discovered: true }, { id: 'k3', category: 'Verge', title: '', body: '', discovered: false }] });

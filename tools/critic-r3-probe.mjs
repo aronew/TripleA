@@ -1,3 +1,4 @@
+// NOTE (engine, wave 2): melee moved to F (LMB now fires the gun); clicks below were remapped to KeyF so M1 melee probes stay valid.
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
 import fs from 'fs'; import os from 'os';
 const OUT='captures/critic-gameplay/r3'; const R={}; const errs=[];
@@ -17,17 +18,17 @@ R.move=await take();
 // 2 light combo with mouse aim to the right then up
 await G(()=>{__game.godmode(true);__game.clear();const p=__game.player;__game.spawn('training_dummy',p.x+30,p.y)}); await pg.waitForTimeout(400); await take();
 await pg.mouse.move(900,360);
-for(let i=0;i<3;i++){await mark('LMB'+i); await pg.mouse.down(); await pg.waitForTimeout(40); await pg.mouse.up(); await pg.waitForTimeout(260);}
+for(let i=0;i<3;i++){await mark('LMB'+i); await pg.keyboard.down('KeyF'); await pg.waitForTimeout(40); await pg.keyboard.up('KeyF'); await pg.waitForTimeout(260);}
 await pg.waitForTimeout(600); R.combo=await take(); R.comboStats=await G(()=>({stats:__game.stats,log:__game.log?.slice?.(-20)}));
 // 3 buffer: spam LMB during recovery quickly (mash 5 times 60ms)
-for(let i=0;i<6;i++){await mark('mash'+i);await pg.mouse.down();await pg.waitForTimeout(20);await pg.mouse.up();await pg.waitForTimeout(60);}
+for(let i=0;i<6;i++){await mark('mash'+i);await pg.keyboard.down('KeyF');await pg.waitForTimeout(20);await pg.keyboard.up('KeyF');await pg.waitForTimeout(60);}
 await pg.waitForTimeout(800); R.mash=await take();
 // 4 dash cancel out of light recovery
-await mark('LMB'); await pg.mouse.down(); await pg.waitForTimeout(30); await pg.mouse.up(); await pg.waitForTimeout(170); await mark('SPACE'); await pg.keyboard.press('Space'); await pg.waitForTimeout(600); R.dashcancel=await take();
+await mark('LMB'); await pg.keyboard.down('KeyF'); await pg.waitForTimeout(30); await pg.keyboard.up('KeyF'); await pg.waitForTimeout(170); await mark('SPACE'); await pg.keyboard.press('Space'); await pg.waitForTimeout(600); R.dashcancel=await take();
 // 5 aim consistency: aim up-left
-await pg.waitForTimeout(800); await pg.mouse.move(500,200); await pg.waitForTimeout(100); await mark('LMBul'); await pg.mouse.down(); await pg.waitForTimeout(30); await pg.mouse.up(); await pg.waitForTimeout(400); R.aimUL=await take();
+await pg.waitForTimeout(800); await pg.mouse.move(500,200); await pg.waitForTimeout(100); await mark('LMBul'); await pg.keyboard.down('KeyF'); await pg.waitForTimeout(30); await pg.keyboard.up('KeyF'); await pg.waitForTimeout(400); R.aimUL=await take();
 // 6 heavy hold 1200ms
-await pg.mouse.move(900,360); await pg.waitForTimeout(400); await mark('RMBdown'); await pg.mouse.down({button:'right'}); await pg.waitForTimeout(1200); await mark('RMBup'); await pg.mouse.up({button:'right'}); await pg.waitForTimeout(900); R.heavy=await take();
+await pg.mouse.move(900,360); await pg.waitForTimeout(400); await mark('RMBdown'); await pg.keyboard.down('KeyF'); await pg.waitForTimeout(1200); await mark('RMBup'); await pg.keyboard.up('KeyF'); await pg.waitForTimeout(900); R.heavy=await take();
 // 7 special
 await G(()=>{const w=__game.world();w.player&&(w.player.ember=100)}); await G(()=>{try{__game.world().player.ember=100}catch(e){}});
 await mark('Q'); await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(1200); R.special=await take();
@@ -58,7 +59,7 @@ for(let t=0;t<8;t++){
 await G(()=>{__game.clear();__game.godmode(true);__game.hitboxes(true)});
 R.waves=[];
 for(const n of [1,2,3]){await G(n=>__game.wave(n),n); const fp=[]; for(let i=0;i<8;i++){ // fight a bit
-  await pg.mouse.down();await pg.waitForTimeout(30);await pg.mouse.up();await pg.waitForTimeout(470); fp.push(Object.assign({load:os.loadavg()[0]},await G(()=>({fps:__game.fps,fr:__game.timing.frameMs,n:__game.counts.enemies,tel:__game.counts.telegraphs,hp:__game.player.hp}))));
+  await pg.keyboard.down('KeyF');await pg.waitForTimeout(30);await pg.keyboard.up('KeyF');await pg.waitForTimeout(470); fp.push(Object.assign({load:os.loadavg()[0]},await G(()=>({fps:__game.fps,fr:__game.timing.frameMs,n:__game.counts.enemies,tel:__game.counts.telegraphs,hp:__game.player.hp}))));
   if(i==3) await pg.screenshot({path:`${OUT}/wave${n}.png`});}
   R.waves.push({n,fp,stats:await G(()=>__game.stats)});}
 await G(()=>{__game.clear();__game.hitboxes(false);for(let i=0;i<20;i++){const p=__game.player;const ids=['cinder_husk','slag_spitter','forge_brute','ember_mite'];__game.spawn(ids[i%4],p.x-120+(i%5)*60,p.y-90+Math.floor(i/5)*50)}});

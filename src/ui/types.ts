@@ -402,6 +402,9 @@ export interface DialogueView {
   role?: string; // 'Quartermaster'
   /** a pre-baked portrait canvas (≈48×48) from art; null draws a hooded placeholder */
   portrait?: HTMLCanvasElement | null;
+  /** portrait id from art (rook, maren, cinder, ilo, okoro, juno, survivor_a..c); animates 'talk' while typing */
+  portraitId?: string;
+  mood?: 'neutral' | 'happy' | 'angry' | 'sad';
   text: string;
   choices?: DialogueChoice[];
   /** typewriter speed chars/s (default 48) */

@@ -96,6 +96,7 @@ export abstract class PlayBase implements Scene {
   drawWorldExtras(): void {}
   /** extra UI (minimap etc.) */
   drawUiExtras(_ctx: CanvasRenderingContext2D): void {}
+  cameraTarget(): { x: number; y: number } | null { return null; }
   hudExtras(): { scrap: number; ash: number } { return { scrap: 0, ash: session.save.wallet.ash }; }
 
   step(dt: number, frozen: boolean) {
@@ -120,7 +121,8 @@ export abstract class PlayBase implements Scene {
     this.focus = best;
     if (best && inp.pressed('interact')) { try { audio.play('ui_select' as any); } catch { /* */ } best.act(); }
     this.tick(dt);
-    this.world.camera.follow(p.x + Math.cos(p.aim) * 18, p.y - 8 + Math.sin(p.aim) * 12);
+    const ct = this.cameraTarget();
+    if (ct) this.world.camera.follow(ct.x, ct.y); else this.world.camera.follow(p.x + Math.cos(p.aim) * 18, p.y - 8 + Math.sin(p.aim) * 12);
   }
 
   render(alpha: number, realDt: number) {

@@ -14,6 +14,9 @@ import { generate, ROSTER_BY_PLANET } from '../flow/floorgen';
 import { FLOORS_PER_RUN } from '../flow/state';
 import { ListScreen, DialogueScreen, type ListItem } from '../flow/screens';
 import { createEnemy, ENEMIES } from '../enemies/registry';
+import { EncounterDirector } from '../enemies/director';
+import { getBossBar, getBossCinematic } from '../bosses';
+import { optional } from '../flow/deps';
 import { dressMap } from '../../art/env/dress';
 import { rollLoot, floorClearReward } from '../../systems/loot';
 import { presentOffer, chooseAugment } from '../../systems/augments';
@@ -41,7 +44,7 @@ export class DungeonScene extends PlayBase {
   rs: RoomState[] = [];
   seen = new Set<number>();
   cur = -1;
-  active: { room: RoomInfo; wave: number; alive: Set<any>; nextAt: number } | null = null;
+  active: { room: RoomInfo; dir: EncounterDirector } | null = null;
   pending: Array<{ at: number; id: string; x: number; y: number; elite?: boolean; boss?: boolean }> = [];
   pickups: Pickup[] = [];
   pid = 0;
@@ -52,6 +55,7 @@ export class DungeonScene extends PlayBase {
   tookDamage = false; lastHp = 0;
   merchant: ShopStock | null = null;
   timings: Record<string, number> = {};
+  cine: { x: number; y: number } | null = null;
 
   async enter(ctx: EngineContext) {
     const q = ctx.params;
@@ -64,6 +68,7 @@ export class DungeonScene extends PlayBase {
     const f = session.flow.state; if (f.phase === 'dungeon') this.run.floor = f.floor;
     this.rng = createRng(this.run.seed * 31 + this.run.floor);
     const t0 = performance.now();
+    try { optional<(p: PlanetId) => void>('warmGenerator')?.(this.run.planet); } catch { /* */ }
     const map = generate(this.run.planet, this.run.floor, this.run.seed + this.run.floor * 1013);
     this.timings.genMs = performance.now() - t0;
     if (!map.props.length) { try { map.props = dressMap(map).filter((p) => !this.nearDoor(map, p.x, p.y)); } catch { /* */ } }
@@ -115,7 +120,7 @@ export class DungeonScene extends PlayBase {
         const p = this.roomCenter(r, ['shrine', 'npc', 'altar', 'lore']), id = 'event' + r.id;
         I.push({ id, x: p.x, y: p.y, r: 30, label: r.eventType === 'npc' ? 'Help the survivor' : 'Touch the shrine', enabled: once(id), color: '#4fd2e6', act: () => this.event(r, id) });
       }
-      if (r.kind === 'exit') {
+      if (r.kind === 'exit' || r.id === this.map.exitRoomId) {
         const p = this.roomCenter(r, ['exit', 'gate']);
         const bossFloor = this.run.floor >= FLOORS_PER_RUN - 1;
         I.push({ id: 'gate', x: p.x, y: p.y, r: 40, label: bossFloor ? 'Circuit gate — extract' : 'Circuit gate', color: '#f5822a',
@@ -140,16 +145,7 @@ export class DungeonScene extends PlayBase {
     if (!(room >= 0)) room = this.map.rooms.findIndex((r) => tx >= r.x + 1 && ty >= r.y + 1 && tx < r.x + r.w - 1 && ty < r.y + r.h - 1);
     if (room >= 0 && room !== this.cur) { this.cur = room; this.seen.add(room); for (const c of this.map.rooms[room].connections) this.seen.add(-1000 - c); this.onEnterRoom(this.map.rooms[room]); }
     // encounter
-    const a = this.active, now = this.world.time;
-    for (const s of this.pending.filter((s) => s.at <= now)) this.spawnNow(s);
-    this.pending = this.pending.filter((s) => s.at > now);
-    if (a) {
-      for (const e of [...a.alive]) if (e.dead) a.alive.delete(e);
-      const waves = a.room.encounter!.waves;
-      const nw = waves[a.wave + 1];
-      if (nw && a.alive.size <= (nw.remaining ?? 0) && !this.pending.length) { a.wave++; this.queueWave(a.room, a.wave); }
-      else if (!nw && !a.alive.size && !this.pending.length) this.clearRoom(a.room);
-    }
+    this.active?.dir.update(dt);
     // pickups: currency magnet
     for (const k of this.pickups) {
       k.t += dt;
@@ -167,39 +163,27 @@ export class DungeonScene extends PlayBase {
 
   onEnterRoom(r: RoomInfo) {
     if (this.rs[r.id] !== 'idle' || !r.encounter || r.encounter.trigger !== 'enter') return;
-    this.rs[r.id] = 'active';
     this.tookDamage = false;
-    this.active = { room: r, wave: 0, alive: new Set(), nextAt: 0 };
-    if (r.encounter.sealDoors) { this.world.grid.doorsSolid = true; this.world.sfx('door_seal' as any, this.player.x, this.player.y); }
-    this.toast(r.kind === 'boss' ? 'THE WARDEN WAKES' : r.kind === 'elite' ? 'ELITE SIGNAL' : 'HOSTILES', r.kind === 'combat' ? R.crimson[4] : R.ember[4]);
-    this.queueWave(r, 0);
+    this.startEncounter(r);
   }
 
-  queueWave(r: RoomInfo, wi: number) {
-    const w = r.encounter!.waves[wi]; if (!w) return;
-    const now = this.world.time;
-    w.spawns.forEach((s, i) => {
-      const x = s.x * TILE, y = s.y * TILE;
-      const at = now + (w.delayMs + 600 + i * 90) / 1000;
-      this.world.telegraph({ kind: 'circle', x, y, r: s.boss ? 30 : 13, dur: at - now } as any);
-      this.pending.push({ at, id: s.enemy, x, y, elite: s.elite, boss: s.boss });
-    });
+  startEncounter(r: RoomInfo) {
+    this.rs[r.id] = 'active';
+    const plan = r.encounter!;
+    // fallback roster: plan ids that are not registered (other planets) map to Ashkar ids
+    for (const w of plan.waves) for (const sp of w.spawns) if (!ENEMIES.has(sp.enemy)) sp.enemy = sp.boss ? 'forge_brute' : ROSTER_BY_PLANET.ashkar.light[0];
+    const dir = new EncounterDirector(this.world, plan, { floor: this.run.floor, intensity: r.intensity, tile: TILE });
+    dir.onEvent = (ev) => {
+      if (ev.type === 'spawn') { const e: any = ev.enemy; const sp = plan.waves.flatMap((w) => w.spawns).find((x) => x.boss && x.enemy === e.def?.id); if (sp || e.def?.id === 'crucible_saint') { this.boss = e; e.isBoss = true; } else if (plan.kind === 'elite' && !this.eliteMarked) { e.elite = true; this.eliteMarked = true; } }
+      if (ev.type === 'clear') this.clearRoom(r);
+    };
+    this.eliteMarked = false;
+    this.active = { room: r, dir };
+    if (plan.sealDoors) { this.world.grid.doorsSolid = true; this.world.sfx('door_seal' as any, this.player.x, this.player.y); }
+    this.toast(r.kind === 'boss' ? 'THE WARDEN WAKES' : plan.kind === 'elite' ? 'ELITE SIGNAL' : plan.kind === 'ambush' ? 'AMBUSH' : 'HOSTILES', plan.kind === 'normal' ? R.crimson[4] : R.ember[4]);
+    dir.start();
   }
-
-  spawnNow(s: { id: string; x: number; y: number; elite?: boolean; boss?: boolean }) {
-    let id = s.id;
-    if (!ENEMIES.has(id)) id = s.boss ? 'forge_brute' : ROSTER_BY_PLANET.ashkar.light[0];
-    const f = this.world.grid.nearestFree(s.x, s.y, s.boss ? 18 : 12, 'walk');
-    const e: any = createEnemy(id, f.x, f.y);
-    if (!e) return;
-    if (s.boss && id !== s.id) { e.hp = e.maxHp = (e.maxHp ?? e.hp) * 6; e.bossStandIn = true; }
-    else if (s.elite) { e.hp = e.maxHp = Math.round((e.maxHp ?? e.hp) * 1.8); e.elite = true; }
-    if (s.boss) { this.boss = e; e.isBoss = true; }
-    this.world.add(e);
-    this.world.sfx('enemy_spawn', f.x, f.y);
-    this.world.ring(f.x, f.y, s.boss ? 34 : 16, 'enemy');
-    this.active?.alive.add(e);
-  }
+  eliteMarked = false;
 
   clearRoom(r: RoomInfo) {
     this.rs[r.id] = 'cleared'; this.active = null;
@@ -308,6 +292,7 @@ export class DungeonScene extends PlayBase {
 
   event(r: RoomInfo, id: string) {
     this.used.add(id);
+    if (r.encounter && r.encounter.trigger === 'interact' && this.rs[r.id] === 'idle') { this.tookDamage = false; this.startEncounter(r); return; }
     const surv = (() => { try { return survivorsAvailable(session.save, this.run.planet, this.run.rescued ?? []); } catch { return []; } })();
     if (surv.length && (r.eventType === 'npc' || this.rng.next() < 0.5)) {
       const sd = SURVIVOR_DEFS[surv[0]];
@@ -426,15 +411,18 @@ export class DungeonScene extends PlayBase {
     for (const it of this.interact) if (!it.id.startsWith('item') && (!it.enabled || it.enabled())) Rn.light(it.x, it.y - 6, it.id === 'gate' ? 70 : 34, it.id === 'gate' ? 0xf5822a : 0x4fd2e6, it === this.focus ? 0.9 : 0.45);
   }
 
-  override hudExtras() { return { scrap: this.run.scrap, ash: this.run.ash }; }
+  override cameraTarget() { try { return getBossCinematic(this.world); } catch { return null; } }
+  override hudExtras() { let boss = null; try { boss = getBossBar(this.world); } catch { /* */ } return { scrap: this.run.scrap, ash: this.run.ash, boss } as any; }
 
   override drawUiExtras(ctx: CanvasRenderingContext2D) {
     // objective + boss bar
+    let bar = null; try { bar = getBossBar(this.world); } catch { /* */ }
+    if (bar && !this.fullMap) return; // boss bar owns the top of the screen
     const bossFloor = this.run.floor >= FLOORS_PER_RUN - 1;
     const obj = this.active ? 'Clear the room' : bossFloor ? (this.bossDead ? 'Extract at the Circuit gate' : 'Find and destroy the warden') : 'Find the Circuit gate';
     drawText(ctx, `${this.run.planet.toUpperCase()} · STRATUM ${ROMAN[this.run.floor]}`, 632, 8, { align: 'right', outline: true, color: R.steel[4] });
     drawText(ctx, obj, 632, 20, { align: 'right', outline: true, color: this.active ? R.crimson[4] : R.ember[4] });
-    if (this.boss && !this.boss.dead) {
+    if (this.boss && !this.boss.dead && this.boss.def?.id !== 'crucible_saint') {
       const f = Math.max(0, this.boss.hp / (this.boss.maxHp || 1));
       ctx.fillStyle = '#0a0c14'; ctx.fillRect(170, 334, 300, 8);
       ctx.fillStyle = '#b7243a'; ctx.fillRect(171, 335, Math.round(298 * f), 6);
@@ -474,7 +462,7 @@ export class DungeonScene extends PlayBase {
   override debug() {
     const self = this;
     return mergeLive(this.baseDebug(), {
-      get dungeon() { return { planet: self.run.planet, floor: self.run.floor, room: self.cur, active: self.active?.room.id ?? null, pending: self.pending.length, rooms: self.map.rooms.length, cleared: self.rs.filter((s) => s === 'cleared').length, bossDead: self.bossDead, pickups: self.pickups.length, doorsSealed: self.world.grid.doorsSolid, timings: self.timings, provider: self.map.gen?.attempts !== undefined && !String(self.map.rooms[0]?.templateId).startsWith('integration') ? 'procgen' : 'fallback' }; },
+      get dungeon() { return { planet: self.run.planet, floor: self.run.floor, room: self.cur, active: self.active?.room.id ?? null, pending: self.active ? self.active.dir.portals.pending : 0, rooms: self.map.rooms.length, cleared: self.rs.filter((s) => s === 'cleared').length, bossDead: self.bossDead, pickups: self.pickups.length, doorsSealed: self.world.grid.doorsSolid, timings: self.timings, provider: self.map.gen?.attempts !== undefined && !String(self.map.rooms[0]?.templateId).startsWith('integration') ? 'procgen' : 'fallback' }; },
       rooms: () => self.map.rooms.map((r) => ({ id: r.id, kind: r.kind, cx: (r.x + r.w / 2) * TILE, cy: (r.y + r.h / 2) * TILE, state: self.rs[r.id], conn: r.connections })),
       doors: () => self.map.doors,
       enemies: () => self.world.enemies().map((e: any) => ({ id: e.def?.id, x: e.x, y: e.y, hp: e.hp })),

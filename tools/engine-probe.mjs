@@ -55,12 +55,12 @@ await G('__game.teleport(26*16+8-26, 11*16+8)');
 await page.mouse.move(1000, 360);
 await page.waitForTimeout(200);
 await G('__game.world().player.log.length=0');
-for (let i = 0; i < 3; i++) { await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(170); }
+for (let i = 0; i < 3; i++) { await page.keyboard.down('KeyF'); await page.waitForTimeout(40); await page.keyboard.up('KeyF'); await page.waitForTimeout(170); }
 await page.waitForTimeout(600);
 out.comboLog = (await G('__game.log')).map((l) => `${l.t.toFixed(3)} ${l.ev}${l.v !== undefined ? ' ' + l.v : ''}`);
 await page.screenshot({ path: 'captures/engine/probe_combo_end.png' });
 // --- heavy full charge
-await page.mouse.down({ button: 'right' }); await page.waitForTimeout(1000); await page.screenshot({ path: 'captures/engine/probe_charge.png' }); await page.mouse.up({ button: 'right' });
+await page.keyboard.down('KeyF'); await page.waitForTimeout(1000); await page.screenshot({ path: 'captures/engine/probe_charge.png' }); await page.keyboard.up('KeyF');
 await page.waitForTimeout(160); await page.screenshot({ path: 'captures/engine/probe_heavy.png' }); await page.waitForTimeout(500);
 // --- kill each enemy type
 await G('__game.godmode(true)');
@@ -74,7 +74,7 @@ for (const id of ['cinder_husk', 'slag_spitter', 'forge_brute', 'ember_mite']) {
     const vp = await G(`(()=>{const v=__game.world().camera.view();return v})()`);
     await page.mouse.move((e[0].x - vp.x) * 2, (e[0].y - 8 - vp.y) * 2);
     if (Math.hypot(e[0].x - p.x, e[0].y - p.y) > 30) await G(`__game.teleport(${e[0].x - 24}, ${e[0].y})`);
-    await page.mouse.down(); await page.waitForTimeout(30); await page.mouse.up(); await page.waitForTimeout(120);
+    await page.keyboard.down('KeyF'); await page.waitForTimeout(30); await page.keyboard.up('KeyF'); await page.waitForTimeout(120);
     if (!shot && e[0].state === 'windup') { await page.screenshot({ path: `captures/engine/windup_${id}.png` }); shot = true; }
   }
   out['kill_' + id] = (await G('__game.enemies()')).length === 0 ? `${((Date.now() - t) / 1000).toFixed(1)}s real` : 'FAILED';

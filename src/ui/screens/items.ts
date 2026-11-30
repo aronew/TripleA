@@ -20,9 +20,9 @@ const SLOT_NAME: Record<ItemSlot, string> = { weapon: 'Gun', armor: 'Armor', cha
 /** Art can install the real layered Rook render: setRookRenderer((armor, weapon) => canvas). Feet are anchored at (cx, by). */
 let rookRenderer: ((armor: ItemView | null, weapon: ItemView | null) => HTMLCanvasElement | null) | null = null;
 export function setRookRenderer(fn: typeof rookRenderer) { rookRenderer = fn; }
-export function drawRookPreview(ctx: Ctx2D, cx: number, by: number, armor: ItemView | null, weapon: ItemView | null, t: number) {
+export function drawRookPreview(ctx: Ctx2D, cx: number, by: number, armor: ItemView | null, weapon: ItemView | null, t: number, k = 2) {
   const cv = rookRenderer?.(armor, weapon);
-  if (cv) { fill(ctx, cx - 14, by - 2, 28, 3, R.ink[0]); ctx.drawImage(cv, Math.round(cx - cv.width / 2), by - cv.height); return; }
+  if (cv) { const w = cv.width * k, h = cv.height * k; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, Math.round(cx - w / 2), by - h + 4 * k, w, h); return; }
   const P = (x: number, y: number, w: number, h: number, c: string) => fill(ctx, cx + x, by + y, w, h, c);
   // shadow
   P(-12, -2, 24, 3, R.ink[0]);
@@ -99,11 +99,11 @@ export class InventoryScreen extends Screen<InventoryView> {
     const lp = panel(ctx, 12, 40, 150, 210, { title: 'Equipped' });
     const fit = this.list.index >= 3 ? this.cell() : null;
     if (fit && (fit.slot === 'weapon' || fit.slot === 'armor')) {
-      drawRookPreview(ctx, lp.x + 70, lp.y + 150, v.equipped.armor, v.equipped.weapon, this.t);
-      drawRookPreview(ctx, lp.x + 112, lp.y + 150, fit.slot === 'armor' ? fit : v.equipped.armor, fit.slot === 'weapon' ? fit : v.equipped.weapon, this.t);
-      drawText(ctx, 'NOW', lp.x + 70, lp.y + 156, { align: 'center', color: R.steel[3], tracking: 1 });
+      drawRookPreview(ctx, lp.x + 66, lp.y + 150, v.equipped.armor, v.equipped.weapon, this.t, 1);
+      drawRookPreview(ctx, lp.x + 112, lp.y + 150, fit.slot === 'armor' ? fit : v.equipped.armor, fit.slot === 'weapon' ? fit : v.equipped.weapon, this.t, 1);
+      drawText(ctx, 'NOW', lp.x + 66, lp.y + 156, { align: 'center', color: R.steel[3], tracking: 1 });
       drawText(ctx, 'WITH', lp.x + 112, lp.y + 156, { align: 'center', color: R.cyan[4], tracking: 1 });
-    } else drawRookPreview(ctx, lp.x + 96, lp.y + 150, v.equipped.armor, v.equipped.weapon, this.t);
+    } else drawRookPreview(ctx, lp.x + 98, lp.y + 150, v.equipped.armor, v.equipped.weapon, this.t);
     SLOTS.forEach((s, i) => {
       const x = lp.x, y = lp.y + 4 + i * 48;
       const it = v.equipped[s];

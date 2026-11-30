@@ -5,6 +5,7 @@ import { drawMapRooms } from '../hud';
 import { PATH_COLOR, PATH_NAME, drawIcon } from '../icons';
 import { Screen } from '../manager';
 import { settings } from '../settings';
+import { portraitFrame } from '../artBridge';
 import type { AugmentChoiceView, Ctx2D, Device, DialogueView, FullMapView, JournalView, SummaryView, UINav } from '../types';
 import {
   COL, SCREEN_H, SCREEN_W, ScrollList, brackets, button, cutRect, diamond, divider, ease, fill, hit, hline, listRow, panel,
@@ -55,7 +56,10 @@ export class DialogueScreen extends Screen<DialogueView> {
     const ps = 52;
     cutRect(ctx, x + 6, y - 14, ps + 4, ps + 4, 3, COL.edge);
     cutRect(ctx, x + 7, y - 13, ps + 2, ps + 2, 2, R.ink[2]);
-    if (v.portrait) ctx.drawImage(v.portrait, x + 8 + Math.floor((ps - v.portrait.width) / 2), y - 12 + Math.floor((ps - v.portrait.height) / 2));
+    const typing = this.chars < this.total();
+    const pf = v.portrait ?? (v.portraitId ? portraitFrame(v.portraitId, typing ? 'talk' : (v.mood ?? 'neutral'), this.t) : null);
+    if (pf) ctx.drawImage(pf, x + 8 + Math.floor((ps - pf.width) / 2), y - 12 + Math.floor((ps - pf.height) / 2));
+    else if (v.portrait) ctx.drawImage(v.portrait, x + 8 + Math.floor((ps - v.portrait.width) / 2), y - 12 + Math.floor((ps - v.portrait.height) / 2));
     else {
       // hooded placeholder silhouette
       const cx = x + 8 + ps / 2, by = y - 12 + ps;

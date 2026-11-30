@@ -1,8 +1,8 @@
 /**
  * Atmosphere layer (env request; benchmark: REPLACED / The Last Night):
  *  - drifting haze/dust motes in view (pooled, ~70), 1 px, dim cool; they warm to ember and brighten near warm lights
- *  - additive light shafts under strong warm map lights (max 4, dithered stepped bands, slow sway; static if reduceFlashes)
- * Budget: ~75 tiny quads per frame on the default pipeline. Emissive bloom stays a ?perf=high feature (one extra pass).
+ *  - additive light shafts under strong warm map lights (max 2, two stepped bands, slow sway; static if reduceFlashes)
+ * Budget: ~44 quads per frame (measured: the first 70-mote / 4×4-band version cost ~17 fps on software GL) on the default pipeline. Emissive bloom stays a ?perf=high feature (one extra pass).
  */
 import type { Renderer } from '../engine/render/renderer';
 import { Layer } from '../engine/render/renderer';
@@ -20,11 +20,11 @@ export class Atmosphere {
   private warmLights: LightDef[] = [];
   t = 0;
   enabled = true;
-  count = 70;
+  count = 40;
 
   constructor(lights: LightDef[]) {
     this.warmLights = lights.filter((l) => warm(l.color));
-    this.shafts = this.warmLights.filter((l) => l.radius >= 70 && l.intensity >= 0.45).sort((a, b) => b.intensity - a.intensity).slice(0, 4);
+    this.shafts = this.warmLights.filter((l) => l.radius >= 70 && l.intensity >= 0.45).sort((a, b) => b.intensity - a.intensity).slice(0, 2);
   }
 
   update(dt: number, viewX: number, viewY: number) {
@@ -46,8 +46,8 @@ export class Atmosphere {
       const sway = reduceFlashes ? 0 : Math.sin(this.t * 0.4 + L.x) * 0.04;
       const ang = 1.15 + sway;
       const len = L.radius * 1.6;
-      for (let k = 0; k < 4; k++) {
-        const w = 6 + k * 6, a = 0.07 - k * 0.014;
+      for (let k = 0; k < 2; k++) {
+        const w = 8 + k * 10, a = 0.07 - k * 0.025;
         R.drawRect(L.x - len / 2 + Math.cos(ang) * len / 2, L.y - w / 2 + Math.sin(ang) * len / 2, len, w, L.color, { rot: ang, layer: Layer.Over, additive: true, alpha: a * L.intensity });
       }
     }
