@@ -279,7 +279,16 @@ export function drawTree(ctx: Ctx2D, v: UpgradeTreeView, x: number, y: number, w
     drawIcon(ctx, n.icon ?? 'misc.hearth', r.x + 5, r.y + 5, { dim: n.state === 'locked' });
     if (n.state === 'locked') drawIcon(ctx, 'misc.lock', r.x + s - 6, r.y + s - 6);
     if (n.maxRank && n.maxRank > 1) for (let i = 0; i < n.maxRank; i++) fill(ctx, r.x + 3 + i * 3, r.y + s + 1, 2, 2, i < (n.rank ?? 0) ? R.ember[5] : R.ink[4]);
-    if (n.id === focusId) brackets(ctx, r, COL.focus, t);
+    // label + cost under every node (truncated to the column width)
+    const f = n.id === focusId;
+    let lab = n.name;
+    while (lab.length > 3 && measureText(lab) > cw - 6) lab = lab.slice(0, -2).trimEnd() + '…';
+    const ly = r.y + s + (n.maxRank && n.maxRank > 1 ? 5 : 3);
+    veil(ctx, 0.7, R.ink[0], { x: Math.round(p.x - measureText(lab) / 2) - 2, y: ly - 1, w: measureText(lab) + 4, h: 19 });
+    drawText(ctx, lab, p.x, ly, { align: 'center', color: f ? R.bone[5] : n.state === 'locked' ? R.steel[1] : n.state === 'owned' ? R.ember[5] : R.bone[3] });
+    if (n.state === 'owned') drawText(ctx, 'INSTALLED', p.x, ly + 9, { align: 'center', color: R.steel[2] });
+    else costLine(ctx, p.x, ly + 9, n.cost, { ash: v.ash, core: v.cores }, 'center');
+    if (f) brackets(ctx, r, COL.focus, t);
   }
   void warm;
 }

@@ -705,11 +705,11 @@ export function costTag(ctx: Ctx2D, x: number, y: number, cur: 'scrap' | 'ash' |
 }
 
 /** Draw a multi-currency cost. Returns width. */
-export function costLine(ctx: Ctx2D, x: number, y: number, cost: Cost, have: Cost, align: 'left' | 'right' = 'left'): number {
+export function costLine(ctx: Ctx2D, x: number, y: number, cost: Cost, have: Cost, align: 'left' | 'right' | 'center' = 'left'): number {
   const parts = (['scrap', 'ash', 'core'] as const).filter((k) => cost[k]);
   const widths = parts.map((k) => measureText(`${cost[k]}`) + iconSize(CUR_ICON[k]).w + 2);
   const total = widths.reduce((a, b) => a + b, 0) + Math.max(0, parts.length - 1) * 6;
-  let cx = align === 'right' ? x - total : x;
+  let cx = align === 'right' ? x - total : align === 'center' ? Math.round(x - total / 2) : x;
   parts.forEach((k, i) => {
     costTag(ctx, cx, y, k, cost[k]!, (have[k] ?? 0) >= cost[k]!);
     cx += widths[i] + 6;
