@@ -136,3 +136,15 @@ vent during a vent, ability for the core move. Muzzle = hand anchor + aim × gun
   release (`world.sfxStop`), arc_fire per beam tick, player gun sounds non-spatial, bus volumes mirrored from settings.
 - `src/game/atmosphere.ts`: ~70 drifting dust motes (warm to ember near warm lights) + up to 4 additive light shafts under strong warm map
   lights (sway off with reduceFlashes). Emissive bloom remains a `?perf=high` feature (extra pass) to protect the 60 fps default budget.
+
+## Close-out measurements (wave 2)
+- Bullets (tools/engine-bullets.mjs, 225+ live projectiles, 10 enemies, load 4.8–6.1): 22.5 fps with AND without bullets in the same
+  session — bullets add no measurable cost after the one-quad change; the lab baseline itself is load-bound (captures/engine/bullets_final.jsonl).
+- 20 enemies default mode, load 5.5–5.9: median 44.5 (min 25); waves 2/3: 54 / 40 (captures/engine/perf_atmo.jsonl). Not 60 at this load.
+- Atmosphere: first version (70 motes, 4×4 shaft bands) cost ~17 fps (33 vs 50, load 5.5) → cut to 40 motes, 2 shafts × 2 bands;
+  alternating on/off at load ~8 is within noise (21–32 vs 24–26).
+- Slam dodge sweep (dash, leads 0–350 ms, load ~9): every row where the dash fired took 0 damage (50–125 perfect); the 4 hit rows are rows
+  where the probe never fired the dash (no 'dash' in the log — rAF starvation). captures/engine/dodge_slam_w2.jsonl
+- Critic probes (tools/critic-*.mjs, engine-critic-rerun*.mjs, engine-probe.mjs): melee clicks remapped to KeyF (RMB heavy → hold F).
+- hunter-vfx fixes: vent_steam spawns every 0.3 s while venting (at the gun); core_burst at the Ash Core ability's active frame; the
+  special's blade smear removed (it was the white line over the ability anim; the gun is already hidden during melee/ability).

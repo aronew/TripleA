@@ -16,6 +16,7 @@ import { ListScreen, DialogueScreen, type ListItem } from '../flow/screens';
 import { createEnemy, ENEMIES } from '../enemies/registry';
 import { EncounterDirector } from '../enemies/director';
 import { getBossBar, getBossCinematic } from '../bosses';
+import { AugmentScreen } from '../../ui/screens/story';
 import { optional } from '../flow/deps';
 import { dressMap } from '../../art/env/dress';
 import { rollLoot, floorClearReward } from '../../systems/loot';
@@ -270,15 +271,21 @@ export class DungeonScene extends PlayBase {
     let offers: any[] = [];
     try { const r = presentOffer(this.run, this.rng, source); this.run = Object.assign(this.run, r.run); offers = r.offers; } catch (e) { console.warn(e); }
     if (!offers.length) return;
-    const items: ListItem[] = offers.map((o) => ({ label: `${o.name}${o.kind === 'upgrade' ? ` (Lv ${o.fromLevel}→${o.level})` : ''}`, right: o.path, detail: String(o.text).replace(/\{[^}]*\}/g, ''), color: o.rarity === 'relic' ? '#e8b45a' : o.rarity === 'rare' ? '#5aa8ff' : undefined }));
-    this.ui.push(new ListScreen({ title: 'Ash Core resonance', subtitle: 'A dead machine offers its memory. Choose one.', items, width: 460, onBack: () => { /* skipping is allowed */ }, onPick: (i, s) => {
-      s.close();
-      Object.assign(this.run, chooseAugment(this.run, offers[i]));
-      session.event({ type: 'augmentChosen', id: offers[i].augmentId });
+    const owned: Record<string, number> = {};
+    for (const x of this.run.augments) { const o = offers.find((f) => f.augmentId === x.id); if (o) owned[o.path] = (owned[o.path] ?? 0) + 1; }
+    const scr = new AugmentScreen({ title: 'ASH CORE RESONANCE', source: source === 'shrine' ? 'Circuit shrine' : source === 'elite' ? 'Elite remains' : 'Dead machine',
+      offers: offers.map((o) => ({ id: o.augmentId, name: o.name, path: o.path, path2: o.paths?.[1], rarity: o.rarity === 'relic' ? 'relic' : o.rarity === 'rare' ? 'rare' : 'common', desc: o.text, rank: o.kind === 'upgrade' ? o.level : undefined, isNew: o.kind === 'new' })) as any,
+      owned, rerolls: 0 } as any);
+    this.uiHandlers.set('augment.choose', (a) => {
+      this.uiHandlers.delete('augment.choose'); this.ui.remove(scr);
+      const o = offers[a.index] ?? offers.find((f) => f.augmentId === a.id); if (!o) return;
+      Object.assign(this.run, chooseAugment(this.run, o));
+      session.event({ type: 'augmentChosen', id: o.augmentId });
       this.applyLoadout(this.run.loadout, this.run.augments);
       try { this.world.triggers.set(collectTriggers(this.run.loadout, this.run.augments) as any); } catch { /* */ }
-      this.toast(`Augment: ${offers[i].name}`, R.cyan[4]);
-    } }));
+      this.toast(`Augment: ${o.name}`, R.cyan[4]);
+    });
+    this.ui.push(scr);
   }
 
   openChest(r: RoomInfo, id: string) {
@@ -297,7 +304,7 @@ export class DungeonScene extends PlayBase {
     if (surv.length && (r.eventType === 'npc' || this.rng.next() < 0.5)) {
       const sd = SURVIVOR_DEFS[surv[0]];
       (this.run.rescued ??= []).push(surv[0]);
-      this.ui.push(new DialogueScreen({ speaker: sd?.name ?? 'Survivor', role: sd?.role, lines: [sd?.intro ?? 'Thank you.', 'They will be waiting on the dropship. (Rescued survivors are kept even if you die.)'] }));
+      this.say({ speaker: sd?.name ?? 'Survivor', role: sd?.role, portraitId: 'survivor_a', lines: [sd?.intro ?? 'Thank you.', 'They will be waiting on the dropship. (Rescued survivors are kept even if you die.)'] });
       return;
     }
     this.offerAugments('shrine');

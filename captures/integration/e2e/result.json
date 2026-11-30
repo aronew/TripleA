@@ -1,0 +1,178 @@
+{
+ "steps": [
+  {
+   "name": "title → hub",
+   "ok": true
+  },
+  {
+   "name": "walk to star chart",
+   "ok": true
+  },
+  {
+   "name": "planet chosen",
+   "ok": true
+  },
+  {
+   "name": "dropship prompt",
+   "ok": true
+  },
+  {
+   "name": "floor 0: rooms cleared",
+   "ok": true,
+   "info": {
+    "planet": "ashkar",
+    "floor": 0,
+    "room": 14,
+    "active": null,
+    "pending": 0,
+    "rooms": 15,
+    "cleared": 14,
+    "bossDead": false,
+    "pickups": 0,
+    "doorsSealed": false,
+    "timings": {
+     "genMs": 174.90000000002328,
+     "bakeMs": 1993.4000000000233,
+     "totalMs": 2168.5
+    },
+    "provider": "procgen"
+   }
+  },
+  {
+   "name": "floor 0: doors sealed during combat",
+   "ok": true
+  },
+  {
+   "name": "floor 0: gate available",
+   "ok": true
+  },
+  {
+   "name": "floor 1: rooms cleared",
+   "ok": true,
+   "info": {
+    "planet": "ashkar",
+    "floor": 1,
+    "room": 18,
+    "active": null,
+    "pending": 0,
+    "rooms": 20,
+    "cleared": 20,
+    "bossDead": false,
+    "pickups": 0,
+    "doorsSealed": false,
+    "timings": {
+     "genMs": 70.09999999997672,
+     "bakeMs": 2183.3000000000466,
+     "totalMs": 2253.5999999999767
+    },
+    "provider": "procgen"
+   }
+  },
+  {
+   "name": "floor 1: doors sealed during combat",
+   "ok": true
+  },
+  {
+   "name": "floor 1: gate available",
+   "ok": true
+  },
+  {
+   "name": "floor 2: rooms cleared",
+   "ok": true,
+   "info": {
+    "planet": "ashkar",
+    "floor": 1,
+    "room": 18,
+    "active": null,
+    "pending": 0,
+    "rooms": 20,
+    "cleared": 20,
+    "bossDead": false,
+    "pickups": 0,
+    "doorsSealed": false,
+    "timings": {
+     "genMs": 70.09999999997672,
+     "bakeMs": 2183.3000000000466,
+     "totalMs": 2253.5999999999767
+    },
+    "provider": "procgen"
+   }
+  },
+  {
+   "name": "floor 2: doors sealed during combat",
+   "ok": false
+  },
+  {
+   "name": "boss defeated",
+   "ok": false,
+   "info": {
+    "planet": "ashkar",
+    "floor": 1,
+    "room": 18,
+    "active": null,
+    "pending": 0,
+    "rooms": 20,
+    "cleared": 20,
+    "bossDead": false,
+    "pickups": 0,
+    "doorsSealed": false,
+    "timings": {
+     "genMs": 70.09999999997672,
+     "bakeMs": 2183.3000000000466,
+     "totalMs": 2253.5999999999767
+    },
+    "provider": "procgen"
+   }
+  },
+  {
+   "name": "floor 2: gate available",
+   "ok": true
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "info": []
+  }
+ ],
+ "ok": false,
+ "floor0": {
+  "timings": {
+   "genMs": 174.90000000002328,
+   "bakeMs": 1993.4000000000233,
+   "totalMs": 2168.5
+  },
+  "provider": "procgen",
+  "rooms": 15,
+  "augmentsPicked": 8
+ },
+ "floor1": {
+  "timings": {
+   "genMs": 70.09999999997672,
+   "bakeMs": 2183.3000000000466,
+   "totalMs": 2253.5999999999767
+  },
+  "provider": "procgen",
+  "rooms": 20,
+  "augmentsPicked": 16
+ },
+ "floor2": {
+  "timings": {
+   "genMs": 70.09999999997672,
+   "bakeMs": 2183.3000000000466,
+   "totalMs": 2253.5999999999767
+  },
+  "provider": "procgen",
+  "rooms": 20,
+  "augmentsPicked": 57
+ },
+ "fpsInCombat": [
+  16.87605475342223,
+  18.185124568103003
+ ],
+ "loadavg": [
+  5.9,
+  6.92,
+  5.38
+ ],
+ "errors": []
+}

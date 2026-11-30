@@ -8,7 +8,8 @@ import type { EngineContext } from '../../engine/scene';
 import { buildHubMap, HUB_DECK_DEFS } from '../../art/env';
 import { PlayBase, mergeLive } from '../flow/play';
 import { session } from '../flow/session';
-import { ListScreen, DialogueScreen, SummaryScreen, type ListItem } from '../flow/screens';
+import { ListScreen, type ListItem } from '../flow/screens';
+import { SummaryScreen } from '../../ui/screens/story';
 import { NPCS } from '../hub/npcs';
 import { hubState, npcGreeting, crewGreeting, unlockedPlanets, DECK_NAMES } from '../../systems/progression';
 import { metaShopList, buyMeta, coreList, absorbCore } from '../../systems/meta';
@@ -54,10 +55,17 @@ export class HubScene extends PlayBase {
     if (arrival === 'return' && session.summary) {
       session.flow.send({ type: 'docked' });
       const sum = session.summary;
-      this.ui.push(new SummaryScreen({ summary: sum, planetName: PLANET_NAME[sum.stats.planet], onDone: () => {
+      const ent = (l: any) => ({ label: l.label, amount: l.amount != null ? String(l.amount) : undefined, rarity: l.item?.rarity });
+      const scr = new SummaryScreen({ outcome: sum.outcome === 'died' ? 'death' : sum.stats.floor >= 2 && sum.kept.some((l) => l.kind === 'cores') ? 'victory' : 'return',
+        planet: PLANET_NAME[sum.stats.planet].split(' —')[0], depth: `Stratum ${['I', 'II', 'III'][sum.stats.floor] ?? sum.stats.floor + 1}`,
+        time: sum.stats.time, stats: [{ label: 'Kills', value: String(sum.stats.kills) }, { label: 'Rooms cleared', value: String(sum.stats.roomsCleared) }],
+        kept: sum.kept.map(ent), lost: [...sum.lost.map(ent), ...sum.ended.map((l) => ({ ...ent(l), label: l.label + ' (run ended)' }))] } as any);
+      this.uiHandlers.set('summary.continue', () => {
+        this.uiHandlers.delete('summary.continue'); this.ui.remove(scr);
         session.flow.send({ type: 'ack' }); session.persist();
         this.toast(sum.outcome === 'died' ? 'Dr. Okoro is waiting in the Medbay.' : 'Cargo unloaded. Spend it at the Armory.', R.ember[4]);
-      } }));
+      });
+      this.ui.push(scr);
     }
     (window as any).__game = this.debug();
   }
@@ -130,7 +138,7 @@ export class HubScene extends PlayBase {
     const n = NPCS.find((x) => x.id === id)!;
     const g = safe(() => npcGreeting(n.id, session.save, createRng(session.save.counter + id.length)), null);
     const next: Record<string, () => void> = { ilo: () => this.starChart(), maren: () => this.shop(), cinder: () => this.forge(), juno: () => this.engineering(), okoro: () => this.medbay() };
-    this.ui.push(new DialogueScreen({ speaker: n.name, role: n.role, accent: n.accent, lines: [g?.text ?? n.fallback[0]], onDone: () => next[id]?.() }));
+    this.say({ speaker: n.name, role: n.role, portraitId: n.id, lines: [g?.text ?? n.fallback[0]], onDone: () => next[id]?.() });
   }
 
   starChart() {
@@ -144,7 +152,7 @@ export class HubScene extends PlayBase {
 
   dropship() {
     const f = session.flow.state;
-    if (!f.planet) { this.ui.push(new DialogueScreen({ speaker: 'Dropship', lines: ['No course plotted. Archivist Ilo plots drops from the star chart on the Bridge.'] })); return; }
+    if (!f.planet) { this.say({ speaker: 'Dropship', lines: ['No course plotted. Archivist Ilo plots drops from the star chart on the Bridge.'] }); return; }
     const L = session.save.loadout;
     const items: ListItem[] = [
       { label: `Weapon: ${L.weapon ? itemName(L.weapon) : '—'}`, disabled: true },
@@ -240,7 +248,7 @@ export class HubScene extends PlayBase {
       const r = absorbCore(session.save, list[i].def.id);
       if (!r.ok) { this.toast(`Cannot absorb: ${r.error}`, R.crimson[4]); return; }
       session.save = r.save; session.persist(); this.applyLoadout(session.save.loadout); s.close();
-      this.ui.push(new DialogueScreen({ speaker: r.memory.owner, role: 'memory fragment', accent: '#4fd2e6', lines: [r.memory.text] }));
+      this.say({ speaker: r.memory.owner, role: 'memory fragment', portraitId: 'rook', lines: [r.memory.text] });
     } }));
   }
 
@@ -257,7 +265,7 @@ export class HubScene extends PlayBase {
     if (!items.length) items.push({ label: 'The mess is quiet. Rescue survivors on the planets.', disabled: true });
     this.ui.push(new ListScreen({ title: 'Crew Quarters & Mess', subtitle: `${(s0.crew ?? []).length} survivors aboard`, items, width: 460, onPick: (i, s) => {
       const r = rows[i]; if (!r) return;
-      if (r.k === 'crew') { s.close(); this.ui.push(new DialogueScreen({ speaker: SURVIVOR_DEFS[r.id]?.name ?? r.id, lines: [safe(() => crewGreeting(r.id, createRng(Date.now() & 0xffff)), null) ?? '...'] })); return; }
+      if (r.k === 'crew') { s.close(); this.say({ speaker: SURVIVOR_DEFS[r.id]?.name ?? r.id, portraitId: 'survivor_b', lines: [safe(() => crewGreeting(r.id, createRng(Date.now() & 0xffff)), null) ?? '...'] }); return; }
       const n = r.k === 'accept' ? acceptQuest(session.save, r.id) : claimQuest(session.save, r.id);
       if (n) { session.save = n; session.persist(); this.toast(r.k === 'accept' ? 'Quest accepted' : 'Reward claimed', R.cyan[4]); }
       s.close(); this.quarters();

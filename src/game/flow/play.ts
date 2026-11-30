@@ -17,6 +17,8 @@ import { weaponInfo } from '../../systems/items';
 import type { Loadout } from '../../shared/types';
 import type { AugmentInstance } from '../../systems/types';
 import { RAMPS as R } from '../../art/core/palette';
+import { DialogueScreen as UIDialogue } from '../../ui/screens/story';
+import { gunRender } from '../../ui/artBridge';
 import { session } from './session';
 
 export interface Interactable { id: string; x: number; y: number; r: number; label: string; act: () => void; enabled?: () => boolean; color?: string }
@@ -40,6 +42,30 @@ export abstract class PlayBase implements Scene {
   fade = 1; fadeTarget = 0; fadeText = ''; fadeSub = '';
   lagHp = 100; uiTick = 0;
   bakeMs = 0;
+  dlg: { scr: UIDialogue; lines: string[]; i: number; base: any; onDone?: () => void } | null = null;
+  gunCache = new Map<string, HTMLCanvasElement | null>();
+
+  /** NPC dialogue through the UI agent's DialogueScreen (portrait busts); one screen per line */
+  say(o: { speaker: string; role?: string; portraitId?: string; mood?: 'neutral' | 'happy' | 'angry' | 'sad'; lines: string[]; onDone?: () => void }) {
+    const base = { speaker: o.speaker, role: o.role, portraitId: o.portraitId, mood: o.mood ?? 'neutral' };
+    const scr = new UIDialogue({ ...base, text: o.lines[0] ?? '' } as any);
+    this.ui.push(scr);
+    this.dlg = { scr, lines: o.lines, i: 0, base, onDone: o.onDone };
+  }
+  /** UI action type → one-shot handler (set when a UI-agent screen is pushed) */
+  uiHandlers = new Map<string, (a: any) => void>();
+  routeActions() {
+    for (const a of this.ui.drain()) {
+      if (a.type === 'dialogue.advance' || a.type === 'dialogue.choose') { this.advanceDialogue(); continue; }
+      const h = this.uiHandlers.get(a.type); if (h) h(a);
+    }
+  }
+  private advanceDialogue() {
+    const d = this.dlg; if (!d) return;
+    d.i++;
+    if (d.i < d.lines.length) { const scr = new UIDialogue({ ...d.base, text: d.lines[d.i] } as any); this.ui.remove(d.scr); this.ui.push(scr); d.scr = scr; return; }
+    this.ui.remove(d.scr); this.dlg = null; d.onDone?.();
+  }
   busy = false; // scene transition in progress: freeze input
 
   setupWorld(ctx: EngineContext, map: LogicalMap) {
@@ -96,6 +122,12 @@ export abstract class PlayBase implements Scene {
   drawWorldExtras(): void {}
   /** extra UI (minimap etc.) */
   drawUiExtras(_ctx: CanvasRenderingContext2D): void {}
+  gunImg() {
+    const w = (session.run?.loadout ?? session.save.loadout).weapon;
+    const arch = ((this.player as any).gun?.def?.id ?? 'carbine'), key = arch + (w?.rarity ?? 'common');
+    if (!this.gunCache.has(key)) { let c = null; try { c = gunRender(arch, w?.rarity ?? 'common'); } catch { /* */ } this.gunCache.set(key, c); }
+    return this.gunCache.get(key);
+  }
   cameraTarget(): { x: number; y: number } | null { return null; }
   hudExtras(): { scrap: number; ash: number } { return { scrap: 0, ash: session.save.wallet.ash }; }
 
@@ -104,8 +136,9 @@ export abstract class PlayBase implements Scene {
     inp.beginStep(this.ctx.loop.gameMs);
     const nav = this.nav.poll(dt);
     nav.device = inp.device;
-    if (this.modal) { this.ui.update(dt, nav); return; }
+    if (this.modal) { this.ui.update(dt, nav); this.routeActions(); return; }
     this.ui.update(dt, nav);
+    this.routeActions();
     if (frozen || this.busy) { if (!frozen && this.busy) this.world.step(dt); return; }
     const l = this.ctx.renderer.screenToLogical(inp.mouseX, inp.mouseY);
     const v = this.world.camera.view();
@@ -156,7 +189,7 @@ export abstract class PlayBase implements Scene {
     const g: any = (p as any).gun;
     const hud = { hp: p.hp, maxHp: p.maxHp, lagHp: this.lagHp, ember: p.ember, emberMax: p.stats.emberMax, specialCost: 50, emberSegments: 2,
       dashCharges: p.dashCharges, dashMax: p.stats.dashCharges, dashRecharge: p.dashRecharge, statuses: p.statuses.list().map((s) => ({ ...s, kind: 'debuff' as const })),
-      heat: g ? g.heat / (g.capacity ?? 100) : undefined, overheated: g?.overheated, gunName: g?.def?.name,
+      gunRender: this.gunImg(), heat: g ? g.heat / (g.capacity ?? 100) : undefined, overheated: g?.overheated, gunName: g?.def?.name,
       ...this.hudExtras(), weapon: g?.def?.id ?? 'carbine', device: this.ctx.input.device, time: w.time } as any;
     if (!this.modal) {
       try { drawHUD(ctx, hud); } catch { ctx.fillStyle = '#b7243a'; ctx.fillRect(8, 8, Math.round(100 * p.hp / p.maxHp), 4); }
