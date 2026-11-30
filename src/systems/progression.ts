@@ -102,6 +102,20 @@ function deckCondition(save: SaveData, d: DeckId): DeckCondition {
   return up[d] ? 'upgraded' : 'repaired';
 }
 
+/**
+ * Lights grow without purchases: every warden kill and successful return brightens the ship.
+ * The first warden kill fully restores the Bridge.
+ */
+function deckLights(save: SaveData, d: DeckId, c: DeckCondition): number {
+  const lt = save.progress.lifetime;
+  const bosses = Object.keys(lt.bossKills).length;
+  const bonus = 0.1 * bosses + 0.03 * Math.min(10, lt.returns);
+  if (d === 'bridge' && bosses >= 1) return 1;
+  if (c === 'damaged') return Math.min(0.35, 0.15 + bonus / 2);
+  if (c === 'repaired') return Math.min(0.95, 0.65 + bonus);
+  return 1;
+}
+
 const DECK_STATIONS: Record<DeckId, string[]> = {
   bridge: ['starChart', 'codex'], hangar: ['dropship', 'shop', 'stash'], armory: ['forge', 'schematics'],
   engineering: ['reactor', 'repairs', 'gateCalibration'], quarters: ['mess'], medbay: ['coreScanner', 'memories'],
@@ -111,19 +125,20 @@ const DECK_STATIONS: Record<DeckId, string[]> = {
 export function hubState(save: SaveData): HubState {
   const npcs = npcsPresent(save);
   const quartersOpen = deckCondition(save, 'quarters') !== 'damaged';
-  const crewVisible = quartersOpen ? save.crew : [];
+  const crewVisible = save.crew;
   const decks = {} as Record<DeckId, DeckState>;
   for (const d of DECKS) {
     const condition = deckCondition(save, d);
     const deckNpcs = npcs.filter((n) => n !== 'hearth' && NPC_DECK[n as Exclude<NpcId, 'hearth'>] === d);
     if (d === 'engineering') deckNpcs.push('hearth');
-    const deckCrew = d === 'quarters' ? crewVisible : [];
+    // until Quarters is repaired, crew who arrived wait in the Hangar
+    const deckCrew = d === 'quarters' ? (quartersOpen ? crewVisible : []) : d === 'hangar' && !quartersOpen ? save.crew : [];
     const givers = new Set<string>([...deckNpcs, ...deckCrew]);
     const questsAvailable = availableQuests(save).filter((q) => givers.has(q.giver)).length;
     const questsToClaim = QUESTS.filter((q) => givers.has(q.giver) && questState(save, q.id) === 'completed').length;
     decks[d] = {
       id: d, name: DECK_NAMES[d], condition,
-      lights: condition === 'damaged' ? 0.15 : condition === 'repaired' ? 0.65 : 1,
+      lights: deckLights(save, d, condition),
       npcs: deckNpcs, crew: deckCrew, questsAvailable, questsToClaim,
       stations: condition === 'damaged' ? [] : DECK_STATIONS[d],
     };
@@ -131,11 +146,12 @@ export function hubState(save: SaveData): HubState {
   const repaired = DECKS.filter((d) => decks[d].condition !== 'damaged').length;
   const upgraded = DECKS.filter((d) => decks[d].condition === 'upgraded').length;
   const bosses = Object.keys(save.progress.lifetime.bossKills).length;
-  const warmth = Math.min(5, Math.floor((repaired - 4) + upgraded / 2 + bosses * 0.67));
+  const returns = save.progress.lifetime.returns;
+  const warmth = Math.min(5, Math.floor((repaired - 4) + upgraded / 2 + bosses * 0.67 + Math.min(1, returns / 3)));
   const distressSignals = (['ashkar', 'ulun', 'verge'] as PlanetId[]).filter((p) =>
     isPlanetUnlocked(save, p) && SURVIVORS.some((s) => s.planet === p && !save.crew.includes(s.id)));
   return {
-    decks, npcs, crew: crewVisible, planets: unlockedPlanets(save), warmth: Math.max(0, warmth),
+    decks, npcs, crew: save.crew, planets: unlockedPlanets(save), warmth: Math.max(0, warmth),
     distressSignals, codexCount: save.progress.codex.length,
   };
 }

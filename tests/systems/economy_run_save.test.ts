@@ -212,6 +212,26 @@ describe('hubState', () => {
   });
 });
 
+describe('ship grows without purchases', () => {
+  it('first warden kill + return lights the bridge and brings a crew member; returns warm the ship', () => {
+    const before = hubState(newSave());
+    let { save, run } = startRun(newSave(), { planet: 'ashkar', seed: 1 });
+    save = applySave(save, { type: 'bossDefeated', id: 'crucible_saint', planet: 'ashkar' });
+    const r = resolveReturn(save, run);
+    const h = hubState(r.save);
+    expect(r.save.crew.length).toBe(1);
+    expect(r.summary.kept.some((l) => l.kind === 'crew')).toBe(true);
+    expect(h.decks.bridge.lights).toBe(1);
+    expect(h.decks.hangar.crew).toEqual(r.save.crew); // waits in the Hangar until Quarters is repaired
+    expect(h.decks.hangar.lights).toBeGreaterThan(before.decks.hangar.lights);
+    expect(h.decks.medbay.lights).toBeGreaterThan(before.decks.medbay.lights);
+    expect(h.warmth).toBeGreaterThan(before.warmth);
+    // second return does not grant another story arrival
+    const again = resolveReturn(r.save, startRun(r.save, { planet: 'ashkar', seed: 2 }).run);
+    expect(again.save.crew.length).toBe(1);
+  });
+});
+
 describe('run persistence (VISION table)', () => {
   function playedRun() {
     const base: SaveData = { ...newSave(), pack: [it_('carried')], stash: [it_('stashed')], wallet: { ...newSave().wallet, ash: 10 } };

@@ -35,3 +35,16 @@ describe('widgets', () => {
     expect(canAfford({ core: 1 }, { scrap: 99 })).toBe(false);
   });
 });
+
+import { collapseEntries, SUMMARY_ROWS } from '@/ui/screens/story';
+describe('summary collapse', () => {
+  it('caps long lists with a +N more row, keeping currencies and rare items', () => {
+    const list = [{ label: 'Scrap', amount: '900' }, ...Array.from({ length: 20 }, (_, i) => ({ label: `i${i}`, rarity: i === 15 ? 'relic' as const : 'common' as const }))];
+    const out = collapseEntries(list);
+    expect(out.length).toBe(SUMMARY_ROWS);
+    expect(out[out.length - 1].label).toBe(`+${list.length - (SUMMARY_ROWS - 1)} more items`);
+    expect(out.some((e) => e.label === 'Scrap')).toBe(true);
+    expect(out.some((e) => e.label === 'i15')).toBe(true);
+    expect(collapseEntries(list.slice(0, 5))).toHaveLength(5);
+  });
+});

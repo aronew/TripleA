@@ -24,6 +24,7 @@ import { formatCost, pay } from '../../systems/wallet';
 import { drawText } from '../../ui';
 import { audio } from '../../audio';
 import { RAMPS as R } from '../../art/core/palette';
+import { getCharacterSheet } from '../../art/characters';
 
 export const PLANET_NAME: Record<PlanetId, string> = { ashkar: 'Ashkar — the Pyre Foundry', ulun: 'Ulun — the Drowned Archive', verge: 'Verge — the Crimson Necropolis' };
 const RARITY_COL: Record<string, string> = { common: '#c8c0b0', uncommon: '#7fd07a', rare: '#5aa8ff', relic: '#e8b45a', ascendant: '#ff5a6a' };
@@ -34,6 +35,8 @@ export class HubScene extends PlayBase {
   deck: string | null = null;
   stock: ShopStock | null = null;
   npcPos: Array<{ id: string; x: number; y: number; color: number }> = [];
+  sheets = new Map<string, any>();
+  npcSheet(id: string) { if (!this.sheets.has(id)) { let s = null; try { s = getCharacterSheet('npc_' + id); } catch { /* */ } this.sheets.set(id, s); } return this.sheets.get(id); }
 
   enter(ctx: EngineContext, params?: Record<string, unknown>) {
     const hs = safe(() => hubState(session.save), null as any);
@@ -86,6 +89,14 @@ export class HubScene extends PlayBase {
       this.npcPos.push({ id: n.id, x: p.x, y: p.y, color: n.color });
       I.push({ id: 'npc_' + n.id, x: p.x, y: p.y, r: 30, label: `Talk — ${n.name}`, color: n.accent, act: () => this.talk(n.id) });
     }
+    const mess = this.npcAt('survivors');
+    const crew: string[] = hs?.crew ?? [];
+    crew.slice(0, 6).forEach((c, i) => {
+      if (!mess) return;
+      const x = mess.x - 40 + (i % 3) * 40, y = mess.y + 18 + Math.floor(i / 3) * 26;
+      this.npcPos.push({ id: 'survivor_' + 'abc'[i % 3], x, y, color: 0xb7a27a });
+      I.push({ id: 'crew_' + c, x, y, r: 22, label: `Talk — ${SURVIVOR_DEFS[c]?.name ?? c}`, act: () => this.say({ speaker: SURVIVOR_DEFS[c]?.name ?? c, role: SURVIVOR_DEFS[c]?.role, portraitId: 'survivor_' + 'abc'[i % 3], lines: [safe(() => crewGreeting(c, createRng(Date.now() & 0xffff)), null) ?? '...'] }) });
+    });
     const st = (tag: string, id: string, label: string, act: () => void, color?: string) => { const p = this.npcAt(tag); if (p) I.push({ id, x: p.x, y: p.y + 10, r: 34, label, act, color }); };
     st('star_chart', 'star_chart', 'Star chart — choose a world', () => this.starChart(), '#4fd2e6');
     st('dropship', 'dropship', 'Board the dropship', () => this.dropship(), '#f5822a');
@@ -113,13 +124,22 @@ export class HubScene extends PlayBase {
 
   override drawWorldExtras() {
     const Rn = this.ctx.renderer, t = Rn.time;
-    // TEMP NPC stand-ins (integration request: hub NPC sprites) — readable capsule figures with a nameplate light
+    // NPC sprites (hunter-vfx npc_* sheets): idle, 'talk' while their dialogue is open; face Rook
+    const talking = this.dlg ? NPCS.find((n) => n.name === this.dlg!.base.speaker)?.id : null;
     for (const n of this.npcPos) {
-      const bob = Math.round(Math.sin(t * 2 + n.x) * 0.6);
-      Rn.drawRect(n.x - 5, n.y - 22 + bob, 10, 18, 0x1a1f2e, { sortY: n.y });
-      Rn.drawRect(n.x - 4, n.y - 21 + bob, 8, 16, n.color, { sortY: n.y + 0.1 });
-      Rn.drawRect(n.x - 3, n.y - 28 + bob, 6, 6, 0xd8c8a8, { sortY: n.y + 0.2 });
-      Rn.light(n.x, n.y - 12, 46, n.color, 0.45);
+      const sh = this.npcSheet(n.id);
+      const anim = sh?.anims[talking === n.id ? 'talk' : 'idle'] ?? sh?.anims.idle;
+      const dx = this.player.x - n.x, near = Math.abs(dx) > 24;
+      const fa = (near ? anim?.side : anim?.down) ?? anim?.down ?? anim?.side;
+      if (fa) {
+        const tot = fa.durations.reduce((a: number, b: number) => a + b, 0); let tm = (t * 1000 + n.x * 7) % tot, i = 0;
+        while (tm > fa.durations[i] && i < fa.frames.length - 1) tm -= fa.durations[i++];
+        const flip = near && dx < 0;
+        Rn.drawSprite(fa.frames[i] as any, (fa.emissive?.[i] ?? null) as any, n.x - (flip ? (fa.frames[i] as any).width - fa.ox : fa.ox), n.y - fa.oy, { sortY: n.y, flip });
+      } else {
+        Rn.drawRect(n.x - 4, n.y - 21, 8, 16, n.color, { sortY: n.y });
+      }
+      Rn.light(n.x, n.y - 12, 46, n.color, 0.35);
     }
     // station beacons
     for (const it of this.interact) if (!it.id.startsWith('npc_')) Rn.light(it.x, it.y - 6, 30, it.id === 'dropship' && session.flow.state.planet ? 0xf5822a : 0x4fd2e6, it === this.focus ? 0.8 : 0.3);

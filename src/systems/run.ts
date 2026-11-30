@@ -17,7 +17,8 @@ import { applyEvent } from './quests';
 import type { ItemInstance, PlanetId, RunState, RunSummary, SaveData, SummaryLine } from './types';
 import { emptyMaterials } from './wallet';
 import { AUGMENT_DEFS } from '../data/augments';
-import { SURVIVOR_DEFS } from '../data/crew';
+import { SURVIVOR_DEFS, SURVIVORS } from '../data/crew';
+import { BOSS_OF } from './types';
 import { LORE_BY_ID } from '../data/lore';
 
 export const BOSS_FLOOR = 2;
@@ -145,6 +146,19 @@ export function resolveReturn(save: SaveData, run: RunState): { save: SaveData; 
   for (const it of run.pack) kept.push(itemLine('item', it));
   const w = k.save.wallet;
   const ev = applyEvent(k.save.progress, { type: 'returned', planet: run.planet, floor: run.floor });
+  // story arrival: the first return after a warden kill brings a survivor freed from that gate core
+  const boss = BOSS_OF[run.planet];
+  const storyKey = `story:warden:${boss}`;
+  let crew = k.save.crew;
+  let unlocks = k.save.unlocks;
+  if (ev.progress.lifetime.bossKills[boss] && !unlocks.includes(storyKey)) {
+    unlocks = [...unlocks, storyKey];
+    const freed = SURVIVORS.find((x) => x.planet === run.planet && !crew.includes(x.id));
+    if (freed) {
+      crew = [...crew, freed.id];
+      kept.push({ kind: 'crew', label: `${freed.name} was freed from the gate core and joined the crew` });
+    }
+  }
   return {
     save: {
       ...k.save,
@@ -157,6 +171,7 @@ export function resolveReturn(save: SaveData, run: RunState): { save: SaveData; 
       },
       pack: run.pack.slice(),
       progress: ev.progress,
+      crew, unlocks,
     },
     summary: { outcome: 'returned', kept, lost: [], ended: augmentLines(run), stats: stats(run), questsCompleted: ev.completed },
   };

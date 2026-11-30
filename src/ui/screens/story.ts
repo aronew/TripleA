@@ -191,6 +191,22 @@ export class AugmentScreen extends Screen<AugmentChoiceView> {
 
 // ---------------------------------------------------------------- death / return summary
 
+/** Max rows per KEPT/LOST column (fits 120..~300 above the footer note at 640×360). */
+export const SUMMARY_ROWS = 11;
+
+/**
+ * Collapse a long KEPT/LOST list: keep the most notable entries (currencies/with amount first, then by rarity),
+ * fold the rest into one "+N more items" row. Never returns more than `max` rows.
+ */
+export function collapseEntries(list: SummaryView['kept'], max = SUMMARY_ROWS): SummaryView['kept'] {
+  if (list.length <= max) return list;
+  const rank = (e: SummaryView['kept'][number]) => (e.amount ? 10 : 0) + (e.rarity ? ['common', 'uncommon', 'rare', 'relic', 'ascendant'].indexOf(e.rarity) + 1 : 0);
+  const order = list.map((e, i) => ({ e, i })).sort((a, b) => rank(b.e) - rank(a.e) || a.i - b.i);
+  const shown = order.slice(0, max - 1).sort((a, b) => a.i - b.i).map((o) => o.e);
+  const rest = list.length - shown.length;
+  return [...shown, { label: `+${rest} more item${rest === 1 ? '' : 's'}` }];
+}
+
 export class SummaryScreen extends Screen<SummaryView> {
   readonly id = 'summary' as const;
   override opaque = true;
@@ -219,8 +235,10 @@ export class SummaryScreen extends Screen<SummaryView> {
       if (i) vline(ctx, x, 82, 24, R.ink[4]);
     });
     // KEPT vs LOST
+    const kept = collapseEntries(v.kept, SUMMARY_ROWS), lost = collapseEntries(v.lost, SUMMARY_ROWS);
+    const ph = Math.max(64, Math.max(kept.length, lost.length) * 13 + 34);
     const col = (x: number, title: string, list: SummaryView['kept'], good: boolean, delay: number) => {
-      const p = panel(ctx, x, 120, 270, Math.max(64, Math.max(v.kept.length, v.lost.length) * 13 + 34), { title, edge: good ? R.teal[3] : R.crimson[3], titleColor: good ? COL.good : R.crimson[5] });
+      const p = panel(ctx, x, 120, 270, ph, { title, edge: good ? R.teal[3] : R.crimson[3], titleColor: good ? COL.good : R.crimson[5] });
       if (!list.length) drawText(ctx, good ? 'Nothing.' : 'Nothing — everything carried is kept.', p.x, p.y, { color: R.steel[3] });
       list.forEach((e, i) => {
         if (this.t < delay + i * 0.06) return;
@@ -232,9 +250,9 @@ export class SummaryScreen extends Screen<SummaryView> {
         if (e.amount) drawText(ctx, e.amount, p.x + p.w, y, { align: 'right', color: good ? R.ember[5] : R.steel[2] });
       });
     };
-    col(40, 'Kept', v.kept, true, 0.5);
-    col(330, death ? 'Lost' : 'Lost', v.lost, false, 0.8);
-    drawText(ctx, death ? 'Equipped gear, Ash, Cores and unlocks are always kept. Pack items, Scrap and augments are lost.' : 'Successful extraction keeps everything you carried.', SCREEN_W / 2, 320, { align: 'center', color: R.steel[2] });
+    col(40, 'Kept', kept, true, 0.5);
+    col(330, 'Lost', lost, false, 0.8);
+    drawWrapped(ctx, death ? 'Equipped gear, Ash, Cores and unlocks are always kept. Pack items, Scrap and augments are lost.' : 'Successful extraction keeps everything you carried.', 40, 120 + ph + 8, 560, { color: R.steel[2] });
     fill(ctx, 0, SCREEN_H - 20, SCREEN_W, 20, R.ink[1]); hline(ctx, 0, SCREEN_H - 20, SCREEN_W, COL.edge);
     if (this.t > 1.2) footer(ctx, this.device, [['confirm', 'Return to The Last Ember']]);
   }

@@ -1,5 +1,4 @@
-// Shared Playwright helpers for integration tools. Until main.ts registers the flow scenes, the dev-server
-// response for /src/main.ts is patched in-flight to call registerFlowScenes (no repo file is changed).
+// Shared Playwright helpers for integration tools (HMR client stubbed so concurrent edits don't reload the page).
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 export const { chromium } = createRequire(import.meta.url)('playwright');
@@ -18,13 +17,6 @@ export async function openPage(port, query) {
   // other agents edit the tree concurrently: stub the Vite HMR client so their saves don't reload the page mid-run
   await page.route('**/@vite/client*', (route) => route.fulfill({ contentType: 'application/javascript', body:
     'export const createHotContext=()=>({accept(){},acceptExports(){},dispose(){},prune(){},on(){},off(){},send(){},invalidate(){},decline(){},data:{}});export const updateStyle=(id,c)=>{const s=document.createElement("style");s.textContent=c;document.head.appendChild(s)};export const removeStyle=()=>{};export const injectQuery=(u)=>u;export class ErrorOverlay{}' }));
-  await page.route('**/src/main.ts*', async (route) => {
-    const res = await route.fetch(); let body = await res.text();
-    if (!body.includes('registerFlowScenes')) {
-      body = `import { registerFlowScenes as __rfs } from '/src/game/flow/register.ts';\n` + body.replace(/(scenes\.register\(["']lab["'][^\n]*\n)/, '$1__rfs(scenes);\n');
-    }
-    await route.fulfill({ response: res, body });
-  });
   await page.goto(`http://localhost:${port}/?${query}`);
   return { browser, page, errors };
 }

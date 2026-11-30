@@ -19,5 +19,5 @@ export { TitleScreen, PauseScreen, ConfirmScreen, SettingsScreen, drawLogo } fro
 export type { ConfirmView } from './screens/menus';
 export { InventoryScreen, ShopScreen, SmithScreen, drawRookPreview, setRookRenderer } from './screens/items';
 export { StarChartScreen, HangarScreen, UpgradeTreeScreen, MedbayScreen, TrainingScreen, drawPlanet } from './screens/ship';
-export { DialogueScreen, AugmentScreen, SummaryScreen, JournalScreen, MapScreen } from './screens/story';
+export { DialogueScreen, AugmentScreen, SummaryScreen, JournalScreen, MapScreen, collapseEntries, SUMMARY_ROWS } from './screens/story';
 export { installArt, gunRender, withRender, portraitFrame } from './artBridge';
