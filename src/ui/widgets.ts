@@ -574,6 +574,15 @@ export function itemCard(ctx: Ctx2D | null, item: ItemView, x: number, y: number
   });
   cy += lh + 2;
   cy = Math.max(cy, headTop + 22);
+  if (item.render) {
+    const rnd = item.render, ry = cy + 2, bh = rnd.height + 8;
+    ops.push((c) => {
+      fill(c, x + 4, ry, w - 8, bh, R.ink[2]);
+      for (let i = 0; i < w - 8; i += 4) fill(c, x + 4 + i, ry + bh - 1, 2, 1, RARITY_DARK[item.rarity]);
+      c.drawImage(rnd, Math.round(x + w / 2 - rnd.width / 2), ry + 4);
+    });
+    cy += bh + 4;
+  }
   if (o.badge) {
     const by = cy;
     ops.push((c) => {

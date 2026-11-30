@@ -17,6 +17,6 @@ export * as widgets from './widgets';
 export { DomNavSource } from './domnav';
 export { TitleScreen, PauseScreen, ConfirmScreen, SettingsScreen, drawLogo } from './screens/menus';
 export type { ConfirmView } from './screens/menus';
-export { InventoryScreen, ShopScreen, SmithScreen, drawRookPreview } from './screens/items';
+export { InventoryScreen, ShopScreen, SmithScreen, drawRookPreview, setRookRenderer } from './screens/items';
 export { StarChartScreen, HangarScreen, UpgradeTreeScreen, MedbayScreen, TrainingScreen, drawPlanet } from './screens/ship';
 export { DialogueScreen, AugmentScreen, SummaryScreen, JournalScreen, MapScreen } from './screens/story';

@@ -80,3 +80,21 @@ describe('keymap', () => {
     expect(DEFAULT_KEYMAP.dash).toEqual(['Space']);
   });
 });
+
+describe('legacy wave-1 keymap', () => {
+  it('drops removed actions and fills new ones with defaults, keeping valid custom binds', () => {
+    const s = migrateSettings({ version: 2, keymap: { light: ['Mouse0'], heavy: ['Mouse2'], special: ['KeyQ'], dash: ['ShiftLeft'], interact: ['KeyG'] }, padmap: { light: ['X'] } });
+    expect((s.keymap as Record<string, unknown>).light).toBeUndefined();
+    expect((s.keymap as Record<string, unknown>).heavy).toBeUndefined();
+    expect(s.keymap.dash).toEqual(['ShiftLeft']);
+    expect(s.keymap.interact).toEqual(['KeyG']);
+    expect(s.keymap.vent).toEqual(['KeyR']);
+    expect(s.keymap.fire).toEqual(['Mouse0']);
+    expect(s.padmap.fire).toEqual(['RT']);
+  });
+  it('a persisted wave-1 blob loads without throwing', () => {
+    const st = mem();
+    st.setItem(SETTINGS_KEY, JSON.stringify({ version: 2, keymap: { light: ['Mouse0'], special: ['KeyQ', 'ShiftLeft'] } }));
+    expect(new SettingsStore(st).get().keymap.ability).toEqual(['KeyQ']);
+  });
+});

@@ -314,7 +314,16 @@ export class JournalScreen extends Screen<JournalView> {
 export class MapScreen extends Screen<FullMapView> {
   readonly id = 'map' as const;
   device: Device = 'kbm';
-  override update(_dt: number, nav: UINav) { this.device = nav.device; if (nav.back || nav.confirm) { this.sfx('ui_close'); this.close(); } }
+  zoom = 1; panX = 0; panY = 0;
+  override update(_dt: number, nav: UINav) {
+    this.device = nav.device;
+    const st = 24 / this.zoom;
+    if (nav.left) this.panX -= st; if (nav.right) this.panX += st; if (nav.up) this.panY -= st; if (nav.down) this.panY += st;
+    if (nav.tabR || (nav.mouse.wheel ?? 0) < 0) this.zoom = Math.min(4, this.zoom * 2);
+    if (nav.tabL || (nav.mouse.wheel ?? 0) > 0) { this.zoom = Math.max(1, this.zoom / 2); if (this.zoom === 1) { this.panX = 0; this.panY = 0; } }
+    if (nav.alt) { this.zoom = 1; this.panX = 0; this.panY = 0; }
+    if (nav.back || nav.confirm) { this.sfx('ui_close'); this.close(); }
+  }
   draw(ctx: Ctx2D) {
     const k = this.enter();
     screenChrome(ctx, this.view.title, k, { subtitle: this.view.subtitle });
@@ -322,14 +331,17 @@ export class MapScreen extends Screen<FullMapView> {
     const minX = Math.min(...rooms.map((r) => r.x)), maxX = Math.max(...rooms.map((r) => r.x + r.w));
     const minY = Math.min(...rooms.map((r) => r.y)), maxY = Math.max(...rooms.map((r) => r.y + r.h));
     const aw = 480, ah = 280;
-    const s = Math.min(2, aw / Math.max(1, maxX - minX), ah / Math.max(1, maxY - minY));
+    const s = Math.min(2, aw / Math.max(1, maxX - minX), ah / Math.max(1, maxY - minY)) * this.zoom;
     const p = panel(ctx, 12, 38, 500, 298, {});
-    const ox = Math.round(p.x + (p.w - (maxX - minX) * s) / 2 - minX * s), oy = Math.round(p.y + (p.h - (maxY - minY) * s) / 2 - minY * s);
+    const ox = Math.round(p.x + (p.w - (maxX - minX) * s) / 2 - (minX + this.panX) * s), oy = Math.round(p.y + (p.h - (maxY - minY) * s) / 2 - (minY + this.panY) * s);
+    ctx.save(); ctx.beginPath(); ctx.rect(p.x - 4, p.y - 2, p.w + 8, p.h + 4); ctx.clip();
     drawMapRooms(ctx, this.view, ox, oy, s, this.t);
+    ctx.restore();
+    drawText(ctx, `ZOOM ${this.zoom}×`, p.x + p.w, p.y + p.h - 8, { align: 'right', color: R.steel[3], tracking: 1 });
     const lg = panel(ctx, 520, 38, 108, 150, { title: 'Legend' });
     const leg: Array<[string, string]> = [['room.boss', 'Gate warden'], ['room.exit', 'Circuit gate'], ['room.treasure', 'Cache'], ['room.shop', 'Trader'], ['room.rest', 'Respite'], ['room.event', 'Event'], ['room.secret', 'Secret'], ['room.elite', 'Elite']];
     leg.forEach(([id, l], i) => { drawIcon(ctx, id as 'room.boss', lg.x, lg.y + i * 12 - 1); drawText(ctx, l, lg.x + 11, lg.y + i * 12, { color: R.bone[4] }); });
-    footer(ctx, this.device, [['back', 'Close']]);
+    footer(ctx, this.device, [['tabL', ''], ['tabR', 'Zoom'], ['alt', 'Reset'], ['back', 'Close']]);
     void diamond; void button; void hit; void RARITY_DARK; void sectionLabel;
   }
 }

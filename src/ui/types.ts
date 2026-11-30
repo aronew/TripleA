@@ -98,6 +98,8 @@ export interface ItemView {
   price?: number;
   sellPrice?: number;
   isNew?: boolean;
+  /** optional large render (32–48 px) from art; shown as the card hero image when present */
+  render?: HTMLCanvasElement | null;
 }
 
 // ---------------------------------------------------------------- HUD

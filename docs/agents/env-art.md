@@ -215,6 +215,25 @@ The rounds were judged against the Hades composition notes already recorded.
   - The bunks read as dark cabinets.
   - Everything was verified in the gallery only; the in-game check waits for the hub and dungeon scenes.
 
+## Gap loop: density / transitions / bunks (bm2_*; refs eastward_03 + eastward_06, unsighted_02 + unsighted_03, replaced_03)
+- Small items:
+  - New flat `clutter` prop with 8 variants: toolbox, mug+plate, papers, bottles, deck stencil, cable coil, wrench+bolts, and a hydroponic planter (the station's plant equivalent).
+  - `buildHubMap` places items in clusters of 1–3 around furniture and wall-side anchors, with a different item palette per deck. Density grows with hubState.
+  - r1 used an even scatter that read as a repeating grid; r2 switched to anchored clusters.
+- Transitions: every deck's floor ends in a threshold trim (dark seam, steel edge strip, then a dithered blend) where it meets corridor plating.
+- Bunks: redrawn as two-tier bunks with lit mattress tops, pillows, folded blankets (crimson/teal), a dark gap under the top tier, a ladder and an optional mug.
+- Ashkar (from Unsighted's floor circuitry, fitting the Circuit): rare zones of dead teal conduit traces inlaid in the basalt, right-angled on a 24 px lattice.
+- Remaining:
+  - Still below Eastward's layered junk density (no stacked or overlapping clutter, no wall-hung items beyond the face features).
+  - Planters are rare.
+  - There are still no organic ground patches like Unsighted's overgrowth; the station is all hard surfaces by design. Ashkar could take ash-drift patches next.
+- **Engine request: atmosphere layer.** I would like:
+  1. a screen-space haze/dust layer (a low-alpha drifting noise multiplied by distance from lights, warm near ember lights) for REPLACED-style air;
+  2. additive light-shaft sprites. I can supply them as `LightDef.shaft?: {angle, length}` or as dedicated emissive uppers if the engine wants;
+  3. a gentle bloom on emissive.
+
+  None of these can be baked in env art.
+
 ## Known defects
 - Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
 - The bridge has no side rails.

@@ -90,7 +90,21 @@ export class StarChartScreen extends Screen<StarChartView> {
     const t = this.t;
     const k = this.enter(0.3);
     fill(ctx, 0, 0, SCREEN_W, SCREEN_H, R.ink[0]);
-    for (let i = 0; i < 160; i++) fill(ctx, (i * 131) % SCREEN_W, (i * 71 + (i % 5) * 17) % SCREEN_H, 1, 1, i % 13 ? R.ink[3] : R.steel[1]);
+    // nebula band (dithered, two tones) + three parallax star layers
+    for (let y = 40; y < 340; y++) for (let x = 0; x < 400; x++) {
+      const n = Math.sin(x * 0.02 + y * 0.035) + Math.sin(x * 0.051 - y * 0.017 + 1.3) * 0.7;
+      const b = ((x & 3) + (y & 3) * 4) / 16;
+      if (n > 0.9 + b * 0.6) fill(ctx, x, y, 1, 1, R.void[0]);
+      else if (n > 0.6 + b * 0.6) fill(ctx, x, y, 1, 1, R.ink[1]);
+    }
+    for (let l = 0; l < 3; l++) for (let i = 0; i < 70; i++) {
+      const sp = (l + 1) * 1.5;
+      const x = Math.round((i * 131 + l * 47 + t * sp) % SCREEN_W), y = (i * 71 + l * 29 + (i % 5) * 17) % SCREEN_H;
+      fill(ctx, x, y, 1, 1, l === 2 ? (i % 7 ? R.steel[2] : R.bone[4]) : l === 1 ? R.ink[5] : R.ink[3]);
+    }
+    // ship-bridge window frame silhouette
+    fill(ctx, 0, 28, 400, 6, R.ink[1]); fill(ctx, 0, 334, 400, 6, R.ink[1]);
+    for (const fx of [0, 132, 264, 396]) { fill(ctx, fx, 28, 4, 312, R.ink[1]); fill(ctx, fx + 4, 34, 1, 300, R.ink[3]); }
     // holo grid
     for (let x = 0; x < 400; x += 20) for (let y = 40; y < 340; y += 2) if (y % 20 === 0 || x % 20 === 0) fill(ctx, x, y, 1, 1, R.ink[2]);
     const cx = 186, cy = 186;
