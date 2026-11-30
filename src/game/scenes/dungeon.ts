@@ -16,7 +16,10 @@ import { ListScreen, DialogueScreen, type ListItem } from '../flow/screens';
 import { createEnemy, ENEMIES } from '../enemies/registry';
 import { EncounterDirector } from '../enemies/director';
 import { getBossBar, getBossCinematic } from '../bosses';
-import { AugmentScreen } from '../../ui/screens/story';
+import { AugmentScreen, MapScreen } from '../../ui/screens/story';
+import { PauseScreen } from '../../ui/screens/menus';
+import { InventoryScreen, ShopScreen } from '../../ui/screens/items';
+import { itemView, statLines, minimapView } from '../flow/views';
 import { optional } from '../flow/deps';
 import { dressMap } from '../../art/env/dress';
 import { rollLoot, floorClearReward } from '../../systems/loot';
@@ -85,7 +88,7 @@ export class DungeonScene extends PlayBase {
     this.buildInteractables();
     this.fade = 1; this.fadeText = `${this.run.planet.toUpperCase()} · STRATUM ${ROMAN[this.run.floor]}`;
     this.fadeSub = this.run.floor === FLOORS_PER_RUN - 1 ? 'The warden guards the gate core' : 'Reach the Circuit gate';
-    setTimeout(() => { this.fadeTarget = 0; }, 900);
+    setTimeout(() => { this.fadeTarget = 0; this.banner = { kind: 'floor', title: `${this.run.planet.toUpperCase()} — STRATUM ${ROMAN[this.run.floor]}`, subtitle: this.fadeSub, at: this.world.time }; }, 900);
     session.event({ type: 'floorReached', planet: this.run.planet, floor: this.run.floor });
     try { audio.music(this.run.planet as any); audio.ambience(this.run.planet as any); } catch { /* */ }
     (window as any).__game = this.debug();
@@ -156,7 +159,7 @@ export class DungeonScene extends PlayBase {
       if (d < 10) { this.collect(k); k.amount = -1; }
     }
     this.pickups = this.pickups.filter((k) => k.amount >= 0);
-    if (this.ctx.input.pressed('map')) this.fullMap = !this.fullMap;
+    if (this.ctx.input.pressed('map')) this.openMap();
     if (this.ctx.input.pressed('pause')) this.pauseMenu();
     if (this.ctx.input.pressed('inventory')) this.packMenu();
     run.hp = p.hp;
@@ -194,7 +197,7 @@ export class DungeonScene extends PlayBase {
     this.world.sfx('room_clear' as any, this.player.x, this.player.y);
     const c = this.roomCenter(r, []);
     if (r.kind === 'boss') { this.bossDefeated(c); return; }
-    this.toast(r.kind === 'elite' ? 'ELITE DOWN — the doors unseal' : 'ROOM CLEAR — the doors unseal', R.cyan[4]);
+    this.banner = { kind: 'roomCleared', title: r.kind === 'elite' ? 'ELITE DOWN' : 'ROOM CLEARED', subtitle: 'The doors unseal', at: this.world.time };
     const res = rollLoot(this.rng, { kind: r.kind === 'elite' ? 'elite' : 'enemy' }, this.lootCtx(), this.run.loot);
     this.run.loot = res.state;
     this.dropLoot(c.x, c.y, res.drop, r.kind === 'elite');
@@ -213,7 +216,7 @@ export class DungeonScene extends PlayBase {
     res.drop.cores = Math.max(1, res.drop.cores);
     this.dropLoot(c.x, c.y, res.drop, true);
     this.spawnPickup(c.x, c.y + 18, 'fragment', 3);
-    this.toast('GATE CORE RECOVERED — the Circuit gate is open', R.ember[4]);
+    this.banner = { kind: 'custom', title: 'GATE CORE RECOVERED', subtitle: 'The Circuit gate is open — extract', at: this.world.time };
     this.world.shake(0.6);
   }
 
@@ -313,15 +316,21 @@ export class DungeonScene extends PlayBase {
 
   merchantMenu() {
     if (!this.merchant) this.merchant = rollMerchantStock(this.run, session.save.meta, session.save.unlocks, this.rng);
-    const st = this.merchant;
-    const items: ListItem[] = st.offers.map((o) => ({ label: o.kind === 'flask' ? 'Ember flask (heal 35%)' : itemName(o.item!), right: o.sold ? 'SOLD' : `${o.price} scrap`, disabled: o.sold }));
-    this.ui.push(new ListScreen({ title: 'Scavenger', subtitle: `Run scrap: ${this.run.scrap}`, items, onPick: (i, s) => {
-      const r = purchase(st, st.offers[i].id, this.run.scrap);
+    const L = this.run.loadout;
+    const mk = () => ({ merchant: 'Scavenger', greeting: 'Scrap spends the same down here. Mostly.',
+      stock: this.merchant!.offers.filter((o) => o.item).map((o) => ({ item: itemView(o.item!)!, price: o.price, currency: 'scrap' as const, soldOut: o.sold })),
+      sellables: this.run.pack.map((i) => itemView(i)!), equipped: { weapon: itemView(L.weapon), armor: itemView(L.armor), charm: itemView(L.charm) }, scrap: this.run.scrap, ash: this.run.ash });
+    const scr = new ShopScreen(mk() as any);
+    const on = (k: string, fn: (a: any) => void) => this.uiHandlers.set(k, (a) => { if (this.ui.stack.includes(scr)) fn(a); });
+    on('shop.buy', (a) => {
+      const o = this.merchant!.offers.find((x) => x.item?.uid === a.uid); if (!o) return;
+      const r = purchase(this.merchant!, o.id, this.run.scrap);
       if (!r.ok) { this.toast(r.error === 'cantAfford' ? 'Not enough scrap.' : 'Sold.', R.crimson[4]); return; }
-      this.merchant = r.stock; this.run.scrap = r.scrap;
-      if (r.offer.item) this.run.pack.push(r.offer.item); else { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35); }
-      s.close(); this.merchantMenu();
-    } }));
+      if (this.run.pack.length >= 12) { this.toast('Pack full.', R.crimson[4]); return; }
+      this.merchant = r.stock; this.run.scrap = r.scrap; this.run.pack.push(o.item!); scr.setView(mk() as any);
+    });
+    on('shop.sell', (a) => { const i = this.run.pack.findIndex((x) => x.uid === a.uid); if (i < 0) return; this.run.pack.splice(i, 1); this.run.scrap += a.price; scr.setView(mk() as any); });
+    this.ui.push(scr);
   }
 
   gate() {
@@ -368,26 +377,31 @@ export class DungeonScene extends PlayBase {
     this.dropLoot(a.x, a.y, res.drop);
   }
 
+  openMap() {
+    this.ui.push(new MapScreen({ ...this.mini(), title: `${this.run.planet.toUpperCase()} — STRATUM ${ROMAN[this.run.floor]}`, subtitle: this.objective() } as any));
+  }
+
   pauseMenu() {
-    this.ui.push(new ListScreen({ title: 'Paused', subtitle: `${PLANET_NAME[this.run.planet]} · stratum ${ROMAN[this.run.floor]}`, items: [
-      { label: 'Resume' }, { label: 'Pack / gear' }, { label: 'Abandon expedition (counts as death)', color: R.crimson[4] },
-    ], onPick: (i, s) => { s.close(); if (i === 1) this.packMenu(); if (i === 2) { this.player.hp = 0; this.die(); } } }));
+    const scr = new PauseScreen({ location: `${this.run.planet.toUpperCase()} — STRATUM ${ROMAN[this.run.floor]}`, runTime: this.run.time, inRun: true, objective: this.objective() });
+    const on = (k: string, fn: () => void) => this.uiHandlers.set(k, () => { if (this.ui.stack.includes(scr)) fn(); });
+    on('pause.resume', () => this.ui.remove(scr));
+    on('pause.inventory', () => { this.ui.remove(scr); this.packMenu(); });
+    on('pause.map', () => { this.ui.remove(scr); this.openMap(); });
+    on('pause.abandon', () => { this.ui.remove(scr); this.player.hp = 0; this.die(); });
+    on('pause.quitToTitle', () => { this.ui.remove(scr); session.save.activeRun = this.run; session.persist(); this.ctx.scenes.go('title'); });
+    this.ui.push(scr);
   }
 
   packMenu() {
-    const L = this.run.loadout;
-    const items: ListItem[] = [
-      { label: `Equipped: ${[L.weapon, L.armor, L.charm].map((x) => (x ? itemName(x) : '—')).join(' · ')}`, disabled: true },
-      ...this.run.pack.map((it) => ({ label: itemName(it), right: it.slot, detail: 'Enter: equip' })),
-    ];
-    if (!this.run.pack.length) items.push({ label: 'Pack is empty', disabled: true });
-    this.ui.push(new ListScreen({ title: 'Pack', subtitle: `Scrap ${this.run.scrap} · Ash ${this.run.ash} · augments ${this.run.augments.length}`, items, width: 440, onPick: (i, s) => {
-      const it = this.run.pack[i - 1]; if (!it) return;
-      const old = this.run.loadout[it.slot];
-      this.run.pack.splice(i - 1, 1); if (old) this.run.pack.push(old);
-      this.run.loadout = { ...this.run.loadout, [it.slot]: it };
-      this.applyLoadout(this.run.loadout, this.run.augments); s.close();
-    } }));
+    const mk = () => { const L = this.run.loadout; const pack: any[] = this.run.pack.map((i) => itemView(i)); while (pack.length < 12) pack.push(null);
+      return { equipped: { weapon: itemView(L.weapon), armor: itemView(L.armor), charm: itemView(L.charm) }, pack: pack.slice(0, 12), stats: statLines(this.player.stats), scrap: this.run.scrap, ash: this.run.ash, cores: this.run.cores, inRun: true }; };
+    const scr = new InventoryScreen(mk() as any);
+    const on = (k: string, fn: (a: any) => void) => this.uiHandlers.set(k, (a) => { if (this.ui.stack.includes(scr)) fn(a); });
+    const refresh = () => { this.applyLoadout(this.run.loadout, this.run.augments); scr.setView(mk() as any); };
+    on('inventory.equip', (a) => { const i = this.run.pack.findIndex((x) => x.uid === a.uid); if (i < 0) return; const it = this.run.pack[i]; const old = this.run.loadout[it.slot]; this.run.pack.splice(i, 1); if (old) this.run.pack.push(old); this.run.loadout = { ...this.run.loadout, [it.slot]: it }; refresh(); });
+    on('inventory.unequip', (a) => { const old = this.run.loadout[a.slot as 'weapon']; if (!old || this.run.pack.length >= 12 || a.slot === 'weapon') return; this.run.pack.push(old); this.run.loadout = { ...this.run.loadout, [a.slot]: null }; refresh(); });
+    on('inventory.discard', (a) => { const i = this.run.pack.findIndex((x) => x.uid === a.uid); if (i >= 0) { const [it] = this.run.pack.splice(i, 1); this.spawnPickup(this.player.x, this.player.y + 14, 'item', 1, it); refresh(); } });
+    this.ui.push(scr);
   }
 
   // ------------------------------------------------------------ drawing
@@ -420,23 +434,21 @@ export class DungeonScene extends PlayBase {
   }
 
   override cameraTarget() { try { return getBossCinematic(this.world); } catch { return null; } }
-  override hudExtras() { let boss = null; try { boss = getBossBar(this.world); } catch { /* */ } return { scrap: this.run.scrap, ash: this.run.ash, boss } as any; }
+  override hudExtras() { let boss = null; try { boss = getBossBar(this.world); } catch { /* */ } return { scrap: this.run.scrap, ash: this.run.ash, cores: this.run.cores, boss, objective: boss ? null : this.objective(), minimap: boss ? null : this.mini(), banner: this.banner ? { ...this.banner, t: this.world.time - this.banner.at } : null } as any; }
+  banner: { kind: 'roomCleared' | 'floor' | 'secret' | 'custom'; title: string; subtitle?: string; at: number } | null = null;
+  objective() { const bossFloor = this.run.floor >= FLOORS_PER_RUN - 1; return this.active ? 'Clear the room' : bossFloor ? (this.bossDead ? 'Extract at the Circuit gate' : 'Find and destroy the warden') : 'Find the Circuit gate'; }
+  mini() {
+    const links: Array<[number, number]> = (this.map.corridors ?? []).map((c) => c.rooms);
+    return minimapView(this.map.rooms, (id) => (this.seen.has(id) ? 'visited' : this.seen.has(-1000 - id) && this.map.rooms[id].kind !== 'secret' ? 'revealed' : null), this.cur, (id) => this.rs[id] === 'cleared', { x: this.player.x / TILE, y: this.player.y / TILE }, links);
+  }
 
   override drawUiExtras(ctx: CanvasRenderingContext2D) {
-    // objective + boss bar
-    let bar = null; try { bar = getBossBar(this.world); } catch { /* */ }
-    if (bar && !this.fullMap) return; // boss bar owns the top of the screen
-    const bossFloor = this.run.floor >= FLOORS_PER_RUN - 1;
-    const obj = this.active ? 'Clear the room' : bossFloor ? (this.bossDead ? 'Extract at the Circuit gate' : 'Find and destroy the warden') : 'Find the Circuit gate';
-    drawText(ctx, `${this.run.planet.toUpperCase()} · STRATUM ${ROMAN[this.run.floor]}`, 632, 8, { align: 'right', outline: true, color: R.steel[4] });
-    drawText(ctx, obj, 632, 20, { align: 'right', outline: true, color: this.active ? R.crimson[4] : R.ember[4] });
     if (this.boss && !this.boss.dead && this.boss.def?.id !== 'crucible_saint') {
       const f = Math.max(0, this.boss.hp / (this.boss.maxHp || 1));
       ctx.fillStyle = '#0a0c14'; ctx.fillRect(170, 334, 300, 8);
       ctx.fillStyle = '#b7243a'; ctx.fillRect(171, 335, Math.round(298 * f), 6);
       drawText(ctx, this.bossName(), 320, 322, { align: 'center', outline: true, font: 'head', color: R.crimson[4] });
     }
-    this.drawMap(ctx, this.fullMap);
   }
   bossName() { return { ashkar: 'THE CRUCIBLE SAINT', ulun: 'THE CHOIR ENGINE', verge: 'THE LAST REGENT' }[this.run.planet] + (this.boss?.bossStandIn ? ' (stand-in)' : ''); }
 

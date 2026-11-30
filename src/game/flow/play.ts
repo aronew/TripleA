@@ -129,7 +129,7 @@ export abstract class PlayBase implements Scene {
     return this.gunCache.get(key);
   }
   cameraTarget(): { x: number; y: number } | null { return null; }
-  hudExtras(): { scrap: number; ash: number } { return { scrap: 0, ash: session.save.wallet.ash }; }
+  hudExtras(): Record<string, unknown> & { scrap: number; ash: number } { return { scrap: 0, ash: session.save.wallet.ash }; }
 
   step(dt: number, frozen: boolean) {
     const inp = this.ctx.input;
@@ -190,18 +190,11 @@ export abstract class PlayBase implements Scene {
     const hud = { hp: p.hp, maxHp: p.maxHp, lagHp: this.lagHp, ember: p.ember, emberMax: p.stats.emberMax, specialCost: 50, emberSegments: 2,
       dashCharges: p.dashCharges, dashMax: p.stats.dashCharges, dashRecharge: p.dashRecharge, statuses: p.statuses.list().map((s) => ({ ...s, kind: 'debuff' as const })),
       gunRender: this.gunImg(), heat: g ? g.heat / (g.capacity ?? 100) : undefined, overheated: g?.overheated, gunName: g?.def?.name,
+      prompt: this.focus ? { action: 'interact', label: this.focus.label, x: Math.round(this.focus.x - vx), y: Math.round(this.focus.y - vy - 34) } : null,
       ...this.hudExtras(), weapon: g?.def?.id ?? 'carbine', device: this.ctx.input.device, time: w.time } as any;
     if (!this.modal) {
       try { drawHUD(ctx, hud); } catch { ctx.fillStyle = '#b7243a'; ctx.fillRect(8, 8, Math.round(100 * p.hp / p.maxHp), 4); }
       this.drawUiExtras(ctx);
-      if (this.focus) {
-        const sx = Math.round(this.focus.x - vx), sy = Math.round(this.focus.y - vy - 30);
-        const label = `[E] ${this.focus.label}`;
-        const tw = label.length * 5 + 10;
-        ctx.fillStyle = 'rgba(8,10,18,0.85)'; ctx.fillRect(sx - tw / 2, sy - 3, tw, 13);
-        ctx.fillStyle = this.focus.color ?? R.ember[3]; ctx.fillRect(sx - tw / 2, sy + 10, tw, 1);
-        drawText(ctx, label, sx, sy, { align: 'center', color: R.bone[5] ?? '#fff' });
-      }
       this.toasts.forEach((t, i) => drawText(ctx, t.text, 320, 70 + i * 12, { align: 'center', outline: true, color: t.color }));
     }
     this.ui.draw(ctx, {});

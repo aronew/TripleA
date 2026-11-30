@@ -10,6 +10,13 @@ import { PlayBase, mergeLive } from '../flow/play';
 import { session } from '../flow/session';
 import { ListScreen, type ListItem } from '../flow/screens';
 import { SummaryScreen } from '../../ui/screens/story';
+import { StarChartScreen, HangarScreen, UpgradeTreeScreen, MedbayScreen } from '../../ui/screens/ship';
+import { InventoryScreen, ShopScreen, SmithScreen } from '../../ui/screens/items';
+import { itemView, statLines, starChartView, engineeringView, medbayView } from '../flow/views';
+import { upgradeCost, upgradeItem } from '../../systems/smith';
+import { salvage, unequip } from '../../systems/inventory';
+import { grant } from '../../systems/wallet';
+import type { Screen } from '../../ui';
 import { NPCS } from '../hub/npcs';
 import { hubState, npcGreeting, crewGreeting, unlockedPlanets, DECK_NAMES } from '../../systems/progression';
 import { metaShopList, buyMeta, coreList, absorbCore } from '../../systems/meta';
@@ -45,7 +52,10 @@ export class HubScene extends PlayBase {
     if (ctx.params.get('hubState')) this.variant = +ctx.params.get('hubState')!;
     const map = buildHubMap(this.variant);
     const arrival = params?.arrival as string | undefined;
-    if (arrival !== 'return' && arrival !== 'hangar') {
+    if (arrival === 'training') {
+      const t = HUB_DECK_DEFS.find((d) => d.id === 'training')!;
+      map.playerStart = { x: t.x + 4, y: t.y + 8 };
+    } else if (arrival !== 'return' && arrival !== 'hangar') {
       // fresh boot / title: start on the Bridge so the first beat is the star chart
       const b = HUB_DECK_DEFS.find((d) => d.id === 'bridge')!;
       map.playerStart = { x: b.x + 6, y: b.y + 8 };
@@ -107,7 +117,7 @@ export class HubScene extends PlayBase {
     st('training_entry', 'training', 'Combat simulation', () => this.training());
     const maren = this.npcAt('npc_maren');
     if (maren) I.push({ id: 'shop', x: maren.x + 24, y: maren.y, r: 22, label: 'Counter — buy gear', act: () => this.shop() });
-    I.push({ id: 'locker', x: (this.npcAt('player_start')?.x ?? 640) - 48, y: (this.npcAt('player_start')?.y ?? 820), r: 26, label: 'Locker — equip / stash', act: () => this.locker() });
+    I.push({ id: 'locker', x: (this.npcAt('player_start')?.x ?? 640) - 48, y: (this.npcAt('player_start')?.y ?? 820), r: 26, label: 'Locker — stash & gear', act: () => this.locker() });
   }
 
   tick() {
@@ -119,7 +129,7 @@ export class HubScene extends PlayBase {
       this.toast((DECK_NAMES as any)[d.id]?.toUpperCase() ?? d.id.toUpperCase(), R.steel[4]);
       session.persist();
     }
-    if (this.ctx.input.pressed('inventory')) this.locker();
+    if (this.ctx.input.pressed('inventory')) this.inventory();
   }
 
   override drawWorldExtras() {
@@ -148,11 +158,13 @@ export class HubScene extends PlayBase {
   override drawUiExtras(ctx: CanvasRenderingContext2D) {
     const f = session.flow.state, w = session.save.wallet;
     const obj = f.planet ? `Course set: ${PLANET_NAME[f.planet]} — board the dropship in the Hangar` : 'Bridge: choose a world on the star chart';
-    drawText(ctx, obj, 632, 8, { align: 'right', outline: true, color: f.planet ? R.ember[4] : R.cyan[4] });
-    drawText(ctx, `Scrap ${w.scrap}   Ash ${w.ash}   Cores ${w.cores}   Fragments ${w.fragments ?? 0}`, 632, 20, { align: 'right', outline: true, color: R.bone[4] });
-    if (this.deck) drawText(ctx, `THE LAST EMBER · ${(DECK_NAMES as any)[this.deck] ?? this.deck}`, 632, 32, { align: 'right', outline: true, color: R.steel[3] });
+    void obj; void w;
+    if (this.deck) drawText(ctx, `THE LAST EMBER · ${(DECK_NAMES as any)[this.deck] ?? this.deck}`, 8, 40, { outline: true, color: R.steel[3] });
   }
-  override hudExtras() { return { scrap: session.save.wallet.scrap, ash: session.save.wallet.ash }; }
+  override hudExtras() {
+    const f = session.flow.state, w = session.save.wallet;
+    return { scrap: w.scrap, ash: w.ash, cores: w.cores, objective: f.planet ? `Board the dropship in the Hangar — ${PLANET_NAME[f.planet]}` : 'Choose a world on the Bridge star chart' };
+  }
 
   // ------------------------------------------------------------ interactions
   talk(id: string) {
@@ -162,36 +174,30 @@ export class HubScene extends PlayBase {
     this.say({ speaker: n.name, role: n.role, portraitId: n.id, lines: [g?.text ?? n.fallback[0]], onDone: () => next[id]?.() });
   }
 
+  /** keep handlers alive while `scr` is on the stack */
+  bind(scr: Screen<any>, h: Record<string, (a: any) => void>) {
+    for (const [k, fn] of Object.entries(h)) this.uiHandlers.set(k, (a) => { if (this.ui.stack.includes(scr)) fn(a); });
+    this.ui.push(scr);
+  }
+  wallet() { const w = session.save.wallet; return { scrap: w.scrap, ash: w.ash, cores: w.cores }; }
+
   starChart() {
-    const unlocked = safe(() => unlockedPlanets(session.save), ['ashkar'] as PlanetId[]);
-    const all: PlanetId[] = ['ashkar', 'ulun', 'verge'];
-    const items: ListItem[] = all.map((p) => ({ label: PLANET_NAME[p], disabled: !unlocked.includes(p), right: unlocked.includes(p) ? `deepest ${session.save.progress.lifetime.deepestFloor[p] + 1}` : 'gate offline', detail: unlocked.includes(p) ? '3 strata · warden guards the gate core' : 'Defeat the previous warden to calibrate this gate' }));
-    this.ui.push(new ListScreen({ title: 'Star Chart', subtitle: 'Distress signals on the Circuit', items, onPick: (i, s) => {
-      s.close(); session.choosePlanet(all[i]); this.toast(`Course set for ${PLANET_NAME[all[i]]}. Board the dropship in the Hangar.`, R.ember[4]);
-    } }));
+    const scr = new StarChartScreen(starChartView(session.save, session.flow.state.planet));
+    this.bind(scr, { 'starchart.depart': (a) => {
+      this.ui.remove(scr); session.choosePlanet(a.planet);
+      this.toast(`Course set for ${PLANET_NAME[a.planet as PlanetId]}. Board the dropship in the Hangar.`, R.ember[4]);
+    } });
   }
 
   dropship() {
     const f = session.flow.state;
     if (!f.planet) { this.say({ speaker: 'Dropship', lines: ['No course plotted. Archivist Ilo plots drops from the star chart on the Bridge.'] }); return; }
-    const L = session.save.loadout;
-    const items: ListItem[] = [
-      { label: `Weapon: ${L.weapon ? itemName(L.weapon) : '—'}`, disabled: true },
-      { label: `Armor: ${L.armor ? itemName(L.armor) : '—'}`, disabled: true },
-      { label: `Charm: ${L.charm ? itemName(L.charm) : '—'}`, disabled: true },
-      { label: `Pack: ${session.save.pack.length} items (lost if you die)`, disabled: true },
-      { label: 'Change loadout (locker)' },
-      { label: `Stash pack items (${session.save.pack.length}) — keep them safe`, disabled: !session.save.pack.length },
-      { label: `LAUNCH — ${f.planet.toUpperCase()}`, color: R.ember[4] },
-    ];
-    const ls = new ListScreen({ title: 'Dropship — loadout check', subtitle: PLANET_NAME[f.planet], items, onPick: (i, s) => {
-      s.close();
-      if (i === 4) { this.locker(); return; }
-      if (i === 5) { const room = 40 - session.save.stash.length; const mv = session.save.pack.splice(0, Math.max(0, room)); session.save.stash.push(...mv); session.persist(); this.toast(`${mv.length} items stashed`, R.cyan[4]); this.dropship(); return; }
-      this.launch();
-    } });
-    ls.index = 6;
-    this.ui.push(ls);
+    const L = session.save.loadout, n = session.save.pack.length;
+    const view = { planet: PLANET_NAME[f.planet].split(' —')[0], mission: f.planet === 'ashkar' ? 'Recover the Foundry gate core' : 'Recover the gate core',
+      loadout: { weapon: itemView(L.weapon), armor: itemView(L.armor), charm: itemView(L.charm) }, coreAbility: 'Ash Core dash',
+      warnings: n ? [`${n} pack item${n > 1 ? 's' : ''} will be lost if you die (stash them in the locker)`] : [], threat: { ashkar: 1, ulun: 3, verge: 5 }[f.planet] } as any;
+    const scr = new HangarScreen(view);
+    this.bind(scr, { 'hangar.deploy': () => { this.ui.remove(scr); this.launch(); }, 'hangar.loadout': () => { this.ui.remove(scr); this.inventory(); } });
   }
 
   launch(seed?: number) {
@@ -204,17 +210,39 @@ export class HubScene extends PlayBase {
   shop() {
     if (!this.stock) this.stock = safe(() => rollShopStock(session.save, createRng(session.save.counter * 31 + 7)), null);
     if (!this.stock) return;
-    const st = this.stock;
-    const items: ListItem[] = st.offers.map((o) => ({ label: o.kind === 'flask' ? 'Ember flask' : itemName(o.item!), right: o.sold ? 'SOLD' : `${o.price} scrap`, disabled: o.sold, color: o.item ? RARITY_COL[o.item.rarity] : undefined, detail: o.item ? `${RARITY_LABEL[o.item.rarity]} ${o.item.slot} · ilvl ${o.item.ilvl ?? 1}` : '' }));
-    this.ui.push(new ListScreen({ title: "Maren's counter", subtitle: `You have ${session.save.wallet.scrap} scrap`, items, onPick: (i, s) => {
-      const o = st.offers[i];
-      const r = purchase(st, o.id, session.save.wallet.scrap) as any;
-      if (!r.ok) { this.toast(r.error === 'cantAfford' ? 'Not enough scrap.' : 'Sold out.', R.crimson[4]); return; }
-      this.stock = r.stock;
-      session.save.wallet.scrap = r.scrap;
-      if (r.offer?.item) session.save.pack.push(r.offer.item);
-      session.persist(); s.close(); this.toast(`Bought ${o.item ? itemName(o.item) : 'flask'} → pack`, R.cyan[4]); this.shop();
-    } }));
+    const L = session.save.loadout;
+    const mk = () => ({ merchant: 'Maren Vey', greeting: 'Stock turns over every time you leave.',
+      stock: this.stock!.offers.filter((o) => o.item).map((o) => ({ item: itemView(o.item!)!, price: o.price, currency: 'scrap' as const, soldOut: o.sold })),
+      sellables: session.save.pack.map((i) => itemView(i)!), equipped: { weapon: itemView(L.weapon), armor: itemView(L.armor), charm: itemView(L.charm) }, ...this.wallet() });
+    const scr = new ShopScreen(mk() as any);
+    this.bind(scr, {
+      'shop.buy': (a) => {
+        const o = this.stock!.offers.find((x) => x.item?.uid === a.uid); if (!o) return;
+        const r = purchase(this.stock!, o.id, session.save.wallet.scrap);
+        if (!r.ok) { this.toast(r.error === 'cantAfford' ? 'Not enough scrap.' : 'Sold out.', R.crimson[4]); return; }
+        this.stock = r.stock; session.save.wallet.scrap = r.scrap; session.save.pack.push(o.item!);
+        session.persist(); scr.setView(mk() as any); this.toast(`Bought ${itemName(o.item!)} → pack`, R.cyan[4]);
+      },
+      'shop.sell': (a) => {
+        const i = session.save.pack.findIndex((x) => x.uid === a.uid); if (i < 0) return;
+        session.save.pack.splice(i, 1); session.save.wallet.scrap += a.price; session.persist(); scr.setView(mk() as any);
+      },
+    });
+  }
+
+  inventory() {
+    const s0 = session.save;
+    const mk = () => { const L = session.save.loadout; const pack: any[] = session.save.pack.map((i) => itemView(i)); while (pack.length < 12) pack.push(null);
+      return { equipped: { weapon: itemView(L.weapon), armor: itemView(L.armor), charm: itemView(L.charm) }, pack: pack.slice(0, 12), stats: statLines(this.player.stats), ...this.wallet(), inRun: false }; };
+    const scr = new InventoryScreen(mk() as any);
+    const inv = () => ({ loadout: session.save.loadout, pack: session.save.pack, stash: session.save.stash });
+    const apply = (r: any, msg?: string) => { if (!r.ok) { this.toast(`Can't: ${r.error}`, R.crimson[4]); return; } session.save.loadout = r.inv.loadout; session.save.pack = r.inv.pack; session.save.stash = r.inv.stash; session.persist(); this.applyLoadout(session.save.loadout); scr.setView(mk() as any); if (msg) this.toast(msg, R.cyan[4]); };
+    this.bind(scr, {
+      'inventory.equip': (a) => apply(equip(inv(), a.uid)),
+      'inventory.unequip': (a) => apply(unequip(inv(), a.slot)),
+      'inventory.discard': (a) => { const i = session.save.pack.findIndex((x) => x.uid === a.uid); if (i < 0) return; const [it] = session.save.pack.splice(i, 1); session.save.stash.push(it); session.persist(); scr.setView(mk() as any); this.toast(`${itemName(it)} → stash (safe)`, R.cyan[4]); },
+    });
+    void s0;
   }
 
   locker() {
@@ -237,42 +265,36 @@ export class HubScene extends PlayBase {
   }
 
   forge() {
-    const s0 = session.save, L = s0.loadout;
-    const slots = (['weapon', 'armor', 'charm'] as const).filter((k) => L[k]);
-    const cost = (lvl: number) => ({ scrap: 40 + lvl * 40, ash: 10 + lvl * 15 });
-    const items: ListItem[] = slots.map((k) => { const it = L[k]!; return { label: `${itemName(it)} +${it.level}`, right: it.level >= 5 ? 'MAX' : formatCost(cost(it.level)), disabled: it.level >= 5 }; });
-    this.ui.push(new ListScreen({ title: 'Old Cinder — the Forge', subtitle: 'Upgrade equipped gear', items, onPick: (i, s) => {
-      const it = L[slots[i]]!;
-      const w = pay(session.save.wallet, cost(it.level));
-      if (!w) { this.toast('Not enough scrap/ash.', R.crimson[4]); return; }
-      session.save.wallet = w; it.level++;
-      session.event({ type: 'itemUpgraded', level: it.level });
-      session.persist(); this.applyLoadout(session.save.loadout); s.close(); this.toast(`${itemName(it)} reforged to +${it.level}`, R.ember[4]); this.forge();
-    } }));
+    const mk = () => { const s0 = session.save; const all = [...(['weapon', 'armor', 'charm'] as const).map((k) => s0.loadout[k]).filter(Boolean).map((i) => ({ it: i!, eq: true })), ...s0.pack.map((i) => ({ it: i, eq: false })), ...s0.stash.map((i) => ({ it: i, eq: false }))];
+      return { smith: 'Old Cinder', entries: all.map(({ it, eq }) => { const c = safe(() => upgradeCost(it), null); return { item: itemView(it)!, equipped: eq, upgrade: c ? { cost: c, next: itemView({ ...it, level: it.level + 1 })! } : null, reforge: null, salvage: eq ? null : { yield: {} } }; }), ...this.wallet() }; };
+    const scr = new SmithScreen(mk() as any);
+    this.bind(scr, {
+      'smith.upgrade': (a) => { const r = upgradeItem(session.save, a.uid); if (!r.ok) { this.toast(`Can't upgrade: ${r.error}`, R.crimson[4]); return; } session.save = r.save; session.event({ type: 'itemUpgraded', level: r.item.level }); session.persist(); this.applyLoadout(session.save.loadout); scr.setView(mk() as any); this.toast(`${itemName(r.item)} → +${r.item.level}`, R.ember[4]); },
+      'smith.salvage': (a) => { const r: any = salvage({ loadout: session.save.loadout, pack: session.save.pack, stash: session.save.stash }, a.uid); if (!r.ok) return; session.save.pack = r.inv.pack; session.save.stash = r.inv.stash; session.save.wallet = grant(session.save.wallet, r.yield ?? {}); session.persist(); scr.setView(mk() as any); },
+      'smith.reforge': () => this.toast('Reforging needs a stable forge — next ship upgrade.', R.steel[4]),
+    });
   }
 
   engineering() {
-    const list = safe(() => metaShopList(session.save, 'engineering' as any), [] as any[]);
-    const items: ListItem[] = list.map((m: any) => ({ label: `${m.def.name} ${m.level}/${m.def.maxLevel}`, right: m.cost ? formatCost(m.cost) : 'MAX', disabled: m.status !== 'available', detail: m.def.desc }));
-    this.ui.push(new ListScreen({ title: 'Engineering — Juno', subtitle: 'Reactor upgrades, repairs, gate calibration', items, width: 460, onPick: (i, s) => {
-      const r = buyMeta(session.save, list[i].def.id);
-      if (!r.ok) { this.toast(`Cannot buy: ${r.error}`, R.crimson[4]); return; }
-      session.save = r.save; session.persist(); this.applyLoadout(session.save.loadout); s.close();
-      this.toast(`${list[i].def.name} installed`, R.ember[4]);
-      if (list[i].def.kind === 'repair') this.toast('Deck repaired — the ship will show it next time you dock.', R.cyan[4]);
-      this.engineering();
-    } }));
+    let ev = engineeringView(session.save);
+    const scr = new UpgradeTreeScreen(ev.view, 'engineering');
+    this.bind(scr, { 'engineering.unlock': (a) => {
+      const r = buyMeta(session.save, a.id); if (!r.ok) { this.toast(`Cannot install: ${r.error}`, R.crimson[4]); return; }
+      session.save = r.save; session.persist(); this.applyLoadout(session.save.loadout); ev = engineeringView(session.save); scr.setView(ev.view);
+      this.toast('Installed. Repairs show next time you dock.', R.ember[4]);
+    } });
   }
 
   medbay() {
-    const list = safe(() => coreList(session.save), [] as any[]);
-    const items: ListItem[] = list.map((c: any) => ({ label: `${c.def.name} ${c.level}/${c.def.costs.length}`, right: c.cost != null ? `${c.cost} frag` : 'MAX', disabled: c.status !== 'available', detail: c.status === 'medbayDamaged' ? 'Medbay is damaged: Juno can repair it in Engineering' : c.def.desc }));
-    this.ui.push(new ListScreen({ title: 'Medbay — the Ash Core', subtitle: `Fragments: ${session.save.wallet.fragments ?? 0}`, items, width: 460, onPick: (i, s) => {
-      const r = absorbCore(session.save, list[i].def.id);
-      if (!r.ok) { this.toast(`Cannot absorb: ${r.error}`, R.crimson[4]); return; }
-      session.save = r.save; session.persist(); this.applyLoadout(session.save.loadout); s.close();
-      this.say({ speaker: r.memory.owner, role: 'memory fragment', portraitId: 'rook', lines: [r.memory.text] });
-    } }));
+    const scr = new MedbayScreen(medbayView(session.save));
+    this.bind(scr, {
+      'medbay.unlock': (a) => {
+        const r = absorbCore(session.save, a.id); if (!r.ok) { this.toast(`Cannot absorb: ${r.error}`, R.crimson[4]); return; }
+        session.save = r.save; session.persist(); this.applyLoadout(session.save.loadout); scr.setView(medbayView(session.save));
+        this.toast(`Memory absorbed: ${r.memory.owner}`, R.cyan[4]);
+      },
+      'medbay.read': () => { /* MedbayScreen shows the body itself */ },
+    });
   }
 
   quarters() {
@@ -296,7 +318,7 @@ export class HubScene extends PlayBase {
   }
 
   training() {
-    this.transition('TRAINING DECK', 'Combat simulation', () => this.ctx.scenes.go('lab'), 100);
+    this.transition('TRAINING DECK', 'Combat simulation', () => this.ctx.scenes.go('lab', { returnTo: 'hub', arrival: 'training' }), 100);
   }
 
   override debug() {
