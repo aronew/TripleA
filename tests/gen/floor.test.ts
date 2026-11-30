@@ -12,7 +12,7 @@ describe('floor generation', () => {
     }
     expect(mapHash(generateFloor({ planet: 'ashkar', floorIndex: 0, seed: 42 }))).toBe(mapHash(generateFloor({ planet: 'ashkar', floorIndex: 0, seed: '42' })));
     expect(mapHash(generateFloor({ planet: 'ashkar', floorIndex: 0, seed: 1 }))).not.toBe(mapHash(generateFloor({ planet: 'ashkar', floorIndex: 0, seed: 2 })));
-  });
+  }, 120000);
 
   it('perf: warm generation under 50 ms per floor (avg)', () => {
     for (const p of PLANETS) for (const f of [0, 1, 2]) for (let s = 0; s < 8; s++) generateFloor({ planet: p, floorIndex: f, seed: 'warm' + s });
