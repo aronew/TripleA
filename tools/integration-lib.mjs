@@ -26,3 +26,6 @@ export async function openPage(port, query) {
   return { browser, page, errors };
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function waitScene(page, id, ms = 30000) {
+  await page.waitForFunction((id) => window.__game && window.__game.scene === id && (id === 'title' || typeof window.__game.interactables === 'function'), id, { timeout: ms });
+}

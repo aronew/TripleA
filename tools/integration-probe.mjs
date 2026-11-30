@@ -1,12 +1,12 @@
-import { startVite, openPage, sleep } from '/home/user/TripleA/tools/integration-lib.mjs';
+import { startVite, openPage, sleep, waitScene } from '/home/user/TripleA/tools/integration-lib.mjs';
 const v = await startVite(5130);
 const { browser, page, errors } = await openPage(5130, 'scene=title&fresh=1');
 await sleep(5000);
 await page.screenshot({ path: '/home/user/TripleA/captures/integration/p_title.png' });
-await page.evaluate(() => window.__game.newGame()); await sleep(5000);
+await waitScene(page,'title'); await page.evaluate(() => window.__game.newGame()); await waitScene(page,'hub'); await sleep(1500);
 await page.screenshot({ path: '/home/user/TripleA/captures/integration/p_hub.png' });
 console.log(JSON.stringify(await page.evaluate(() => ({ s: __game.scene, f: __game.flow, i: __game.interactables(), p: __game.player, v: __game.hubVariant }))));
-await page.goto('http://localhost:5130/?scene=dungeon&planet=ashkar&floor=0&seed=123'); await sleep(7000);
+await page.goto('http://localhost:5130/?scene=dungeon&planet=ashkar&floor=0&seed=123'); try { await waitScene(page,'dungeon'); } catch {} await sleep(2500);
 await page.screenshot({ path: '/home/user/TripleA/captures/integration/p_dungeon.png' });
 console.log(errors.join('\n'));console.log(JSON.stringify(await page.evaluate(() => ({ s: window.__game?.scene, d: window.__game?.dungeon }))));
 console.log(errors.slice(0, 8).join('\n'));
