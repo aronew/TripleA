@@ -8,7 +8,7 @@
  */
 import { Cell, TILE, type LogicalMap, type PlanetId, type RoomInfo, type ItemInstance, type Rarity } from '../../shared/types';
 import type { EngineContext } from '../../engine/scene';
-import { PlayBase } from '../flow/play';
+import { PlayBase, mergeLive } from '../flow/play';
 import { session } from '../flow/session';
 import { generate, ROSTER_BY_PLANET } from '../flow/floorgen';
 import { FLOORS_PER_RUN } from '../flow/state';

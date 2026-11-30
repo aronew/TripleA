@@ -6,7 +6,7 @@
 import { TILE, type PlanetId } from '../../shared/types';
 import type { EngineContext } from '../../engine/scene';
 import { buildHubMap, HUB_DECK_DEFS } from '../../art/env';
-import { PlayBase } from '../flow/play';
+import { PlayBase, mergeLive } from '../flow/play';
 import { session } from '../flow/session';
 import { ListScreen, DialogueScreen, SummaryScreen, type ListItem } from '../flow/screens';
 import { NPCS } from '../hub/npcs';
@@ -270,7 +270,7 @@ export class HubScene extends PlayBase {
 
   override debug() {
     const self = this;
-    return { ...this.baseDebug(), get hubVariant() { return self.variant; }, get deck() { return self.deck; }, launch: (seed?: number) => self.launch(seed), choose: (p: PlanetId) => session.choosePlanet(p) };
+    return mergeLive(this.baseDebug(), { get hubVariant() { return self.variant; }, get deck() { return self.deck; }, launch: (seed?: number) => self.launch(seed), choose: (p: PlanetId) => session.choosePlanet(p) };
   }
 }
 

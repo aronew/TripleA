@@ -111,6 +111,13 @@ if (part === 'shots') {
   out.shots = [...seen];
 }
 
+// ---------------------------------------------------------------- Ashkar mixed wave + elite (readability captures)
+if (part === 'wave') {
+  await page.evaluate(() => { const G = window.__game; G.godmode(true); G.clear(); G.teleport(320, 200); for (const id of ['forge_brute', 'slag_spitter', 'slag_spitter', 'cinder_husk', 'cinder_husk', 'ember_mite', 'ember_mite', 'censer_knight']) G.spawn(id); });
+  for (let i = 0; i < 8; i++) { await page.waitForTimeout(1200); await shot('wave_' + i); }
+  out.wave = await page.evaluate(() => ({ taken: window.__game.world().stats.taken, enemies: window.__game.enemies().map((e) => e.id + ':' + e.state) }));
+}
+
 // ---------------------------------------------------------------- full fight with an auto-fire bot (godmode: DPS-bound kill time)
 if (part === 'fight') {
   await page.evaluate(() => { window.__game.godmode(true); window.__enemyAI.bossArena(); window.__game.key('Mouse0', true); });

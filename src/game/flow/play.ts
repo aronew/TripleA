@@ -21,6 +21,9 @@ import { session } from './session';
 
 export interface Interactable { id: string; x: number; y: number; r: number; label: string; act: () => void; enabled?: () => boolean; color?: string }
 
+/** merge objects keeping getters live (object spread would snapshot them) */
+export function mergeLive<A extends object, B extends object>(a: A, b: B): A & B { return Object.defineProperties(a, Object.getOwnPropertyDescriptors(b)) as A & B; }
+
 export abstract class PlayBase implements Scene {
   abstract readonly id: string;
   ctx!: EngineContext;
