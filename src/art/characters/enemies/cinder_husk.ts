@@ -156,8 +156,10 @@ function drawHusk(p: Pose): Frame {
   const [eb, ee] = intent(p.eye);
   const exx = Math.round(hx + 1.5), eyy = Math.round(hy);
   for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [2, -1], [-1, 1], [0, 1], [1, 1]]) if (head.isSet(exx + dx, eyy + dy)) f.a.px(exx + dx, eyy + dy, K('ink', 0));
-  f.glow(exx, eyy, ee, eb);
-  f.glow(exx + 1, eyy, p.eye > 0.45 ? ee : eb, eb);
+  // 2x2 lens, always at least mid-bright so it reads at 1x on dark floors
+  const lens = intent(Math.max(0.5, p.eye))[1];
+  f.glow(exx, eyy, lens); f.glow(exx + 1, eyy, lens); f.glow(exx, eyy + 1, intent(Math.max(0.3, p.eye * 0.8))[1]); f.glow(exx + 1, eyy + 1, intent(Math.max(0.3, p.eye * 0.8))[1]);
+  void ee; void eb;
   if (p.eye > 0.7) f.glow(exx - 1, eyy, intent(p.eye * 0.6)[1], eb);
 
   finish(f, { rim: K('ember', 4), rimGlow: true, shadow: { cx: 13 + p.bx * 0.7, cy: OY, rx: 8, ry: 2 } });

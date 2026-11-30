@@ -434,7 +434,7 @@ export class Player extends Actor {
           // body 'fire' (150 ms recoil lean) restarts on every shot; while moving fast the leg cycle wins (aim_run/strafe)
           if (this.speed < 40 && this.gun.msSinceShot < 150) { keys = ['fire', 'aim', 'idle']; t = this.gun.msSinceShot; }
           else if (this.speed < 12) keys = ['aim', 'idle'];
-          if (this.speed >= 12 && !(this.speed < 40 && this.gun.msSinceShot < 150)) {
+          else {
             const rel = Math.atan2(Math.sin(Math.atan2(this.vy, this.vx) - this.aim), Math.cos(Math.atan2(this.vy, this.vx) - this.aim));
             keys = Math.abs(rel) < 0.8 ? ['aim_run', 'run'] : Math.abs(rel) > 2.3 ? ['backpedal', 'run'] : rel > 0 ? ['strafeR', 'run'] : ['strafeL', 'run'];
           }

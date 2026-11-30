@@ -194,7 +194,7 @@ export class CrucibleSaint extends Enemy {
     if (this.phase === 'p1' && this.hp <= this.maxHp * SAINT.phase2At) {
       this.hp = Math.ceil(this.maxHp * SAINT.phase2At);
       if (this.state === 'windup' || this.state === 'active' || this.state === 'recover') this.cancelAttack(w);
-      this.setState('idle'); this.atk = null;
+      this.setState('spawn'); this.atk = null; // 'spawn' state: draw() plays animT (the non-loop phase2 transform) from frame 0
       this.phase = 'transition'; this.phaseMs = 0; this.seq = 0; this.exposedMs = 0;
       w.sfx('boss_phase', this.x, this.y); w.shake(0.7); w.hitstop(6);
       w.renderer.flash = 0.8;
@@ -205,9 +205,9 @@ export class CrucibleSaint extends Enemy {
     this.lastHp = this.hp;
     if (this.phase === 'intro') { this.brake(dt); this.physics(w, dt); if (this.phaseMs >= SAINT.introMs) { this.phase = 'p1'; this.phaseMs = 0; this.setState('idle'); this.cooldown = 600; w.sfx('boss_roar', this.x, this.y); this.log.push({ t: w.time, ev: 'p1' }); } return; }
     if (this.phase === 'transition') {
-      this.brake(dt); this.physics(w, dt);
+      this.brake(dt); this.physics(w, dt); this.animT += dt * 1000;
       if (Math.random() < dt * 40) w.particle(this.x + (Math.random() - 0.5) * 40, this.y - Math.random() * 60, 0, -60, 0.6, 0xf5822a, 2, { glow: true });
-      if (this.phaseMs >= SAINT.transitionMs) { this.phase = 'p2'; this.phaseMs = 0; this.cooldown = 500; w.sfx('boss_roar', this.x, this.y); this.log.push({ t: w.time, ev: 'p2' }); }
+      if (this.phaseMs >= SAINT.transitionMs) { this.setState('idle'); this.phase = 'p2'; this.phaseMs = 0; this.cooldown = 500; w.sfx('boss_roar', this.x, this.y); this.log.push({ t: w.time, ev: 'p2' }); }
       return;
     }
     const prev = this.state;
@@ -245,6 +245,12 @@ export class CrucibleSaint extends Enemy {
     if (d > 50 || far) this.steer(w, tx, ty, this.def.speed * (this.phase === 'p2' ? 1.3 : 1), dt, 3); else this.brake(dt);
   }
   combo2 = 0; waitMs = 0;
+  /** V-020: phase2 transform during the beat; in P2 every key resolves `<key>2` first (resolveAnim falls back) */
+  override animKeys(): string[] {
+    if (this.phase === 'transition') return ['phase2', 'idle2', 'idle'];
+    const k = super.animKeys();
+    return this.phase === 'p2' ? k.flatMap((x) => [x + '2', x]) : k;
+  }
   override tryAttack(w: World, a: EnemyAttack) {
     // boss attacks ignore range/tokens but keep the on-screen + cooldown rules
     if (this.cooldown > 0 || w.player!.dead) return false;

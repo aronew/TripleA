@@ -31,7 +31,7 @@ export function drawPlanet(ctx: Ctx2D, id: PlanetId, cx: number, cy: number, r: 
       // light from upper-left
       const lit = (-(x) * 0.6 - y * 0.8) / r + 0.5 - d / r * 0.5;
       let idx = Math.max(0, Math.min(3, Math.floor((lit + 0.6) * 2.5)));
-      const band = Math.sin((y / r) * 5 + Math.sin((x + rot) * 0.15)) > 0.75;
+      const band = Math.sin((y / r) * (r > 30 ? 3 : 5) + Math.sin((x + rot) * (r > 30 ? 0.06 : 0.15))) > 0.8;
       let col = band ? L.band : L.base[idx];
       if (id === 'ashkar' && ((x * 7 + y * 13 + Math.floor(rot)) % 23 === 0) && idx < 2) col = R.ember[5];
       if (d > r - 1) col = idx >= 2 ? L.base[3] : R.ink[0];

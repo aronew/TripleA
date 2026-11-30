@@ -104,3 +104,14 @@ All screens emit `{type:'close',screen}` when backed out.
 - `DialogueView.portraitId` + `mood`: the bust plays `talk` while text types, then shows `mood`.
 - Fixed: "ASH COREDASH" overlap with 2 Ember segments — `vitalsLayout(segs)` places the dash block after max(bar, label); gallery `hud-2seg`, test added (25 tests).
 - Gallery uses real art by default (`&art=0` for fallbacks).
+
+## M2 critic fixes (V-024/025/026) + tree labels (r11–r12)
+- V-024: all deck/menu screens (Armory, Shop, Forge, Hangar, Engineering, Medbay, Training, Journal, Map, Settings) are `opaque` and
+  `screenChrome` paints a solid ink backdrop once entered, so nothing beneath (dialogue, HUD, world) can ghost through. Remaining risk:
+  the game-side `src/game/flow/screens.ts` DialogueScreen is not ours — integration must pop it before pushing a deck screen.
+- V-025: floor title card always draws the full title (no typewriter reveal tied to world time); rules widen to the title. Verified in game
+  (`?scene=dungeon&planet=ashkar&floor=1`): "ASHKAR — STRATUM II" complete.
+- V-026: Summary has planet hero render, stat tiles, cause-of-death icon line, `moment` and `lore` fields (new optional SummaryView fields),
+  fixed-height KEPT/LOST columns (10 rows, "+N more"), and region labels. Death not driven in game (gallery-verified).
+- Upgrade trees: every node shows its name (truncated to column) and cost (or INSTALLED); unaffordable costs struck crimson.
+- Integration requests: fill `SummaryView.moment/lore/planetId`; compress the hub top-right status into one line (game-side).

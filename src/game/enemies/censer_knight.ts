@@ -5,7 +5,7 @@
  * lane charge (650 ms lane telegraph, 260 px/s for 0.5 s).
  */
 import { Enemy, type EnemyAttack, type EnemyDef } from './base';
-import type { World } from '../world';
+import type { World, DamageInfo } from '../world';
 import { placeShape } from '../../engine/shapes';
 import { enemyHit } from './ashkar';
 import { angDiff } from './patterns';
@@ -34,28 +34,21 @@ export class CenserKnight extends Enemy {
   get shieldUp() { return this.brokenMs <= 0 && !this.dead && this.state !== 'recover'; }
   /** does a shot travelling (vx,vy) arriving at this knight hit the shield face? */
   blocksFrom(vx: number, vy: number) { return this.shieldUp && Math.abs(angDiff(Math.atan2(-vy, -vx), this.facing)) < SHIELD_HALF; }
+  /** engine shield hook (world.damage): frontal hits are blocked; close frontal hits (melee/point blank) erode the guard */
+  override blocks(w: World, info: DamageInfo): boolean {
+    if (info.team !== 0 || !this.blocksFrom(info.dirX ?? 0, info.dirY ?? 0)) return false;
+    this.blocked++; this.blockFx = 120;
+    const p = w.player!;
+    if (p && Math.hypot(p.x - this.x, p.y - this.y) < 44) {
+      this.guard -= info.amount;
+      if (this.guard <= 0) { this.guard = GUARD_MAX; this.brokenMs = BREAK_MS; w.sfx('enemy_stagger', this.x, this.y); w.burst(this.x, this.y - 14, 18, 0xffe1a0, 140); if (this.state === 'windup' || this.state === 'active') this.cancelAttack(w); this.setState('stagger'); this.staggered = true; }
+    }
+    return true;
+  }
   override armored() { return this.state === 'windup' || this.state === 'active' || this.shieldUp; }
   override update(w: World, dt: number) {
-    // block incoming player bullets on the shield face (before world.stepProjectiles moves them into the hurtbox)
-    if (this.shieldUp) for (const p of w.projectiles) {
-      if (p.team !== 0 || p.dead || p.lob) continue;
-      const d = Math.hypot(p.x - this.x, p.y - 6 - (this.y - this.hurtY));
-      if (d > this.hurtR + p.r + 10 + Math.hypot(p.vx, p.vy) * dt) continue;
-      if (!this.blocksFrom(p.vx, p.vy)) continue;
-      p.dead = true; this.blocked++; this.blockFx = 120;
-      w.sfx('shield_block', p.x, p.y, { volume: 0.6 });
-      w.spark(p.x, p.y, -p.vx, -p.vy, 0, false);
-    }
     if (this.blockFx > 0) this.blockFx -= dt * 1000;
     if (this.brokenMs > 0) this.brokenMs -= dt * 1000;
-    // close frontal hits (melee / point blank) erode the guard; at 0 the shield breaks
-    if (this.hp < this.lastHp && this.shieldUp) {
-      const p = w.player!, fa = Math.atan2(p.y - this.y, p.x - this.x);
-      if (Math.hypot(p.x - this.x, p.y - this.y) < 44 && Math.abs(angDiff(fa, this.facing)) < SHIELD_HALF) {
-        this.guard -= this.lastHp - this.hp;
-        if (this.guard <= 0) { this.guard = GUARD_MAX; this.brokenMs = BREAK_MS; w.sfx('enemy_stagger', this.x, this.y); w.burst(this.x, this.y - 14, 18, 0xffe1a0, 140); if (this.state === 'windup') this.cancelAttack(w); this.setState('stagger'); this.staggered = true; }
-      }
-    }
     this.lastHp = this.hp;
     super.update(w, dt);
   }

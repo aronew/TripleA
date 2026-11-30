@@ -397,17 +397,17 @@ const hub = make({
   },
   voidPx(x, y) {
     // far backdrop: the planet Ashkar's limb hangs beyond the hull (west of the bridge), plus nebula + stars
-    const d = Math.hypot(x - 140, y - 520);
+    const d = Math.hypot(x - 170, y - 150);
     if (d < 260) {
       if (d > 257) return K('ember', 3);
-      const lit = (x - 140) + (y - 520) * 0.4 > 60;
+      const lit = (x - 170) + (y - 150) * 0.4 > 60;
       const band = Math.sin(y * 0.09 + Math.sin(x * 0.02) * 3) > 0.55;
       return lit ? (band ? K('ember', 2) : K('ember', 1)) : band ? K('ember', 0) : K('ink', 1);
     }
     if (d < 266) return dith(x, y, K('ink', 0), K('ember', 0), (266 - d) / 9);
     return stars(x, y, 17, 0.02) || (fbm(x, y, 80, 2) > 0.7 ? dith(x, y, K('ink', 0), K('ink', 1), 0.4) : K('ink', 0));
   },
-  voidEm(x, y) { const d = Math.hypot(x - 140, y - 520); return d < 260 && d > 254 ? K('ember', 1) : 0; },
+  voidEm(x, y) { const d = Math.hypot(x - 170, y - 150); return d < 260 && d > 254 ? K('ember', 1) : 0; },
   hazard: plasma,
   outer(x, v) { return (x % 24 === 0 || v % 10 === 0) ? K('ink', 1) : K('ink', 2); },
   face(f) {

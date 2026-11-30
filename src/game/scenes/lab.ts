@@ -53,9 +53,14 @@ export class LabScene implements Scene {
   panelOpen = false;
   lagHp = 100;
   uiTick = 0;
+  private leaving = false;
   get atmo() { return this.world.atmo!; }
 
-  enter(ctx: EngineContext) {
+  /** hub integration: when opened from the Training Deck, E / Esc returns to params.returnTo with params.arrival */
+  returnTo: { scene: string; arrival?: unknown } | null = null;
+  enter(ctx: EngineContext, params?: Record<string, unknown>) {
+    const rt = (params?.returnTo as string | undefined) ?? ctx.params.get('returnTo') ?? undefined;
+    this.returnTo = rt ? { scene: rt, arrival: params?.arrival ?? ctx.params.get('arrival') ?? undefined } : null;
     this.ctx = ctx;
     const map = labMap();
     map.props = dressMap(map); // env set dressing; solid props get colliders below
@@ -139,6 +144,12 @@ export class LabScene implements Scene {
     if (inp.pressed('devPanel')) this.togglePanel();
     if (inp.pressed('devHitbox')) this.world.debugHitboxes = !this.world.debugHitboxes;
     (['w1', 'w2', 'w3', 'w4', 'w5'] as const).forEach((k, i) => { if (inp.pressed(k)) this.player.setGun(GUN_ORDER[i]); });
+    if (this.returnTo && (inp.pressed('interact') || inp.pressed('pause')) && !this.leaving) {
+      this.leaving = true;
+      const r = this.returnTo;
+      void this.ctx.scenes.go(r.scene, { arrival: r.arrival });
+      return;
+    }
     if (frozen) return;
     // aim at mouse world pos
     const l = this.ctx.renderer.screenToLogical(inp.mouseX, inp.mouseY);
@@ -208,6 +219,7 @@ export class LabScene implements Scene {
       drawHUD(ctx, { hp: p.hp, maxHp: p.maxHp, lagHp: this.lagHp, ember: p.ember, emberMax: p.stats.emberMax, specialCost: 50, emberSegments: 4, // 2 segments overlaps the UI's 'ASH CORE'/'DASH' labels (reported to UI)
         dashCharges: p.dashCharges, dashMax: p.stats.dashCharges, dashRecharge: p.dashRecharge, statuses: p.statuses.list().map((s) => ({ ...s, kind: 'debuff' as const })),
         scrap: 0, ash: 0, weapon: p.gun.def.id as any, boss: getBossBar(w), device: this.ctx.input.device, time: w.time,
+        prompt: this.returnTo ? { action: 'interact', label: 'Leave Training Deck' } : null,
         // gun state for the UI weapon/heat stack (bottom-right)
         heat: p.gun.heat / p.gun.heatMax, overheated: p.gun.overheated, ventWindow: p.gun.def.sweet, vent: p.gun.vent ? p.gun.ventFrac : null,
         perfectVentT: p.buffs.filter((bf) => bf.id === 'damage').reduce((m, bf) => Math.max(m, bf.t), 0),

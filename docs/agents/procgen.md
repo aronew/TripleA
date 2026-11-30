@@ -149,6 +149,26 @@ Results:
 - All 500 seeds × 3 planets × 3 floors passed `validateMap` and the config checks. The suite took about 95 s.
 - A warm floor-1 map takes 17 ms on average. Under heavy contention from other agents (load around 18) it rose to 80–114 ms, so the perf assertion can fail on a busy machine.
 
+## Encounter pacing tuning (iteration 3)
+Planned kills per floor are measured with `node tools/gen-kills.mjs 60`. They count spawns from the encounter plans, excluding bosses and the altar ambush. Each cell is the average with [min–max] in brackets.
+
+| Floor | Ashkar before | Ashkar after | Ulun after | Verge after |
+|---|---|---|---|---|
+| f0 | 57 [34–91] | 47 [31–70] | 37 | 34 |
+| f1 | 99 [59–142] | 71 [49–93] | 62 | 57 |
+| f2 approach | 32 | 22 | 19 | 18 |
+
+Waves per fight dropped from 1.8–2.5 to about 1.5.
+
+Changes:
+- **Budget** is now (6 + 3·floor) + intensity × (12 + 3·floor), down from 4·floor and 14 + 4·floor.
+- **Single-wave fights:** side-branch fights, early fights (intensity below 0.4) and every small room get one wave.
+- **Three waves** only for large main-path rooms at intensity 0.75 or more on floor 1 and later.
+- **Caps per wave** are 4 / 6 / 8 enemies (small / medium / large), and swarm packs count toward that cap.
+- **Ember mites** now cost 1.5 and come in packs of 3–4.
+
+Integration saw about 180 kills, while the plans spawned about 99 (before this change). The difference has to come from runtime extras such as splitter children or summons, so the gameplay critic should check what the engine adds.
+
 ## Known defects
 - **Grid-slot layout.** Rooms sit on a coarse grid. Small rooms in wide slots leave dead void, which is visual only, and the overall silhouette can feel gridded.
 - **Combat still dominates the main path.** It is about 60–65% combat. There is no dedicated vignette or hallway room kind yet.

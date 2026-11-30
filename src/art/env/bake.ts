@@ -69,7 +69,8 @@ export function bakeMap(map: LogicalMap): RawLayers {
     if (!p) return;
     const wx = Math.round(pl.x * TILE + p.footprint.w * TILE / 2);
     const wy = Math.round(pl.y * TILE + Math.max(1, p.footprint.h) * TILE);
-    for (const l of p.lights) lights.push({ ...l, x: wx + l.x, y: wy + l.y });
+    if (!(map.biome === 'hub' && HUB.state === 0 && (pl.kind === 'console' || pl.kind === 'nav_table')))
+      for (const l of p.lights) lights.push({ ...l, x: wx + l.x, y: wy + l.y });
     if (p.tall) {
       uppers.push({ x: wx - p.ox, y: wy - p.oy, sortY: wy - (p.sortInset ?? 0), buf: p.buf, em: p.em, propIndex: i });
       if (p.shadow) propShadows.push({ wx: wx + p.shadow.dx, wy: wy + p.shadow.dy, rx: p.shadow.rx, ry: p.shadow.ry });

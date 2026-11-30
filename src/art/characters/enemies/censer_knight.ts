@@ -21,7 +21,7 @@ import {
 const W = 64, OX = 32, OY = 58;
 const IRON = R(['ink', 2], ['ember', 1], ['bone', 3]);
 const IRON_D = R(['ink', 1], ['ink', 3], ['ember', 0]);
-const SHIELD = R(['ink', 2], ['bone', 1], ['bone', 3]);
+const SHIELD = R(['ember', 1], ['bone', 2], ['bone', 4]);
 const CLOTH = R(['ink', 1], ['ink', 3], ['bone', 1]);
 const CHAIN = R(['ink', 2], ['steel', 0], ['steel', 2]);
 
@@ -119,6 +119,9 @@ function drawKnight(p: Pose): Frame {
     for (let k = -sh + 4; k < sh - 4; k += 5) L.px(Math.round(scx), Math.round(scy + k), SHIELD[0]);
     sEllipse(L, scx + 0.5, scy - 2, 1.6, 1.6, R(['bone', 2], ['bone', 4], ['bone', 5]));
   });
+  // forge sigil burned into the shield face: emissive ember cross + slots (reads on dark floors)
+  for (let k = -sh + 5; k < sh - 5; k++) { const x = Math.round(scx), y = Math.round(scy + k); if (shield.isSet(x, y) && Math.abs(k + 2) > 2) f.glow(x, y, heat(0.55)[1]); }
+  for (let k = -3; k <= 3; k++) { const x = Math.round(scx + k), y = Math.round(scy - 6); if (shield.isSet(x, y)) f.glow(x, y, heat(0.6)[1]); }
   // bright rim on the shield's front (right) edge: the "this blocks" read
   for (let y = 0; y < W; y++) {
     let edge = -1;
