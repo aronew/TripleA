@@ -83,3 +83,6 @@ Unknown ids must no-op (warn once). SFX ids (snake_case):
   boss bar, minimap, prompt and device glyphs.
 - Settings: `src/ui/settings.ts` (persisted `ashcircuit.settings`) exposes `settings.get()`, `settings.set(patch)` and `settings.onChange(cb)`.
   Fields: bus volumes, screenShake 0..1, reduceFlashes, damageNumbers, textScale 1|2, highContrastTelegraphs, aimAssist, keymap, padmap.
+
+### Audio ids added in wave 2 (twin-stick)
+`carbine_fire, carbine_alt, scatter_fire, scatter_alt, rail_fire, rail_charge, rail_beam, launcher_fire, launcher_detonate, arc_fire, arc_mine, shell_casing, overheat, vent, vent_perfect, ash_core_ability, melee_breaker, bullet_flyby, bullet_impact_metal, bullet_impact_stone, dropship_launch, dropship_land, gate_open, pickup_item_<rarity>`. Ambience beds: `bridge, hangar, forge, engineering, quarters, medbay, training`, plus the biomes. See docs/agents/audio.md.

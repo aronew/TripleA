@@ -120,3 +120,9 @@ vent during a vent, ability for the core move. Muzzle = hand anchor + aim × gun
 - Slam dodge sweep re-run at load ~19 showed hits at 125/150 ms leads — almost certainly rAF starvation delaying the probe's dash
   trigger (5 fps); not re-verified at low load.
 ## Queued (not started): atmosphere layer (env request: haze/dust warming near fire lights, light shafts, emissive glow within budget).
+
+## Enemy-AI requests (done)
+- `Actor.blocks?(world, info): boolean` — called in `world.damage` before any damage (not for ticks/falls) with `info.dirX/dirY` = hit
+  direction (from the source if absent). Return true to block: no damage, `DamageResult.blocked = true`, shield_block sfx + spark, 1-frame
+  hit-stop for player hits. Projectiles count a block as a hit (they stop unless piercing) — no need to delete bullets yourself.
+- Lab HUD passes `boss: getBossBar(world)`; the lab camera follows `getBossCinematic(world)` while it is non-null.

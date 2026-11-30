@@ -16,9 +16,9 @@ const key = (k, d) => p.evaluate(([k, d]) => window.__game.key(k, d), [k, d]);
 await p.mouse.move(900, 380);
 await p.evaluate(() => window.__game.timeScale(0.25));
 await p.mouse.down();
-for (const [k, tag] of [[null, 'fire'], ['KeyW', 'strafe'], ['KeyA', 'back']]) {
+for (const [k, tag] of [[null, 'fire'], ['KeyS', 'strafe'], ['KeyA', 'back']]) {
   if (k) await key(k, true);
-  await p.waitForTimeout(300);
+  await p.waitForTimeout(150);
   for (let i = 0; i < 2; i++) { await p.waitForTimeout(80); await shot(tag + i); }
   if (k) await key(k, false);
 }
@@ -29,7 +29,7 @@ await p.waitForTimeout(1500);
 await p.mouse.down({ button: 'right' }); await p.waitForTimeout(250); await p.mouse.up({ button: 'right' });
 for (let i = 0; i < 3; i++) { await p.waitForTimeout(90); await shot('alt' + i); }
 await p.waitForTimeout(800);
-await p.evaluate(() => { window.__game.player.ember = 100; });
+await p.evaluate(() => { try { window.__game.player.ember = 100; } catch {} }).catch(() => {});
 await key('KeyQ', true); await p.waitForTimeout(60); await key('KeyQ', false);
 for (let i = 0; i < 4; i++) { await p.waitForTimeout(110); await shot('ability' + i); }
 await b.close();
