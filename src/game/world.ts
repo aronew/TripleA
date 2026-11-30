@@ -163,7 +163,14 @@ export class World {
     const sp = this.rng.range(50, 80);
     this.shells.push({ x, y, z: 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: this.rng.range(50, 80), t: 0, rest: false, rot: 0 });
   }
-  muzzleFlash(x: number, y: number, aim: number, size: 'small' | 'big' | 'arc', core: number) {
+  muzzleFlash(x: number, y: number, aim: number, size: 'small' | 'big' | 'arc', core: number, arch?: string) {
+    // hunter-vfx muzzle sheet (16 dirs a<i>, origin = muzzle) when available
+    if (arch) {
+      const sh = getVfxSheet(`muzzle_${arch}`);
+      const gi = ((Math.round(aim / (Math.PI / 8)) % 16) + 16) % 16;
+      const an = sh.name.startsWith('TEMP:') ? null : sh.anims[`a${gi}`]?.side;
+      if (an) { this.fx.push({ b: an.frames.map((f) => ({ canvas: f as HTMLCanvasElement, ox: an.ox, oy: an.oy })), x, y, t: 0, frameMs: 35, layer: Layer.Over, glow: true, sortY: y }); this.flashes.push({ x, y, t: 0.05, r: size === 'big' ? 60 : 40, c: size === 'arc' ? core : 0xffd08a }); return; }
+    }
     const L = size === 'big' ? 9 : 6;
     const ca = Math.cos(aim), sa = Math.sin(aim);
     for (let i = 0; i < L; i++) this.particle(x + ca * i, y + sa * i, ca * 30, sa * 30, 0.05, i < 2 ? 0xffffff : size === 'arc' ? 0xa6f0f7 : 0xffe1a0, i < L / 2 ? 2 : 1, { drag: 0 });
@@ -208,6 +215,7 @@ export class World {
   }
 
   explode(x: number, y: number, r: number, dmg: number, kb: number, status?: StatusId, team: Team = 0) {
+    { const ex = this.vfx(r > 36 ? 'explosion_large' : 'explosion_small'); if (ex) this.addFx(ex, x, y, 55, Layer.Over); this.renderer.light(x, y, r * 2.5, 0xf5822a, 1.5); this.flashes.push({ x, y, t: 0.12, r: r * 3, c: 0xffb45c }); }
     this.sfx(r > 50 ? 'explosion_large' : 'explosion_small', x, y);
     this.ring(x, y, r, team === 0 ? 'player' : 'enemy');
     this.burst(x, y, 14, team === 0 ? 0xffb45c : 0xf5822a, 140);

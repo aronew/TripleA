@@ -178,6 +178,13 @@ function emblemGlyph(path: PathId, n: number): PixelCanvas {
 }
 
 function emblem(path: PathId, n = 16): PixelCanvas {
+  if (n >= 32) {
+    // hero size: integer 2× of the 16 px emblem keeps the authored pixel shapes intact
+    const b = emblem(path, 16);
+    const q = new PixelCanvas(32, 32);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) q.data[y * 32 + x] = b.data[(y >> 1) * 16 + (x >> 1)];
+    return q;
+  }
   const p = new PixelCanvas(n, n);
   medallion(p, n, PATH_COLOR[path]);
   const g = emblemGlyph(path, n);

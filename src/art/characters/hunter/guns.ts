@@ -83,6 +83,7 @@ function drawGun(a: GunArch, tier: number, ang: number, recoil: number, glow: nu
   const flip = ca < -0.01 ? -1 : 1;
   const W = S, H = S;
   const mat: (MatId | null)[] = new Array(W * H).fill(null);
+  const gxs = new Float32Array(W * H), gys = new Float32Array(W * H);
   const ps = parts(a, tier);
   // inverse-map each screen pixel into gun space (crisp native rotation)
   for (let y = 0; y < H; y++)
@@ -91,7 +92,7 @@ function drawGun(a: GunArch, tier: number, ang: number, recoil: number, glow: nu
       const gx = dx * ca + dy * sa + recoil, gy = (-dx * sa + dy * ca) * flip;
       for (let k = ps.length - 1; k >= 0; k--) {
         const [m, px, py, pw, ph] = ps[k];
-        if (gx >= px && gx < px + pw && gy >= py && gy < py + ph) { mat[y * W + x] = m; break; }
+        if (gx >= px && gx < px + pw && gy >= py && gy < py + ph) { mat[y * W + x] = m; gxs[y * W + x] = gx - px; gys[y * W + x] = gy - py; break; }
       }
     }
   const body = new PixelCanvas(W, H), emi = new PixelCanvas(W, H);
@@ -105,7 +106,15 @@ function drawGun(a: GunArch, tier: number, ang: number, recoil: number, glow: nu
       if (at(x, y - 1) !== m || at(x - 1, y) !== m) t = 2;
       else if (at(x, y + 1) !== m) t = 0;
       if (m === 'core') t = glow > 0.5 ? 2 : t === 0 ? 0 : 1;
-      const hex = RAMP[m][t];
+      let hex = RAMP[m][t];
+      const lx = Math.floor(gxs[y * W + x]), ly = Math.floor(gys[y * W + x]);
+      const interior = t === 1;
+      // material detail (round 2): panel seams on charcoal bodies, vent slots on ceramic, specular top edge on metal
+      if (m === 'body' && interior && lx % 4 === 3) hex = c('ink', 1);
+      if (m === 'body' && t === 2) hex = c('steel', 1);
+      if (m === 'ceramic' && interior && lx % 2 === 1) hex = c('bone', 2);
+      if (m === 'steel' && t === 2 && lx % 3 === 0) hex = c('steel', 4);
+      if (m === 'dark' && t === 2) hex = c('ink', 4);
       body.px(x, y, hex);
       if (m === 'core') emi.px(x, y, hex);
     }

@@ -112,7 +112,7 @@ export class AugmentScreen extends Screen<AugmentChoiceView> {
   draw(ctx: Ctx2D) {
     const v = this.view;
     const k = this.enter(0.3);
-    veil(ctx, 0.72 * k);
+    veil(ctx, 0.88 * k);
     const ts = settings.get().textScale;
     drawText(ctx, v.title ?? 'CHOOSE AN AUGMENT', SCREEN_W / 2, 22, { font: 'head', align: 'center', color: R.bone[5], shadow: true });
     if (v.source) drawText(ctx, v.source.toUpperCase(), SCREEN_W / 2, 38, { align: 'center', color: R.ember[5], tracking: 2 });
@@ -128,7 +128,7 @@ export class AugmentScreen extends Screen<AugmentChoiceView> {
       const f = i === this.list.index;
       const x = x0 + i * (cw + gap);
       let y = 62 + Math.round((1 - ki) * 30) - (f ? 4 : 0);
-      const h = 232;
+      const h = 196;
       if (this.chosen >= 0 && i !== this.chosen) { if (qa(1 - this.chosenT / 0.3, 3) <= 0) return; y += Math.round(this.chosenT * 40); }
       const r = { x, y, w: cw, h };
       this.rects[i] = r;
@@ -157,8 +157,8 @@ export class AugmentScreen extends Screen<AugmentChoiceView> {
       ty += 5;
       drawWrapped(ctx, o.desc, x + 9, ty, cw - 18, { color: R.bone[4], scale: ts });
       if (o.duoHint) {
-        const hy = y + h - 30;
-        fill(ctx, x + 5, hy, cw - 10, 24, R.ink[2]);
+        const hy = y + h - 34;
+        fill(ctx, x + 5, hy, cw - 10, 30, R.ink[2]);
         hline(ctx, x + 5, hy, cw - 10, R.void[3]);
         drawText(ctx, 'DUO', x + 9, hy + 3, { color: R.void[5], tracking: 1 });
         drawWrapped(ctx, o.duoHint, x + 9, hy + 12, cw - 18, { color: R.steel[3] });
@@ -170,11 +170,11 @@ export class AugmentScreen extends Screen<AugmentChoiceView> {
     // owned path tally
     if (v.owned) {
       let tx = 16;
-      drawText(ctx, 'BUILD', tx, 308, { color: R.steel[3], tracking: 1 }); tx += 34;
+      drawText(ctx, 'BUILD', tx, 284, { color: R.steel[3], tracking: 1 }); tx += 34;
       for (const p of Object.keys(PATH_COLOR) as Array<keyof typeof PATH_COLOR>) {
         const c = v.owned[p] ?? 0;
-        drawIcon(ctx, `path.${p}`, tx, 304, { dim: c === 0 });
-        drawText(ctx, `${c}`, tx + 18, 308, { color: c ? R.bone[5] : R.steel[1] });
+        drawIcon(ctx, `path.${p}`, tx, 280, { dim: c === 0 });
+        drawText(ctx, `${c}`, tx + 18, 284, { color: c ? R.bone[5] : R.steel[1] });
         tx += 32;
       }
     }

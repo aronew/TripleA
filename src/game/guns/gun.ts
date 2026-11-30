@@ -172,7 +172,7 @@ export class GunRuntime {
     this.recoil = Math.min(8, this.recoil + f.recoil);
     w.kick(-Math.cos(p.aim), -Math.sin(p.aim), f.kick);
     if (f.shake) w.shake(f.shake);
-    w.muzzleFlash(m.x, m.y, p.aim, f.muzzle ?? 'small', this.def.core);
+    w.muzzleFlash(m.x, m.y, p.aim, f.muzzle ?? 'small', this.def.core, this.def.id);
     for (let i = 0; i < (f.shells ?? 0); i++) w.ejectShell(p.x, p.y - 9, p.aim);
     w.sfx(f.sfx, p.x, p.y, { pitch: 0.96 + w.rng.next() * 0.08 });
     this.sinceShot = 0; this.shots++;

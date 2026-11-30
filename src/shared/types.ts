@@ -209,7 +209,7 @@ export interface StatBlock {
 /** Event-driven augment hooks executed by the combat system. */
 export type TriggerOn =
   | 'hit' | 'crit' | 'kill' | 'dash' | 'dashEnd' | 'special' | 'heavy' | 'light'
-  | 'damaged' | 'roomClear' | 'statusApplied' | 'perfectDodge';
+  | 'damaged' | 'roomClear' | 'statusApplied' | 'perfectDodge' | 'perfectVent' | 'overheat';
 
 export interface TriggerEffect {
   on: TriggerOn;
