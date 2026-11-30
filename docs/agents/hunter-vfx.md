@@ -148,3 +148,25 @@ Gallery: `/gallery/characters.html?section=npcs`, `?section=guns`, `?sheet=rook@
 - **Engine gun-layer verification (IN GAME, k1_fire1.png):** the engine now composites `rook@a<tier>` + `gun_<arch>_t<tier>` at ROOK_HAND_ANCHOR, plays muzzle_* and shell casings, and selects aim_run/backpedal/strafeR/strafeL/vent by aim-relative movement (player.ts:429–459).
   Firing is verified on screen: gun in hand, cyan muzzle flash, cyan tracers. Strafe, backpedal and vent are wired in code, but my captures failed to frame Rook (the camera doesn't keep the player centred), so they are NOT yet visually verified in game. They are verified in the gallery only.
 - **Not done:** a usable Unsighted character crop comparison. The automatic crop missed the character, so it needs a manual crop region.
+
+## UI art API (for the UI agent)
+```ts
+import { getRookPreview, getWeaponIcon, getPortraitSheet, PORTRAIT_IDS } from '@/art/characters';
+getRookPreview(armorTier: 0|1|2, weaponArch: 'carbine'|'scatter'|'rail'|'launcher'|'arc'|null, weaponTier: 0|1, facing?: Facing): HTMLCanvasElement // 48x48, cached
+getWeaponIcon(arch, tier, size = 48): { canvas, emissive }   // native 2x-detail render, tilted 20°, tier 1 = attachments + lit core
+getPortraitSheet(id) / getCharacterSheet('portrait_<id>')     // 48x48 dialogue bust, faces right (mirror for a right-side box)
+```
+- The preview composites body + armour + gun with the engine's rules (gun behind the body when facing up), with emissive merged in. Upscale it by an integer factor with nearest sampling.
+- Portrait ids: `rook, maren, cinder, ilo, okoro, juno, survivor_a, survivor_b, survivor_c`. Anims (facing 'side'): `neutral` (1 frame), `talk` (2 frames × 140 ms loop), `happy`, `angry`, `sad`. Origin is the top-left. Glowing bits (Rook's visor, goggles, the codex, the forge arm) are in the emissive layer.
+- Gallery: `/gallery/characters.html?section=ui`.
+
+## Gap-closing round (in game, clipped at Rook's live screen position: tools/hunter-vfx-ingame3.mjs → k4_review.png)
+- Screen position = (player − world.camera) × 2 + (640, 360). The script clips 240×200 there.
+- **Verified in game:** fire, strafe (firing while moving across the aim), backpedal (moving away from the aim, legs reversed, cloak trailing forward), alt-fire (heavier flash + tracer), and the vent pose (gun lowered, heat bar draining).
+- The first attempt strafed up into the north wall console, so only the engine's correct cyan x-ray outline showed. The test now strafes down.
+- **Defects found (engine side):** (1) `vent_steam` is never spawned on vent, so the vent has no steam. (2) The Q ability plays my `ability` anim, but the gun overlay and a white blade-like line draw over it, and `core_burst` is never spawned.
+  Request: spawn `vent_steam` at the muzzle on the vent's 'active' frame and `core_burst` at Rook's feet on ability 'active'. Hide the gun overlay during `ability` (the arms are flung wide).
+- The page dies (window.__game lost) on some runs, from HMR reloads while other agents edit, so the capture script needs retries.
+- **Unsighted comparison** (k4_vs_unsighted.png, unsighted_02.jpg Alma crop at matched scale): Rook and Alma are the same on-screen size (about 26–30 px) and both read instantly.
+  Alma has more value variety in the body (white hair, blue suit, skin), while Rook's lower body is the weakest part (charcoal). Unsighted_01 (menu portrait) was the reference for the portraits.
+- **Portraits critique:** next to Unsighted's hand-painted bust, ours are template faces built from shaded ellipses. They have distinct hair, skin, accessories and 5 expressions, but less painterly detail. Fixed: Rook's portrait now has the hood peak, cowl and ceramic pauldrons (it read as a round helmet), and survivor_a's long hair no longer wraps under the chin like a beard.

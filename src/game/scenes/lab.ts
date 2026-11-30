@@ -17,7 +17,15 @@ import { totalMs } from '../weapons/types';
 import { BLADE } from '../weapons/blade';
 import { GUN_ORDER } from '../guns/defs';
 import { computeBuild } from '../../systems';
+import { Atmosphere } from '../atmosphere';
 import { getBossBar, getBossCinematic } from '../bosses';
+import { getGunSheet, gunDirIndex } from '../../art/characters/hunter/guns';
+
+const ALT_NAME: Record<string, string> = { carbine: 'Burst', scatter: 'Slug', rail: 'Lance Beam', launcher: 'Remote Charge', arc: 'Arc Mine' };
+/** HUD weapon render: the gun sheet's right-facing hold frame */
+function gunHudRender(arch: string, tier: number): HTMLCanvasElement | null {
+  try { const a = getGunSheet(arch as any, tier).anims[`a${gunDirIndex(0)}`]?.side; return (a?.frames[0] as HTMLCanvasElement) ?? null; } catch { return null; }
+}
 
 export function labMap(): LogicalMap {
   const w = 40, h = 24;
@@ -45,6 +53,7 @@ export class LabScene implements Scene {
   panelOpen = false;
   lagHp = 100;
   uiTick = 0;
+  atmo!: Atmosphere;
 
   enter(ctx: EngineContext) {
     this.ctx = ctx;
@@ -67,6 +76,7 @@ export class LabScene implements Scene {
       { x: 20 * TILE, y: 18 * TILE, radius: 90, color: 0x9a6ad0, intensity: 0.35 },
     ];
     // exposure: the env ambient is a hue; normalise so the brightest channel is ~0.78 (lit areas go >1 via lights)
+    this.atmo = new Atmosphere(this.mapLights as any);
     // static (non-flickering) map lights are baked once; flickering ones stay per-frame
     ctx.renderer.setStaticLights(this.mapLights.filter((l) => (l.flicker ?? 0) < 0.06), map.w * TILE, map.h * TILE);
     this.mapLights = this.mapLights.filter((l) => (l.flicker ?? 0) >= 0.06);
@@ -84,6 +94,7 @@ export class LabScene implements Scene {
     this.world.camera.snap(this.player.x, this.player.y);
     this.applySettings();
     settings.onChange(() => this.applySettings());
+    // mirror bus volumes from settings
     try { audio.music('lab'); audio.ambience('lab'); } catch { /* optional */ }
     this.buildPanel();
     this.exposeDebug();
@@ -92,6 +103,7 @@ export class LabScene implements Scene {
   applySettings() {
     const s = settings.get();
     this.world.camera.shakeScale = s.screenShake;
+    try { for (const [bus, v] of Object.entries(s.volumes)) audio.setBusVolume(bus as any, v); } catch { /* */ }
     const km: Record<string, string[]> = {};
     // UI BindAction names -> engine actions (Direction v2: light=fire, heavy=alt, special=core)
     const map: Record<string, string> = { moveUp: 'up', moveDown: 'down', moveLeft: 'left', moveRight: 'right', light: 'fire', heavy: 'alt', special: 'core' };
@@ -154,16 +166,37 @@ export class LabScene implements Scene {
     const v = w.camera.view();
     for (const u of this.uppers) if (u.x < v.x + LOGICAL_W + 32 && u.x + u.canvas.width > v.x - 32 && u.y < v.y + LOGICAL_H + 64 && u.y + u.canvas.height > v.y - 32) R.drawSprite(u.canvas, u.emissive ?? null, u.x, u.y, { sortY: u.sortY, noOcclude: !u.emissive });
     for (const L of this.mapLights) R.light(L.x, L.y, L.radius, L.color, L.intensity * (1 - (L.flicker ?? 0) * (0.5 + 0.5 * Math.sin(R.time * 9 + L.x))));
+    this.atmo.update(realDt, v.x, v.y);
+    this.atmo.draw(R, settings.get().reduceFlashes);
     w.render(alpha);
     const p = this.player;
     R.lowHp = p.hp / p.maxHp < 0.3 && !p.dead ? 1 : 0;
     R.slow = this.ctx.loop.slowActive ? 1 : 0;
     R.flash *= 0.8;
     try { audio.setListener(p.x, p.y); } catch { /* */ }
+    this.audioTick(realDt);
     // UI canvas redraw + upload at 30 Hz (halves the per-frame texture upload on software GL)
     if ((this.uiTick = (this.uiTick + 1) % 2) === 0 || this.panelOpen) { this.drawUi(v.x, v.y); R.uiDirty = true; }
     R.render(v.x, v.y);
     if (this.panelOpen) this.updatePanel();
+  }
+
+  private intensity = 0; private lowHpT = 0;
+  /** audio integration (docs/agents/audio.md): intensity heuristic, low_hp loop, enemy bullet fly-bys */
+  private audioTick(dt: number) {
+    const w = this.world, p = this.player;
+    const alive = w.enemies().length;
+    const recent = w.stats.log.filter((l) => w.time - l.t < 3).length > 0 || w.time - p.lastHitT < 3 ? 1 : 0;
+    const elite = w.enemies().some((e: any) => e.heavy);
+    const target = Math.max(0, Math.min(1, 0.15 * alive + 0.3 * recent + (elite ? 0.3 : 0)));
+    this.intensity += Math.sign(target - this.intensity) * Math.min(Math.abs(target - this.intensity), 0.5 * dt);
+    try { audio.setIntensity(this.intensity); } catch { /* */ }
+    this.lowHpT -= dt;
+    if (!p.dead && p.hp / p.maxHp < 0.25 && this.lowHpT <= 0) { w.sfx('low_hp'); this.lowHpT = 1.2; }
+    for (const q of w.projectiles) {
+      if (q.team !== 1 || (q as any).flyby) continue; // pooled objects: spawnProjectile resets the flag
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 40) { (q as any).flyby = true; w.sfx('bullet_flyby', q.x, q.y); }
+    }
   }
 
   drawUi(vx: number, vy: number) {
@@ -173,28 +206,15 @@ export class LabScene implements Scene {
     if (this.panelOpen) for (const a of w.actors) if (a instanceof TrainingDummy && !a.dead) {
       drawText(ctx, `DPS ${a.dps(w.time).toFixed(0)}`, Math.round(a.x - vx), Math.round(a.y - vy - 44), { align: 'center', outline: true, color: '#6c84a6' });
     }
-    // diegetic heat / vent bar under Rook (TEMP until the UI agent's HUD has a heat widget)
-    {
-      const g = p.gun, bx = Math.round(p.x - vx - 10), by = Math.round(p.y - vy + 5);
-      if (g.heat > 1 || g.vent) {
-        ctx.fillStyle = '#04060b'; ctx.fillRect(bx - 1, by - 1, 22, 4);
-        if (g.vent) {
-          const s0 = g.def.sweet[0] * 20, s1 = g.def.sweet[1] * 20;
-          ctx.fillStyle = '#126c8c'; ctx.fillRect(bx + s0, by, s1 - s0, 2);
-          ctx.fillStyle = g.vent.tried ? '#5f554b' : '#e8feff'; ctx.fillRect(bx + Math.round(g.ventFrac * 20), by - 1, 1, 4);
-        } else {
-          const f = g.heat / g.heatMax;
-          ctx.fillStyle = f > 0.8 ? '#f5822a' : '#4f9e8f'; ctx.fillRect(bx, by, Math.max(1, Math.round(f * 20)), 2);
-        }
-      }
-      const lv = g.lastVentResult;
-      if (lv && w.time - lv.t < 0.6) drawText(ctx, lv.perfect ? 'PERFECT VENT' : 'JAM', bx + 10, by + 4, { align: 'center', outline: true, color: lv.perfect ? '#a6f0f7' : '#8c7f6c' });
-    }
     this.lagHp += (p.hp - this.lagHp) * 0.05;
     try {
-      drawHUD(ctx, { hp: p.hp, maxHp: p.maxHp, lagHp: this.lagHp, ember: p.ember, emberMax: p.stats.emberMax, specialCost: 50, emberSegments: 2,
+      drawHUD(ctx, { hp: p.hp, maxHp: p.maxHp, lagHp: this.lagHp, ember: p.ember, emberMax: p.stats.emberMax, specialCost: 50, emberSegments: 4, // 2 segments overlaps the UI's 'ASH CORE'/'DASH' labels (reported to UI)
         dashCharges: p.dashCharges, dashMax: p.stats.dashCharges, dashRecharge: p.dashRecharge, statuses: p.statuses.list().map((s) => ({ ...s, kind: 'debuff' as const })),
-        scrap: 0, ash: 0, weapon: p.gun.def.id as any, boss: getBossBar(w), device: this.ctx.input.device, time: w.time });
+        scrap: 0, ash: 0, weapon: p.gun.def.id as any, boss: getBossBar(w), device: this.ctx.input.device, time: w.time,
+        // gun state for the UI weapon/heat stack (bottom-right)
+        heat: p.gun.heat / p.gun.heatMax, overheated: p.gun.overheated, ventWindow: p.gun.def.sweet, vent: p.gun.vent ? p.gun.ventFrac : null,
+        perfectVentT: p.buffs.filter((bf) => bf.id === 'damage').reduce((m, bf) => Math.max(m, bf.t), 0),
+        gunRender: gunHudRender(p.gun.def.id, p.gunTier), gunName: p.gun.def.name, altName: ALT_NAME[p.gun.def.id], altCooldown: p.gun.altCooldownFrac });
     } catch (e) {
       ctx.fillStyle = '#b7243a'; ctx.fillRect(8, 8, Math.round(100 * p.hp / p.maxHp), 4);
       ctx.fillStyle = '#f5822a'; ctx.fillRect(8, 14, Math.round(100 * p.ember / p.stats.emberMax), 2);

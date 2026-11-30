@@ -39,6 +39,8 @@ export class GunRuntime {
   private rate(f: FireDef) { return f.rate * (this.st.fireRate ?? 1); }
 
   get ventFrac() { return this.vent ? Math.min(1, this.vent.t / this.vent.dur) : 0; }
+  /** 0..1 alt cooldown remaining (shared fire cooldown while the last shot was an alt) */
+  get altCooldownFrac() { return this.cd > 0 ? Math.min(1, this.cd * this.rate(this.def.alt)) : 0; }
   get msSinceShot() { return this.sinceShot * 1000; }
   get firingRecently() { return this.sinceShot < 0.45 || this.chargeMs >= 0; }
 
@@ -124,6 +126,7 @@ export class GunRuntime {
         }
         if (!held && this.chargeMs >= 0) {
           const ms = this.chargeMs; this.chargeMs = -1;
+          w.sfxStop('rail_charge');
           if (ms >= f.charge!.minMs) { this.fireBeam(w, p, f, Math.min(1, ms / f.charge!.ms)); this.cd = 1 / this.rate(f); }
           return true;
         }
@@ -181,7 +184,7 @@ export class GunRuntime {
     if (f.shake) w.shake(f.shake);
     w.muzzleFlash(m.x, m.y, p.aim, f.muzzle ?? 'small', this.def.core, this.def.id);
     for (let i = 0; i < (f.shells ?? 0); i++) w.ejectShell(p.x, p.y - 9, p.aim);
-    w.sfx(f.sfx, p.x, p.y, { pitch: 0.96 + w.rng.next() * 0.08 });
+    w.sfx(f.sfx, undefined, undefined, { pitch: 0.96 + w.rng.next() * 0.08 }); // player-centric: non-spatial
     this.sinceShot = 0; this.shots++;
   }
 
@@ -257,7 +260,7 @@ export class GunRuntime {
       from = nx;
     }
     this.beamTarget = { x: best.x, y: best.y - best.hurtY }; this.beamVisual = 0.1;
-    if (this.shots++ % 2 === 0) w.sfx(f.sfx, p.x, p.y, { volume: 0.6 });
+    this.shots++; w.sfx(f.sfx, undefined, undefined, { volume: 0.6 }); // arc_fire per ~100 ms tick while held
     w.renderer.light(m.x, m.y, 40, 0x4fd2e6, 0.8);
   }
 

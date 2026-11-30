@@ -78,17 +78,17 @@ function parts(a: GunArch, tier: number): Part[] {
   }
 }
 
-function drawGun(a: GunArch, tier: number, ang: number, recoil: number, glow: number): { body: PixelCanvas; emi: PixelCanvas } {
+function drawGun(a: GunArch, tier: number, ang: number, recoil: number, glow: number, scale = 1, size = S): { body: PixelCanvas; emi: PixelCanvas } {
   const ca = Math.cos(ang), sa = Math.sin(ang);
   const flip = ca < -0.01 ? -1 : 1;
-  const W = S, H = S;
+  const W = size, H = size, OC = size / 2 - (scale > 1 ? 4 : 0);
   const mat: (MatId | null)[] = new Array(W * H).fill(null);
   const gxs = new Float32Array(W * H), gys = new Float32Array(W * H);
   const ps = parts(a, tier);
   // inverse-map each screen pixel into gun space (crisp native rotation)
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
-      const dx = x + 0.5 - O, dy = y + 0.5 - O;
+      const dx = (x + 0.5 - OC) / scale, dy = (y + 0.5 - size / 2) / scale;
       const gx = dx * ca + dy * sa + recoil, gy = (-dx * sa + dy * ca) * flip;
       for (let k = ps.length - 1; k >= 0; k--) {
         const [m, px, py, pw, ph] = ps[k];
@@ -156,4 +156,13 @@ export function getGunSheet(a: GunArch, tier = 0): BakedSheet {
 /** helper: index for an aim angle */
 export function gunDirIndex(aimRad: number): number {
   return ((Math.round((aimRad / (Math.PI * 2)) * GUN_DIRS) % GUN_DIRS) + GUN_DIRS) % GUN_DIRS;
+}
+
+/**
+ * Large weapon render icon for Armory/Forge UI: natively rasterised at 2x detail (not pixel-doubled), tilted 20° up,
+ * returns { canvas, emissive } of size x size (default 48). Tier 1 shows attachments + a lit core.
+ */
+export function getWeaponIcon(a: GunArch, tier = 0, size = 48): { canvas: HTMLCanvasElement; emissive: HTMLCanvasElement } {
+  const g = drawGun(a, tier, -0.35, 0, tier >= 1 ? 1 : 0, a === 'rail' ? 1.6 : 2, size);
+  return { canvas: g.body.toCanvas(), emissive: g.emi.toCanvas() };
 }

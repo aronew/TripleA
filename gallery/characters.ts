@@ -11,7 +11,7 @@
  *   ?ov=<scale>                   overview scale (default 2)
  */
 import type { BakedAnim, BakedSheet, Facing } from '@/shared/types';
-import { getCharacterSheet, listCharacterSheets, getGunSheet, GUN_ARCHES } from '@/art/characters';
+import { getCharacterSheet, listCharacterSheets, getGunSheet, GUN_ARCHES, getPortraitSheet, PORTRAIT_IDS, getWeaponIcon, getRookPreview } from '@/art/characters';
 import { getVfxSheet } from '@/art/vfx';
 import { RAMPS } from '@/art/core/palette';
 import { hash2 } from '@/art/core/pixel';
@@ -37,7 +37,7 @@ const link = (over: Record<string, string>) => {
 };
 document.getElementById('sheets')!.innerHTML = listCharacterSheets().filter((n) => n.startsWith('rook') || n.startsWith('npc_'))
   .map((n) => `<a class="${n === sheetName ? 'on' : ''}" href="${link({ sheet: n, anim: 'idle' })}">${n}</a>`).join('') +
-  ['all', 'live', 'contact', 'overview', 'mock', 'guns', 'npcs'].map((s) => `<a class="${s === section ? 'on' : ''}" href="${link({ section: s })}">[${s}]</a>`).join('');
+  ['all', 'live', 'contact', 'overview', 'mock', 'guns', 'npcs', 'ui'].map((s) => `<a class="${s === section ? 'on' : ''}" href="${link({ section: s })}">[${s}]</a>`).join('');
 document.getElementById('anims')!.innerHTML = animKeys.map((k) => `<a class="${k === animKey ? 'on' : ''}" href="${link({ anim: k })}">${k}</a>`).join('');
 
 // ---------------------------------------------------------------- floor backdrop (logical px)
@@ -199,6 +199,18 @@ if (section === 'npcs') {
     const sh = getCharacterSheet(n);
     for (const k of ['idle', 'talk']) for (const f of ['down', 'side'] as Facing[]) { const a = sh.anims[k]?.[f]; if (a) liveCell(r, a, 3, `${n.slice(4)} ${k} ${f}`); }
   }
+}
+
+if (section === 'ui') {
+  // portraits (all expressions, 3x), weapon icons (2x), Rook loadout previews (3x)
+  h2('dialogue portraits — neutral / talk / happy / angry / sad (3x)');
+  for (const id of PORTRAIT_IDS) { const r = row(); const ps = getPortraitSheet(id)!; for (const k of ['neutral', 'talk', 'happy', 'angry', 'sad']) liveCell(r, ps.anims[k].side!, 3, `${id} ${k}`); }
+  h2('weapon icons (48px, 2x)');
+  const ri = row();
+  for (const a of GUN_ARCHES) for (const t of [0, 1]) { const ic = getWeaponIcon(a, t); const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96; const x = cv.getContext('2d')!; x.imageSmoothingEnabled = false; x.fillStyle = RAMPS.ink[2]; x.fillRect(0, 0, 96, 96); x.drawImage(ic.canvas, 0, 0, 96, 96); const d = document.createElement('div'); d.className = 'cell'; d.appendChild(cv); d.append(`${a} t${t}`); ri.appendChild(d); }
+  h2('getRookPreview(armorTier, gun, gunTier, facing) (3x)');
+  const rp = row();
+  for (const [at, g, gt, f] of [[0, 'carbine', 0, 'down'], [1, 'scatter', 1, 'downSide'], [2, 'rail', 1, 'side'], [2, 'launcher', 0, 'down'], [1, 'arc', 1, 'up']] as const) { const pv = getRookPreview(at, g, gt, f); const cv = document.createElement('canvas'); cv.width = 144; cv.height = 144; const x = cv.getContext('2d')!; x.imageSmoothingEnabled = false; x.fillStyle = RAMPS.ink[2]; x.fillRect(0, 0, 144, 144); x.drawImage(pv, 0, 0, 144, 144); const d = document.createElement('div'); d.className = 'cell'; d.appendChild(cv); d.append(`a${at} ${g} t${gt} ${f}`); rp.appendChild(d); }
 }
 
 if (section === 'guns') {

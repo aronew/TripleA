@@ -21,6 +21,10 @@ import { bakeNpcSheet, NPC_NAMES } from './npcs';
 import { getGunSheet, GUN_ARCHES, type GunArch } from './hunter/guns';
 export { getGunSheet, gunDirIndex, GUN_MUZZLE, GUN_ARCHES } from './hunter/guns';
 export { ROOK_HAND_ANCHOR, ROOK_CORE_OFFSET } from './hunter';
+export { getRookPreview } from './hunter/preview';
+export { getWeaponIcon } from './hunter/guns';
+export { getPortraitSheet, PORTRAIT_IDS } from './npcs/portraits';
+import { getPortraitSheet, PORTRAIT_IDS } from './npcs/portraits';
 
 type SheetGetter = (id: string) => BakedSheet | null;
 
@@ -46,6 +50,7 @@ export function getCharacterSheet(name: string): BakedSheet {
   if (name === 'hunter') sheet = bakeHunterSheet();
   else if (name === 'rook' || name.startsWith('rook@a')) sheet = bakeRookSheet(name === 'rook' ? 0 : Math.max(0, Math.min(2, +name.slice(6) || 0)), name);
   else if (name.startsWith('npc_')) sheet = bakeNpcSheet(name);
+  else if (name.startsWith('portrait_')) sheet = getPortraitSheet(name.slice(9));
   else if (name.startsWith('gun_')) { const [, a, t] = name.split('_'); if ((GUN_ARCHES as string[]).includes(a)) sheet = getGunSheet(a as GunArch, +(t?.slice(1) ?? 0) || 0); }
   if (!sheet) {
     const eg = enemyGetter();
@@ -62,7 +67,7 @@ export function getCharacterSheet(name: string): BakedSheet {
 
 /** All sheet names known to this registry (used by galleries). */
 export function listCharacterSheets(): string[] {
-  const out = ['rook', 'rook@a1', 'rook@a2', 'hunter', ...NPC_NAMES];
+  const out = ['rook', 'rook@a1', 'rook@a2', 'hunter', ...NPC_NAMES, ...PORTRAIT_IDS.map((i) => 'portrait_' + i)];
   for (const m of Object.values(enemyMods)) if (typeof m.listEnemySheets === 'function') out.push(...m.listEnemySheets());
   for (const m of Object.values(bossMods)) if (typeof m.listBossSheets === 'function') out.push(...m.listBossSheets());
   return out;

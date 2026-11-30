@@ -126,3 +126,13 @@ vent during a vent, ability for the core move. Muzzle = hand anchor + aim × gun
   direction (from the source if absent). Return true to block: no damage, `DamageResult.blocked = true`, shield_block sfx + spark, 1-frame
   hit-stop for player hits. Projectiles count a block as a hit (they stop unless piercing) — no need to delete bullets yourself.
 - Lab HUD passes `boss: getBossBar(world)`; the lab camera follows `getBossCinematic(world)` while it is non-null.
+
+## HUD / audio / atmosphere (wave 2)
+- Lab HUD passes heat, overheated, ventWindow, vent, perfectVentT, gunRender (gun sheet right-facing hold frame), gunName, altName,
+  altCooldown → the UI weapon/heat stack. Placeholder heat bar removed. emberSegments 4 (the UI's 2-segment layout overlaps
+  'ASH CORE'/'DASH' labels — UI integration request).
+- Audio per docs/agents/audio.md: unlock on first pointer/key (main.ts), setListener each frame, intensity heuristic eased at 0.5/s,
+  low_hp every 1.2 s under 25 % HP, bullet_flyby for enemy shots within 40 px (once per shot), rail_charge / blade_charge stopped on
+  release (`world.sfxStop`), arc_fire per beam tick, player gun sounds non-spatial, bus volumes mirrored from settings.
+- `src/game/atmosphere.ts`: ~70 drifting dust motes (warm to ember near warm lights) + up to 4 additive light shafts under strong warm map
+  lights (sway off with reduceFlashes). Emissive bloom remains a `?perf=high` feature (extra pass) to protect the 60 fps default budget.

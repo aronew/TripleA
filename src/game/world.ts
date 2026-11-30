@@ -108,6 +108,7 @@ export class World {
   sfx(id: string, x?: number, y?: number, opts: { pitch?: number; volume?: number } = {}) {
     try { audio.play(id, { x, y, ...opts }); } catch { /* audio optional */ }
   }
+  sfxStop(id: string, fadeMs = 80) { try { (audio as any).stop?.(id, fadeMs); } catch { /* optional */ } }
   hitstop(frames: number) { this.loop.hitstop(frames); }
   kick(dx: number, dy: number, px: number) { this.camera.kick(dx, dy, px); }
   shake(a: number) { this.camera.shake(a); }
