@@ -108,3 +108,15 @@ vent during a vent, ability for the core move. Muzzle = hand anchor + aim × gun
 - `tools/engine-guns.mjs [prefix] [ids]` — per gun: primary + alt at a target group, screenshots + heat/shots/damage.
 - `tools/engine-bullets.mjs` — 250 live projectiles + 10 enemies, fps + loadavg + step/render ms.
 - M1 probes: NOTE LMB is now fire; melee moved to F, so older critic probes that click LMB for the Sabre now test the carbine.
+
+## Wave-2 measurements & critique
+- Gun probe (captures/engine/g1_sheet.png, g2_sheet.png, g3_sheet.png): all five guns fire, heat/vent, damage (primary+alt dealt 91–255 on a 5-enemy group).
+  R1: tracers invisible, arc beam too short-lived, tick numbers spammed → 2 px tracers, 0.11 s arcs, tick numbers merge per target.
+  R2: camera kick spring exploded under slow frames (view jumped hundreds of px) → semi-implicit 1/240 s substeps + 10 px clamp (unit test).
+  R3: Rook holds the art gun layer, aims/strafes, muzzle_<arch> VFX + explosion VFX in; launcher landing telegraph dimmed.
+- Bullets (tools/engine-bullets.mjs, 220–260 live projectiles + 10 enemies): machine loadavg was 12–17 from other agents during every
+  run, so absolute fps (13–15) is not meaningful; same-session comparison: 260 bullets cost 0.89× the no-bullet fps after cutting to one
+  quad per projectile (was 2–3). Needs a re-run on a quiet box.
+- Slam dodge sweep re-run at load ~19 showed hits at 125/150 ms leads — almost certainly rAF starvation delaying the probe's dash
+  trigger (5 fps); not re-verified at low load.
+## Queued (not started): atmosphere layer (env request: haze/dust warming near fire lights, light shafts, emissive glow within budget).

@@ -117,7 +117,7 @@ export class StarChartScreen extends Screen<StarChartView> {
       const sel = p.id === this.planet().id;
       for (let a = 0; a < 360; a += 1.2) {
         const ar = (a * Math.PI) / 180;
-        if (Math.floor(a / 1.2) % (sel ? 2 : 3) !== 0) continue;
+        if (Math.floor(a / 1.2) % (sel ? 1 : 2) !== 0) continue;
         fill(ctx, Math.round(cx + Math.cos(ar) * o.a * k), Math.round(cy + Math.sin(ar) * o.b * k), 1, 1, sel ? R.teal[4] : p.unlocked ? R.steel[2] : R.void[3]);
       }
       const ang = o.ph + t * 0.05;
