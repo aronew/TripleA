@@ -3,7 +3,7 @@ import { generateFloor, mapHash, floorConfig, validateMap } from '@/gen';
 import { Cell, type PlanetId } from '@/shared/types';
 
 const PLANETS: PlanetId[] = ['ashkar', 'ulun', 'verge'];
-const N = Number(process.env.GEN_SEEDS ?? 500);
+const N = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.GEN_SEEDS ?? 500);
 
 describe('floor generation', () => {
   it('is deterministic (same seed -> identical hash, numeric == string seed)', () => {

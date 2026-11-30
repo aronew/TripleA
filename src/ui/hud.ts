@@ -86,7 +86,7 @@ export function drawHUD(ctx: Ctx2D, hud: HudView): void {
   if (low) lowHpEdge(ctx, hud.time, reduce);
   drawVitals(ctx, hud, reduce, low);
   drawStatuses(ctx, hud.statuses, 44, 302);
-  if (hud.objective) drawObjective(ctx, hud.objective, tracker.objectiveT);
+  if (hud.objective) drawObjective(ctx, hud.objective, tracker.objectiveT, hud.boss ? 50 : 8);
   if (hud.boss) drawBossBar(ctx, hud.boss, hud.time, reduce);
   let ry = 8;
   if (hud.minimap) { drawMinimap(ctx, hud.minimap, SCREEN_W - 8 - 108, 8, 108, 68, hud.time); ry = 80; }
@@ -280,10 +280,10 @@ export function drawStatuses(ctx: Ctx2D, list: StatusView[], x: number, y: numbe
 
 // ---------------------------------------------------------------- objective
 
-function drawObjective(ctx: Ctx2D, text: string, t: number) {
+function drawObjective(ctx: Ctx2D, text: string, t: number, y = 8) {
   const k = ease.out(t / 0.3);
-  const x = 8 - Math.round((1 - k) * 12), y = 8;
-  const lines = wrapText(text, 240);
+  const x = 8 - Math.round((1 - k) * 12);
+  const lines = wrapText(text, y > 8 ? 150 : 240);
   const w = Math.max(...lines.map((l) => measureText(l))) + 22;
   veil(ctx, 0.6 * k, R.ink[0], { x: x - 2, y: y - 2, w: w + 4, h: lines.length * 9 + 15 });
   vline(ctx, x, y, lines.length * 9 + 10, R.ember[4]);
@@ -601,7 +601,8 @@ function drawGun(ctx: Ctx2D, h: HudView, reduce: boolean) {
   const isz = iconSize(wid);
   drawIcon(ctx, wid, fx + Math.floor((fs - isz.w) / 2), fy + Math.floor((fs - isz.h) / 2));
   const bx = x, bw = W - fs - 6;
-  if (h.gunName) drawText(ctx, h.gunName.toUpperCase(), bx + bw, y + 4, { color: R.bone[5], align: 'right', tracking: 1, shadow: true });
+  const venting0 = h.vent !== undefined && h.vent !== null;
+  if (h.gunName && !venting0) drawText(ctx, h.gunName.toUpperCase(), bx + bw, y + 4, { color: R.bone[5], align: 'right', tracking: 1, shadow: true });
   // heat / vent bar
   const by = y + 15, bh = 7;
   cutRect(ctx, bx - 1, by - 1, bw + 2, bh + 2, 1, R.ink[0]);
