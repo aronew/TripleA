@@ -101,13 +101,13 @@
  {
   "name": "blade_light",
   "cat": "weapons",
-  "sl": -20,
-  "sp": -7.15,
-  "dur": 0.29,
-  "peak": -7.1,
-  "I": -24.3,
-  "Mmax": -24.3,
-  "dc": 1e-8
+  "sl": -22,
+  "sp": -9.15,
+  "dur": 0.27,
+  "peak": -9.1,
+  "I": -26.3,
+  "Mmax": -26.3,
+  "dc": -3.8e-8
  },
  {
   "name": "blade_heavy",
@@ -156,13 +156,13 @@
  {
   "name": "glaive_light",
   "cat": "weapons",
-  "sl": -20,
-  "sp": -9.12,
-  "dur": 0.46,
-  "peak": -9.1,
-  "I": -24.3,
-  "Mmax": -24.2,
-  "dc": 6.3e-9
+  "sl": -22,
+  "sp": -11.12,
+  "dur": 0.45,
+  "peak": -11.1,
+  "I": -26.3,
+  "Mmax": -26.2,
+  "dc": 1e-8
  },
  {
   "name": "glaive_heavy",
@@ -195,7 +195,7 @@
   "peak": -8.1,
   "I": -25.8,
   "Mmax": -23.1,
-  "dc": -4.5e-10
+  "dc": -4.6e-10
  },
  {
   "name": "glaive_special",
@@ -305,7 +305,7 @@
   "peak": -5.8,
   "I": -26,
   "Mmax": -23.2,
-  "dc": -5.1e-11
+  "dc": -5e-11
  },
  {
   "name": "coil_special",
@@ -371,7 +371,7 @@
   "peak": -4.4,
   "I": -20.2,
   "Mmax": -18.5,
-  "dc": 2.2e-11
+  "dc": 3.7e-11
  },
  {
   "name": "coil_shot",
@@ -657,7 +657,7 @@
   "peak": -0.9,
   "I": -24.3,
   "Mmax": -24.3,
-  "dc": 5.9e-11
+  "dc": 6.3e-11
  },
  {
   "name": "rend_apply",
@@ -734,7 +734,7 @@
   "peak": -10.6,
   "I": -29.3,
   "Mmax": -29.3,
-  "dc": -3.5e-9
+  "dc": -3.4e-9
  },
  {
   "name": "pickup_ash",
@@ -750,13 +750,13 @@
  {
   "name": "pickup_item",
   "cat": "world",
-  "sl": -18,
-  "sp": -10.15,
-  "dur": 0.89,
-  "peak": -10.1,
-  "I": -25.5,
-  "Mmax": -21.9,
-  "dc": -3.8e-9
+  "sl": -22,
+  "sp": -14.15,
+  "dur": 0.84,
+  "peak": -14.1,
+  "I": -29.5,
+  "Mmax": -25.9,
+  "dc": -3.2e-9
  },
  {
   "name": "augment_offer",
@@ -893,13 +893,13 @@
  {
   "name": "carbine_fire",
   "cat": "guns",
-  "sl": -20.5,
-  "sp": -2.3,
+  "sl": -22,
+  "sp": -3.36,
   "dur": 0.16,
-  "peak": -2.3,
-  "I": -24.8,
-  "Mmax": -24.8,
-  "dc": 0.00094
+  "peak": -3.3,
+  "I": -26.3,
+  "Mmax": -26.3,
+  "dc": 9.4e-7
  },
  {
   "name": "carbine_alt",
@@ -1031,7 +1031,7 @@
   "peak": -4,
   "I": -21.3,
   "Mmax": -17.4,
-  "dc": 1.8e-13
+  "dc": -2.1e-11
  },
  {
   "name": "vent",
@@ -1042,7 +1042,7 @@
   "peak": -9,
   "I": -26.3,
   "Mmax": -24.1,
-  "dc": -1e-10
+  "dc": -9.8e-11
  },
  {
   "name": "vent_perfect",
@@ -1234,34 +1234,34 @@
  {
   "name": "pickup_item_r0",
   "cat": "rarity",
-  "sl": -18,
-  "sp": -10.15,
-  "dur": 0.89,
-  "peak": -10.1,
-  "I": -25.5,
-  "Mmax": -21.9,
-  "dc": -3.8e-9
+  "sl": -22,
+  "sp": -14.15,
+  "dur": 0.84,
+  "peak": -14.1,
+  "I": -29.5,
+  "Mmax": -25.9,
+  "dc": -3.2e-9
  },
  {
   "name": "pickup_item_r1",
   "cat": "rarity",
-  "sl": -18,
-  "sp": -10.84,
-  "dur": 1.11,
-  "peak": -10.8,
-  "I": -25.1,
-  "Mmax": -21.3,
-  "dc": -6.5e-10
+  "sl": -21,
+  "sp": -13.84,
+  "dur": 1.08,
+  "peak": -13.8,
+  "I": -28.1,
+  "Mmax": -24.3,
+  "dc": -4.1e-9
  },
  {
   "name": "pickup_item_r2",
   "cat": "rarity",
-  "sl": -18,
-  "sp": -11.75,
-  "dur": 1.64,
-  "peak": -11.7,
-  "I": -24.9,
-  "Mmax": -20.4,
+  "sl": -19.5,
+  "sp": -13.25,
+  "dur": 1.63,
+  "peak": -13.2,
+  "I": -26.4,
+  "Mmax": -21.9,
   "dc": 1.8e-9
  },
  {
@@ -1278,12 +1278,386 @@
  {
   "name": "pickup_item_r4",
   "cat": "rarity",
-  "sl": -18,
-  "sp": -10.08,
+  "sl": -16,
+  "sp": -8.08,
   "dur": 2.2,
-  "peak": -10.1,
-  "I": -22.2,
-  "Mmax": -18.7,
-  "dc": -3.3e-10
+  "peak": -8.1,
+  "I": -20.2,
+  "Mmax": -16.7,
+  "dc": -4.2e-10
+ },
+ {
+  "name": "music_title_i0",
+  "cat": "music",
+  "sl": -11.2,
+  "sp": -4.05,
+  "dur": 30,
+  "peak": -4,
+  "I": -14.6,
+  "Mmax": -12.6,
+  "dc": 0.0002
+ },
+ {
+  "name": "music_title_i1",
+  "cat": "music",
+  "sl": -11.2,
+  "sp": -4.11,
+  "dur": 30,
+  "peak": -4.1,
+  "I": -14.5,
+  "Mmax": -12.6,
+  "dc": 0.00018
+ },
+ {
+  "name": "music_hub_i0",
+  "cat": "music",
+  "sl": -11.5,
+  "sp": -5.61,
+  "dur": 30,
+  "peak": -5.6,
+  "I": -13.2,
+  "Mmax": -11.9,
+  "dc": 0.000071
+ },
+ {
+  "name": "music_hub_i1",
+  "cat": "music",
+  "sl": -11.6,
+  "sp": -4.9,
+  "dur": 30,
+  "peak": -4.9,
+  "I": -13.2,
+  "Mmax": -12,
+  "dc": 0.000064
+ },
+ {
+  "name": "music_lab_i0",
+  "cat": "music",
+  "sl": -20,
+  "sp": -9.59,
+  "dur": 30,
+  "peak": -9.6,
+  "I": -24.3,
+  "Mmax": -21.9,
+  "dc": 0.00043
+ },
+ {
+  "name": "music_lab_i1",
+  "cat": "music",
+  "sl": -15.5,
+  "sp": -5.49,
+  "dur": 30,
+  "peak": -5.5,
+  "I": -20.2,
+  "Mmax": -18.4,
+  "dc": 0.000088
+ },
+ {
+  "name": "music_ashkar_i0",
+  "cat": "music",
+  "sl": -16.2,
+  "sp": -6.71,
+  "dur": 30,
+  "peak": -6.7,
+  "I": -18.7,
+  "Mmax": -17.1,
+  "dc": 0.000095
+ },
+ {
+  "name": "music_ashkar_i1",
+  "cat": "music",
+  "sl": -13.4,
+  "sp": -4.06,
+  "dur": 30,
+  "peak": -4,
+  "I": -16.5,
+  "Mmax": -14.9,
+  "dc": 0.002
+ },
+ {
+  "name": "music_ulun_i0",
+  "cat": "music",
+  "sl": -11.6,
+  "sp": -4.6,
+  "dur": 30,
+  "peak": -4.6,
+  "I": -12.5,
+  "Mmax": -11.8,
+  "dc": -0.000037
+ },
+ {
+  "name": "music_ulun_i1",
+  "cat": "music",
+  "sl": -11.6,
+  "sp": -3.93,
+  "dur": 30,
+  "peak": -3.9,
+  "I": -12.4,
+  "Mmax": -11.8,
+  "dc": 0.00021
+ },
+ {
+  "name": "music_verge_i0",
+  "cat": "music",
+  "sl": -14.5,
+  "sp": -5.14,
+  "dur": 30,
+  "peak": -5.1,
+  "I": -16.2,
+  "Mmax": -14.9,
+  "dc": 0.00029
+ },
+ {
+  "name": "music_verge_i1",
+  "cat": "music",
+  "sl": -12.5,
+  "sp": -3.79,
+  "dur": 30,
+  "peak": -3.8,
+  "I": -15.1,
+  "Mmax": -13.6,
+  "dc": 0.00093
+ },
+ {
+  "name": "music_boss_ashkar_i0",
+  "cat": "music",
+  "sl": -13.7,
+  "sp": -3.09,
+  "dur": 30,
+  "peak": -3.1,
+  "I": -16.8,
+  "Mmax": -14.9,
+  "dc": 0.0042
+ },
+ {
+  "name": "music_boss_ashkar_i1",
+  "cat": "music",
+  "sl": -11.7,
+  "sp": -1.69,
+  "dur": 30,
+  "peak": -1.7,
+  "I": -14.3,
+  "Mmax": -12.9,
+  "dc": 0.0038
+ },
+ {
+  "name": "music_boss_ulun_i0",
+  "cat": "music",
+  "sl": -12.8,
+  "sp": -3.22,
+  "dur": 30,
+  "peak": -3.2,
+  "I": -14.9,
+  "Mmax": -13.8,
+  "dc": -0.00034
+ },
+ {
+  "name": "music_boss_ulun_i1",
+  "cat": "music",
+  "sl": -10.9,
+  "sp": -3.01,
+  "dur": 30,
+  "peak": -3,
+  "I": -13.9,
+  "Mmax": -12.2,
+  "dc": -0.00034
+ },
+ {
+  "name": "music_boss_verge_i0",
+  "cat": "music",
+  "sl": -11.6,
+  "sp": -1.89,
+  "dur": 30,
+  "peak": -1.9,
+  "I": -14.9,
+  "Mmax": -12.6,
+  "dc": -0.00057
+ },
+ {
+  "name": "music_boss_verge_i1",
+  "cat": "music",
+  "sl": -11.7,
+  "sp": -1.72,
+  "dur": 30,
+  "peak": -1.7,
+  "I": -13.6,
+  "Mmax": -12.5,
+  "dc": -0.00081
+ },
+ {
+  "name": "music_boss_ashkar_i0.55",
+  "cat": "music",
+  "sl": -13.5,
+  "sp": -2.78,
+  "dur": 30,
+  "peak": -2.8,
+  "I": -16.4,
+  "Mmax": -14.6,
+  "dc": 0.0043
+ },
+ {
+  "name": "music_death",
+  "cat": "sting",
+  "sl": -11,
+  "sp": -6.26,
+  "dur": 14,
+  "peak": -6.3,
+  "I": -16.4,
+  "Mmax": -12.6,
+  "dc": -0.000036
+ },
+ {
+  "name": "music_victory",
+  "cat": "sting",
+  "sl": -13.1,
+  "sp": -5.88,
+  "dur": 14,
+  "peak": -5.9,
+  "I": -17.2,
+  "Mmax": -13.6,
+  "dc": -0.0000018
+ },
+ {
+  "name": "amb_ashkar",
+  "cat": "ambience",
+  "sl": -17.4,
+  "sp": -7.13,
+  "dur": 15,
+  "peak": -7.1,
+  "I": -19.5,
+  "Mmax": -18,
+  "dc": 0.000052
+ },
+ {
+  "name": "amb_ulun",
+  "cat": "ambience",
+  "sl": -19,
+  "sp": -9.14,
+  "dur": 15,
+  "peak": -9.1,
+  "I": -21.3,
+  "Mmax": -20.1,
+  "dc": -0.00025
+ },
+ {
+  "name": "amb_verge",
+  "cat": "ambience",
+  "sl": -25.5,
+  "sp": -18.87,
+  "dur": 15,
+  "peak": -18.9,
+  "I": -28.4,
+  "Mmax": -25.8,
+  "dc": -0.000001
+ },
+ {
+  "name": "amb_hub",
+  "cat": "ambience",
+  "sl": -20.7,
+  "sp": -11.03,
+  "dur": 15,
+  "peak": -11,
+  "I": -22.1,
+  "Mmax": -21.2,
+  "dc": 0.00001
+ },
+ {
+  "name": "amb_bridge",
+  "cat": "ambience",
+  "sl": -27.4,
+  "sp": -18.3,
+  "dur": 15,
+  "peak": -18.3,
+  "I": -29.3,
+  "Mmax": -28.1,
+  "dc": 0.00011
+ },
+ {
+  "name": "amb_hangar",
+  "cat": "ambience",
+  "sl": -18,
+  "sp": -9.35,
+  "dur": 15,
+  "peak": -9.3,
+  "I": -20.4,
+  "Mmax": -19,
+  "dc": -0.000042
+ },
+ {
+  "name": "amb_forge",
+  "cat": "ambience",
+  "sl": -19.2,
+  "sp": -9.28,
+  "dur": 15,
+  "peak": -9.3,
+  "I": -22.8,
+  "Mmax": -20.5,
+  "dc": -0.00018
+ },
+ {
+  "name": "amb_engineering",
+  "cat": "ambience",
+  "sl": -19,
+  "sp": -12.57,
+  "dur": 15,
+  "peak": -12,
+  "I": -24,
+  "Mmax": -21,
+  "dc": 0.0000061
+ },
+ {
+  "name": "amb_quarters",
+  "cat": "ambience",
+  "sl": -27.3,
+  "sp": -15.86,
+  "dur": 15,
+  "peak": -15.8,
+  "I": -28.7,
+  "Mmax": -27.8,
+  "dc": 0.000003
+ },
+ {
+  "name": "amb_medbay",
+  "cat": "ambience",
+  "sl": -23,
+  "sp": -16.8,
+  "dur": 15,
+  "peak": -16.8,
+  "I": -33.8,
+  "Mmax": -25.9,
+  "dc": 9.2e-8
+ },
+ {
+  "name": "amb_training",
+  "cat": "ambience",
+  "sl": -24.9,
+  "sp": -10.95,
+  "dur": 15,
+  "peak": -10.5,
+  "I": -25.9,
+  "Mmax": -25.5,
+  "dc": 0.0000086
+ },
+ {
+  "name": "amb_lab",
+  "cat": "ambience",
+  "sl": -24.7,
+  "sp": -11.86,
+  "dur": 15,
+  "peak": -11.8,
+  "I": -25.9,
+  "Mmax": -25.5,
+  "dc": 0.000011
+ },
+ {
+  "name": "stress_combat",
+  "cat": "stress",
+  "sl": -11.6,
+  "sp": -1.58,
+  "dur": 10,
+  "peak": -1.6,
+  "I": -15.7,
+  "Mmax": -13.1,
+  "dc": 0.0011
  }
 ]

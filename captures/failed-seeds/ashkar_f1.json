@@ -1,22 +1,7 @@
 [
  {
-  "seed": 1,
-  "derived": 3999338337,
-  "reason": "north wall too thin to void at 25,99"
- },
- {
   "seed": 22,
   "derived": 3141818259,
-  "reason": "room count 15"
- },
- {
-  "seed": 54,
-  "derived": 1861034577,
-  "reason": "north wall too thin to void at 31,120"
- },
- {
-  "seed": 56,
-  "derived": 870712608,
   "reason": "room count 15"
  },
  {
@@ -25,23 +10,18 @@
   "reason": "room count 15"
  },
  {
-  "seed": 95,
-  "derived": 2024551841,
-  "reason": "north wall too thin to void at 87,145"
- },
- {
   "seed": 107,
   "derived": 2615872734,
   "reason": "room count 13"
  },
  {
-  "seed": 110,
-  "derived": 4196854918,
-  "reason": "room 12 has only 0 spawns"
+  "seed": 158,
+  "derived": 3323452396,
+  "reason": "room count 14"
  },
  {
-  "seed": 135,
-  "derived": 981659901,
+  "seed": 166,
+  "derived": 4179871814,
   "reason": "room count 15"
  }
 ]

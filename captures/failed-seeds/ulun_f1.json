@@ -1,5 +1,15 @@
 [
  {
+  "seed": 4,
+  "derived": 3255001768,
+  "reason": "room count 15"
+ },
+ {
+  "seed": 30,
+  "derived": 1222530524,
+  "reason": "room count 15"
+ },
+ {
   "seed": 34,
   "derived": 1527559222,
   "reason": "room count 15"
@@ -7,12 +17,7 @@
  {
   "seed": 36,
   "derived": 4108034769,
-  "reason": "room 11 has only 0 spawns"
- },
- {
-  "seed": 50,
-  "derived": 3705809944,
-  "reason": "room 2 has only 0 spawns"
+  "reason": "room count 15"
  },
  {
   "seed": 55,
@@ -20,23 +25,23 @@
   "reason": "room count 15"
  },
  {
-  "seed": 96,
-  "derived": 2342686350,
-  "reason": "north wall too thin to void at 29,10"
- },
- {
   "seed": 104,
   "derived": 1478742447,
   "reason": "room count 15"
  },
  {
-  "seed": 122,
-  "derived": 3821548771,
-  "reason": "north wall too thin to void at 32,111"
- },
- {
   "seed": 145,
   "derived": 2100237939,
+  "reason": "room count 15"
+ },
+ {
+  "seed": 156,
+  "derived": 832271163,
+  "reason": "room 13 has only 0 spawns"
+ },
+ {
+  "seed": 172,
+  "derived": 3252437965,
   "reason": "room count 15"
  }
 ]

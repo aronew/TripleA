@@ -40,18 +40,19 @@ if (part === 'all' || part === 'dodge') {
       // wait for the first enemy bullet that is aimed at the player
       const ok = await wait(() => w.projectiles.some((q) => q.team === 1 && !q.lob), 5000);
       if (!ok) { res.push({ id: c.id, lead, err: 'no bullet' }); continue; }
-      let dashed = false, dashAt = null;
+      let dashed = false, dashAt = null, dashT = 0, hpAfter = null;
       const t0 = performance.now();
       while (performance.now() - t0 < 2500) {
         const near = w.projectiles.filter((q) => q.team === 1 && !q.lob).map((q) => Math.hypot(q.x - p.x, q.y - (p.y - 6)));
         const d = near.length ? Math.min(...near) : 999;
-        if (lead >= 0 && !dashed && d <= lead + 10) { G.key('KeyD', true); G.key('Space', true); dashed = true; dashAt = Math.round(d); await frame(); await frame(); G.key('Space', false); }
+        if (lead >= 0 && !dashed && d <= lead + 10) { G.key('KeyD', true); G.key('Space', true); dashed = true; dashAt = Math.round(d); dashT = w.time; await frame(); await frame(); G.key('Space', false); }
         if (dashed && p.state !== 'dash') G.key('KeyD', false);
+        if (dashed && hpAfter === null && w.time - dashT > 0.35) hpAfter = p.hp;
         if (!near.length) break;
         await frame();
       }
       G.key('KeyD', false); G.key('Space', false);
-      res.push({ id: c.id, lead, dashAt, dmg: Math.round(hp0 - p.hp) });
+      res.push({ id: c.id, lead, dashAt, dmg: Math.round(hp0 - p.hp), dmgThroughDash: hpAfter === null ? null : Math.round(hp0 - hpAfter) });
     }
     G.clear();
     return res;

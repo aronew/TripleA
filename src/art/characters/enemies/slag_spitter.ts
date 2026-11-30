@@ -13,9 +13,9 @@ import {
 } from './lib';
 
 const W = 32, OX = 16, OY = 28;
-const SHELL = R(['ink', 2], ['ember', 0], ['bone', 1]);       // basalt shell, warm
+const SHELL = R(['ink', 2], ['bone', 1], ['bone', 3]);       // basalt shell, warm
 const SAC = R(['ink', 3], ['bone', 1], ['bone', 2]);           // cooled slag skin
-const LEG = R(['ink', 1], ['ember', 0], ['bone', 1]);
+const LEG = R(['ink', 1], ['bone', 1], ['bone', 3]);
 const LIP = R(['bone', 1], ['bone', 2], ['bone', 3]);
 
 interface Pose {

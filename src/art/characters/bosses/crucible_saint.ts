@@ -16,7 +16,7 @@ import {
 } from '../enemies/lib';
 
 const W = 160, OX = 80, OY = 150;
-const IRON = R(['ink', 2], ['ember', 0], ['bone', 2]);
+const IRON = R(['ink', 2], ['bone', 1], ['bone', 3]);
 const IRON_D = R(['ink', 1], ['ink', 3], ['ember', 0]);
 const ROBE = R(['ink', 1], ['ink', 3], ['bone', 1]);
 const GILT = R(['ember', 1], ['ember', 3], ['ember', 5]);       // tarnished brass trim
@@ -131,7 +131,7 @@ function drawSaint(p: Pose): Frame {
   // hanging reliquary chains with ember lamps from the belt (break up the robe plane)
   for (const [cxo, len] of [[-16, 18], [0, 26], [14, 14]] as Array<[number, number]>) {
     const [x0, y0] = S(80 + cxo, 98);
-    f.part((Lc) => { for (let k = 0; k < len; k++) Lc.px(Math.round(x0 + Math.sin(k * 0.3) * 0.6), Math.round(y0 + k), k % 2 ? K('steel', 1) : K('steel', 2)); sEllipse(Lc, x0, y0 + len + 2, 2.5, 3, R(['ink', 1], ['ember', 0], ['bone', 2])); });
+    f.part((Lc) => { for (let k = 0; k < len; k++) Lc.px(Math.round(x0 + Math.sin(k * 0.3) * 0.6), Math.round(y0 + k), k % 2 ? K('steel', 1) : K('steel', 2)); sEllipse(Lc, x0, y0 + len + 2, 2.5, 3, R(['ink', 1], ['bone', 1], ['bone', 3])); });
     f.glow(Math.round(x0), Math.round(y0 + len + 2), heat(p.melt)[1]);
   }
   // shoulder finials (spiked)

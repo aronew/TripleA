@@ -365,8 +365,24 @@ export function topRim(f: Frame, hex: string, minY = 0) {
   }
 }
 
-export function finish(f: Frame, o: FinishOpts & { clean?: boolean; rim?: string } = {}) {
+const LIGHTER = new Map<number, string>();
+for (const ramp of Object.values(RAMPS) as ReadonlyArray<readonly string[]>) ramp.forEach((h, i) => { if (i + 1 < ramp.length) LIGHTER.set(hexToRgba(h), ramp[i + 1]); });
+/** Second highlight tone: pixels on the upper-left silhouette edge step one ramp tone lighter. */
+export function edgeLight(f: Frame) {
+  const D = f.a.data, w = f.w, src = D.slice();
+  const empty = (i: number) => !(src[i] >>> 24) || (src[i] >>> 24) < 255;
+  for (let y = 1; y < f.h; y++) for (let x = 1; x < w; x++) {
+    const i = y * w + x;
+    if ((src[i] >>> 24) !== 255 || f.e.data[i] >>> 24) continue;
+    if (!(empty(i - 1) || empty(i - w))) continue;
+    const l = LIGHTER.get(src[i]);
+    if (l) f.a.px(x, y, l);
+  }
+}
+
+export function finish(f: Frame, o: FinishOpts & { clean?: boolean; rim?: string; edge?: boolean } = {}) {
   if (o.clean !== false) cleanup(f);
+  if (o.edge !== false) edgeLight(f);
   if (o.rim) topRim(f, o.rim);
   if (o.outline !== null) f.a.outline(o.outline ?? OUTLINE);
   if (o.shadow) groundShadow(f.a, o.shadow.cx, o.shadow.cy, o.shadow.rx, o.shadow.ry);

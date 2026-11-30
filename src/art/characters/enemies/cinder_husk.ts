@@ -15,8 +15,8 @@ import {
 const W = 32, OX = 16, OY = 28;
 
 // 3-tone materials (shadow / mid / light) per the shared style recipe
-const CRUST = R(['ink', 2], ['ember', 0], ['bone', 2]);
-const LIMB = R(['ink', 1], ['ember', 0], ['bone', 1]);
+const CRUST = R(['ink', 2], ['bone', 1], ['bone', 3]);
+const LIMB = R(['ink', 1], ['bone', 1], ['bone', 3]);
 const TALON = R(['bone', 2], ['bone', 3], ['bone', 4]);
 
 interface Pose {

@@ -1,0 +1,490 @@
+/**
+ * DUNGEON (integration). Floor = procgen generateFloor (fallback: flow/floorgen) baked behind the drop transition.
+ * Room entry starts the room's encounter plan (spawn portals → enemy registry), doors seal until clear; clears pay
+ * loot (scrap/ash auto-pickup, items with rarity beams + compare), and offer augments. Treasure/rest/shop/event/secret
+ * rooms are interactive. Exit room = Circuit gate: descend (floors 0,1) or extract; floor 2 = warden arena →
+ * gate core → extraction. Death or extraction → systems resolve → hub Hangar with the KEPT/LOST summary.
+ * Direct entry: ?scene=dungeon&planet=ashkar&floor=0&seed=123
+ */
+import { Cell, TILE, type LogicalMap, type PlanetId, type RoomInfo, type ItemInstance, type Rarity } from '../../shared/types';
+import type { EngineContext } from '../../engine/scene';
+import { PlayBase } from '../flow/play';
+import { session } from '../flow/session';
+import { generate, ROSTER_BY_PLANET } from '../flow/floorgen';
+import { FLOORS_PER_RUN } from '../flow/state';
+import { ListScreen, DialogueScreen, type ListItem } from '../flow/screens';
+import { createEnemy, ENEMIES } from '../enemies/registry';
+import { dressMap } from '../../art/env/dress';
+import { rollLoot, floorClearReward } from '../../systems/loot';
+import { presentOffer, chooseAugment } from '../../systems/augments';
+import { collectTriggers, compareItems, compareVerdict } from '../../systems/stats';
+import { rollMerchantStock, purchase, type ShopStock } from '../../systems/shop';
+import { survivorsAvailable } from '../../systems/progression';
+import { SURVIVOR_DEFS } from '../../data/crew';
+import { BOSS_OF, type RunState } from '../../systems/types';
+import { itemName, RARITY_LABEL } from '../../systems/items';
+import { createRng, type SeededRng } from '../../systems/rng';
+import { drawText } from '../../ui';
+import { audio } from '../../audio';
+import { RAMPS as R } from '../../art/core/palette';
+import { PLANET_NAME } from './hub';
+
+type RoomState = 'idle' | 'active' | 'cleared';
+interface Pickup { id: number; x: number; y: number; kind: 'scrap' | 'ash' | 'core' | 'fragment' | 'item'; amount: number; item?: ItemInstance; t: number }
+const RARITY_HEX: Record<Rarity, number> = { common: 0xc8c0b0, uncommon: 0x7fd07a, rare: 0x5aa8ff, relic: 0xe8b45a, ascendant: 0xff5a6a };
+const ROMAN = ['I', 'II', 'III', 'IV'];
+
+export class DungeonScene extends PlayBase {
+  readonly id = 'dungeon';
+  run!: RunState;
+  rng!: SeededRng;
+  rs: RoomState[] = [];
+  seen = new Set<number>();
+  cur = -1;
+  active: { room: RoomInfo; wave: number; alive: Set<any>; nextAt: number } | null = null;
+  pending: Array<{ at: number; id: string; x: number; y: number; elite?: boolean; boss?: boolean }> = [];
+  pickups: Pickup[] = [];
+  pid = 0;
+  used = new Set<string>();
+  boss: any = null; bossDead = false;
+  fullMap = false;
+  ending = false;
+  tookDamage = false; lastHp = 0;
+  merchant: ShopStock | null = null;
+  timings: Record<string, number> = {};
+
+  async enter(ctx: EngineContext) {
+    const q = ctx.params;
+    if (!session.run) {
+      const planet = (q.get('planet') as PlanetId) || 'ashkar';
+      session.debugRun(planet, +(q.get('floor') ?? 0), +(q.get('seed') ?? 123));
+    }
+    if (session.flow.state.phase === 'drop') session.flow.send({ type: 'landed' });
+    this.run = session.run!;
+    const f = session.flow.state; if (f.phase === 'dungeon') this.run.floor = f.floor;
+    this.rng = createRng(this.run.seed * 31 + this.run.floor);
+    const t0 = performance.now();
+    const map = generate(this.run.planet, this.run.floor, this.run.seed + this.run.floor * 1013);
+    this.timings.genMs = performance.now() - t0;
+    if (!map.props.length) { try { map.props = dressMap(map).filter((p) => !this.nearDoor(map, p.x, p.y)); } catch { /* */ } }
+    this.setupWorld(ctx, map);
+    this.timings.bakeMs = this.bakeMs;
+    this.timings.totalMs = performance.now() - t0;
+    this.applyLoadout(this.run.loadout, this.run.augments);
+    if (this.run.hp > 0) this.player.hp = Math.min(this.player.maxHp, this.run.hp);
+    this.lastHp = this.player.hp;
+    try { this.world.triggers.set(collectTriggers(this.run.loadout, this.run.augments) as any); } catch { /* */ }
+    this.rs = map.rooms.map((r) => (r.encounter ? 'idle' : 'cleared'));
+    this.world.onKill = (a: any) => this.onKill(a);
+    this.buildInteractables();
+    this.fade = 1; this.fadeText = `${this.run.planet.toUpperCase()} · STRATUM ${ROMAN[this.run.floor]}`;
+    this.fadeSub = this.run.floor === FLOORS_PER_RUN - 1 ? 'The warden guards the gate core' : 'Reach the Circuit gate';
+    setTimeout(() => { this.fadeTarget = 0; }, 900);
+    session.event({ type: 'floorReached', planet: this.run.planet, floor: this.run.floor });
+    try { audio.music(this.run.planet as any); audio.ambience(this.run.planet as any); } catch { /* */ }
+    (window as any).__game = this.debug();
+  }
+
+  nearDoor(map: LogicalMap, x: number, y: number) {
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const c = map.cells[(Math.floor(y) + j) * map.w + Math.floor(x) + i]; if (c === Cell.Door) return true; }
+    return false;
+  }
+
+  roomCenter(r: RoomInfo, tags: string[]) {
+    const m = r.markers.find((m) => tags.includes(m.tag));
+    return m ? { x: m.x * TILE + 8, y: m.y * TILE + 8 } : { x: (r.x + r.w / 2) * TILE, y: (r.y + r.h / 2) * TILE };
+  }
+
+  buildInteractables() {
+    const I = this.interact; I.length = 0;
+    for (const r of this.map.rooms) {
+      const once = (id: string) => () => !this.used.has(id);
+      if (r.kind === 'treasure' || r.kind === 'secret') {
+        const p = this.roomCenter(r, ['chest']), id = 'chest' + r.id;
+        I.push({ id, x: p.x, y: p.y, r: 30, label: r.kind === 'secret' ? 'Open the hidden cache' : 'Open the salvage crate', enabled: once(id), act: () => this.openChest(r, id) });
+      }
+      if (r.kind === 'rest') {
+        const p = this.roomCenter(r, ['rest']), id = 'rest' + r.id;
+        I.push({ id, x: p.x, y: p.y, r: 30, label: 'Rest at the ember (heal 40%)', enabled: once(id), color: '#4fd2e6', act: () => { this.used.add(id); const pl = this.player; pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * 0.4); this.world.ring(pl.x, pl.y, 30, 'player'); this.toast('The warmth knits you back together.', R.cyan[4]); } });
+      }
+      if (r.kind === 'shop') {
+        const p = this.roomCenter(r, ['merchant', 'npc', 'shop']);
+        I.push({ id: 'merchant' + r.id, x: p.x, y: p.y, r: 30, label: 'Trade with the scavenger', act: () => this.merchantMenu() });
+      }
+      if (r.kind === 'event') {
+        const p = this.roomCenter(r, ['shrine', 'npc', 'altar', 'lore']), id = 'event' + r.id;
+        I.push({ id, x: p.x, y: p.y, r: 30, label: r.eventType === 'npc' ? 'Help the survivor' : 'Touch the shrine', enabled: once(id), color: '#4fd2e6', act: () => this.event(r, id) });
+      }
+      if (r.kind === 'exit') {
+        const p = this.roomCenter(r, ['exit', 'gate']);
+        const bossFloor = this.run.floor >= FLOORS_PER_RUN - 1;
+        I.push({ id: 'gate', x: p.x, y: p.y, r: 40, label: bossFloor ? 'Circuit gate — extract' : 'Circuit gate', color: '#f5822a',
+          enabled: () => !bossFloor || this.bossDead || this.map.bossRoomId == null, act: () => this.gate() });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ per-step logic
+  tick(dt: number) {
+    if (this.ending) return;
+    const p = this.player, run = this.run;
+    run.time += dt;
+    if (p.hp < this.lastHp) this.tookDamage = true;
+    this.lastHp = p.hp;
+    if (p.dead) { if (p.deadMs > 1600) this.die(); return; }
+    // room tracking
+    const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
+    let room = -1;
+    const ro = this.map.roomOf;
+    if (ro) room = ro[ty * this.map.w + tx];
+    if (!(room >= 0)) room = this.map.rooms.findIndex((r) => tx >= r.x + 1 && ty >= r.y + 1 && tx < r.x + r.w - 1 && ty < r.y + r.h - 1);
+    if (room >= 0 && room !== this.cur) { this.cur = room; this.seen.add(room); for (const c of this.map.rooms[room].connections) this.seen.add(-1000 - c); this.onEnterRoom(this.map.rooms[room]); }
+    // encounter
+    const a = this.active, now = this.world.time;
+    for (const s of this.pending.filter((s) => s.at <= now)) this.spawnNow(s);
+    this.pending = this.pending.filter((s) => s.at > now);
+    if (a) {
+      for (const e of [...a.alive]) if (e.dead) a.alive.delete(e);
+      const waves = a.room.encounter!.waves;
+      const nw = waves[a.wave + 1];
+      if (nw && a.alive.size <= (nw.remaining ?? 0) && !this.pending.length) { a.wave++; this.queueWave(a.room, a.wave); }
+      else if (!nw && !a.alive.size && !this.pending.length) this.clearRoom(a.room);
+    }
+    // pickups: currency magnet
+    for (const k of this.pickups) {
+      k.t += dt;
+      if (k.kind === 'item') continue;
+      const d = Math.hypot(k.x - p.x, k.y - p.y);
+      if (k.t > 0.4 && d < 60) { k.x += (p.x - k.x) * Math.min(1, dt * 8); k.y += (p.y - k.y) * Math.min(1, dt * 8); }
+      if (d < 10) { this.collect(k); k.amount = -1; }
+    }
+    this.pickups = this.pickups.filter((k) => k.amount >= 0);
+    if (this.ctx.input.pressed('map')) this.fullMap = !this.fullMap;
+    if (this.ctx.input.pressed('pause')) this.pauseMenu();
+    if (this.ctx.input.pressed('inventory')) this.packMenu();
+    run.hp = p.hp;
+  }
+
+  onEnterRoom(r: RoomInfo) {
+    if (this.rs[r.id] !== 'idle' || !r.encounter || r.encounter.trigger !== 'enter') return;
+    this.rs[r.id] = 'active';
+    this.tookDamage = false;
+    this.active = { room: r, wave: 0, alive: new Set(), nextAt: 0 };
+    if (r.encounter.sealDoors) { this.world.grid.doorsSolid = true; this.world.sfx('door_seal' as any, this.player.x, this.player.y); }
+    this.toast(r.kind === 'boss' ? 'THE WARDEN WAKES' : r.kind === 'elite' ? 'ELITE SIGNAL' : 'HOSTILES', r.kind === 'combat' ? R.crimson[4] : R.ember[4]);
+    this.queueWave(r, 0);
+  }
+
+  queueWave(r: RoomInfo, wi: number) {
+    const w = r.encounter!.waves[wi]; if (!w) return;
+    const now = this.world.time;
+    w.spawns.forEach((s, i) => {
+      const x = s.x * TILE, y = s.y * TILE;
+      const at = now + (w.delayMs + 600 + i * 90) / 1000;
+      this.world.telegraph({ kind: 'circle', x, y, r: s.boss ? 30 : 13, dur: at - now } as any);
+      this.pending.push({ at, id: s.enemy, x, y, elite: s.elite, boss: s.boss });
+    });
+  }
+
+  spawnNow(s: { id: string; x: number; y: number; elite?: boolean; boss?: boolean }) {
+    let id = s.id;
+    if (!ENEMIES.has(id)) id = s.boss ? 'forge_brute' : ROSTER_BY_PLANET.ashkar.light[0];
+    const f = this.world.grid.nearestFree(s.x, s.y, s.boss ? 18 : 12, 'walk');
+    const e: any = createEnemy(id, f.x, f.y);
+    if (!e) return;
+    if (s.boss && id !== s.id) { e.hp = e.maxHp = (e.maxHp ?? e.hp) * 6; e.bossStandIn = true; }
+    else if (s.elite) { e.hp = e.maxHp = Math.round((e.maxHp ?? e.hp) * 1.8); e.elite = true; }
+    if (s.boss) { this.boss = e; e.isBoss = true; }
+    this.world.add(e);
+    this.world.sfx('enemy_spawn', f.x, f.y);
+    this.world.ring(f.x, f.y, s.boss ? 34 : 16, 'enemy');
+    this.active?.alive.add(e);
+  }
+
+  clearRoom(r: RoomInfo) {
+    this.rs[r.id] = 'cleared'; this.active = null;
+    this.world.grid.doorsSolid = false;
+    this.run.roomsCleared++;
+    session.event({ type: 'roomCleared', kind: r.kind, noDamage: !this.tookDamage, planet: this.run.planet });
+    this.world.sfx('room_clear' as any, this.player.x, this.player.y);
+    const c = this.roomCenter(r, []);
+    if (r.kind === 'boss') { this.bossDefeated(c); return; }
+    this.toast(r.kind === 'elite' ? 'ELITE DOWN — the doors unseal' : 'ROOM CLEAR — the doors unseal', R.cyan[4]);
+    const res = rollLoot(this.rng, { kind: r.kind === 'elite' ? 'elite' : 'enemy' }, this.lootCtx(), this.run.loot);
+    this.run.loot = res.state;
+    this.dropLoot(c.x, c.y, res.drop, r.kind === 'elite');
+    this.offerAugments(r.kind === 'elite' ? 'elite' : 'room');
+  }
+
+  bossDefeated(c: { x: number; y: number }) {
+    this.bossDead = true;
+    const bossId = BOSS_OF[this.run.planet];
+    const first = !session.save.progress.lifetime.bossKills[bossId];
+    const res = rollLoot(this.rng, { kind: 'boss', bossId, firstKill: first }, this.lootCtx(), this.run.loot);
+    this.run.loot = res.state;
+    this.run.bossesDefeated.push(bossId);
+    session.event({ type: 'bossDefeated', id: bossId, planet: this.run.planet, noDamage: !this.tookDamage });
+    res.drop.cores = Math.max(1, res.drop.cores);
+    this.dropLoot(c.x, c.y, res.drop, true);
+    this.spawnPickup(c.x, c.y + 18, 'fragment', 3);
+    this.toast('GATE CORE RECOVERED — the Circuit gate is open', R.ember[4]);
+    this.world.shake(0.6);
+  }
+
+  lootCtx() { return { planet: this.run.planet, floor: this.run.floor, scrapFind: this.player.stats.scrapFind, luck: this.player.stats.luck, unlocks: session.save.unlocks, ownedBlueprints: session.save.blueprints }; }
+
+  dropLoot(x: number, y: number, d: { scrap: number; ash: number; cores: number; items: ItemInstance[]; blueprints: string[] }, burst = false) {
+    if (d.scrap) this.spawnPickup(x, y, 'scrap', d.scrap);
+    if (d.ash) this.spawnPickup(x + 8, y, 'ash', d.ash);
+    if (d.cores) this.spawnPickup(x - 8, y, 'core', d.cores);
+    d.items.forEach((it, i) => { this.spawnPickup(x + (i - (d.items.length - 1) / 2) * 22, y + 14, 'item', 1, it); session.event({ type: 'itemFound', rarity: it.rarity, baseId: it.baseId }); });
+    for (const b of d.blueprints) if (!this.run.blueprints.includes(b)) { this.run.blueprints.push(b); this.toast(`Blueprint: ${b}`, R.ember[4]); }
+    if (burst) this.world.burst(x, y, 18, 0xf5822a, 90);
+  }
+
+  spawnPickup(x: number, y: number, kind: Pickup['kind'], amount: number, item?: ItemInstance) {
+    const f = this.world.grid.nearestFree(x, y, 6, 'walk');
+    const k: Pickup = { id: this.pid++, x: f.x, y: f.y, kind, amount, item, t: 0 };
+    this.pickups.push(k);
+    if (kind === 'item') this.interact.push({ id: 'item' + k.id, x: k.x, y: k.y, r: 22, label: `${itemName(item!)} (${RARITY_LABEL[item!.rarity]})`, color: '#' + RARITY_HEX[item!.rarity].toString(16), enabled: () => this.pickups.includes(k), act: () => this.itemMenu(k) });
+  }
+
+  collect(k: Pickup) {
+    const r = this.run;
+    if (k.kind === 'scrap') r.scrap += k.amount;
+    if (k.kind === 'ash') r.ash += k.amount;
+    if (k.kind === 'core') r.cores += k.amount;
+    if (k.kind === 'fragment') r.fragments = (r.fragments ?? 0) + k.amount;
+    this.world.sfx('pickup' as any, k.x, k.y);
+    if (k.kind !== 'scrap') this.toast(`+${k.amount} ${k.kind === 'core' ? 'Core' : k.kind === 'fragment' ? 'machine fragments' : 'Ash'}`, k.kind === 'ash' ? R.ember[4] : R.cyan[4]);
+  }
+
+  itemMenu(k: Pickup) {
+    const it = k.item!, cur = this.run.loadout[it.slot];
+    let deltas: any[] = [];
+    try { deltas = compareItems(cur, it, { loadout: this.run.loadout, augments: this.run.augments, meta: session.save.meta } as any); } catch { /* */ }
+    const verdict = (() => { try { return compareVerdict(deltas); } catch { return 'mixed'; } })();
+    const items: ListItem[] = [
+      { label: `vs equipped: ${cur ? itemName(cur) : 'nothing'}`, disabled: true, right: verdict.toUpperCase(), color: verdict === 'upgrade' ? '#7fd07a' : verdict === 'downgrade' ? '#ff5a6a' : undefined },
+      ...deltas.slice(0, 5).map((d) => ({ label: d.text ?? `${d.label} ${d.before?.toFixed?.(2)} → ${d.after?.toFixed?.(2)}`, disabled: true, color: d.better === true ? '#7fd07a' : d.better === false ? '#ff5a6a' : undefined })),
+      { label: 'Equip now (old gear goes to your pack)' },
+      { label: `Take to pack (${this.run.pack.length}/12 · lost on death)`, disabled: this.run.pack.length >= 12 },
+      { label: 'Leave it' },
+    ];
+    const n = items.length;
+    const ls = new ListScreen({ title: itemName(it), subtitle: `${RARITY_LABEL[it.rarity]} ${it.slot} · ilvl ${it.ilvl ?? 1}`, items, width: 420, onPick: (i, s) => {
+      s.close();
+      if (i === n - 3) { if (cur) this.run.pack.push(cur); this.run.loadout = { ...this.run.loadout, [it.slot]: it }; this.applyLoadout(this.run.loadout, this.run.augments); this.removePickup(k); this.toast(`Equipped ${itemName(it)}`, R.cyan[4]); }
+      if (i === n - 2) { this.run.pack.push(it); this.removePickup(k); this.toast(`${itemName(it)} → pack`, R.bone[4]); }
+    } });
+    ls.index = n - 3;
+    this.ui.push(ls);
+  }
+  removePickup(k: Pickup) { this.pickups = this.pickups.filter((x) => x !== k); }
+
+  offerAugments(source: 'room' | 'elite' | 'boss' | 'shrine') {
+    let offers: any[] = [];
+    try { const r = presentOffer(this.run, this.rng, source); this.run = Object.assign(this.run, r.run); offers = r.offers; } catch (e) { console.warn(e); }
+    if (!offers.length) return;
+    const items: ListItem[] = offers.map((o) => ({ label: `${o.name}${o.kind === 'upgrade' ? ` (Lv ${o.fromLevel}→${o.level})` : ''}`, right: o.path, detail: String(o.text).replace(/\{[^}]*\}/g, ''), color: o.rarity === 'relic' ? '#e8b45a' : o.rarity === 'rare' ? '#5aa8ff' : undefined }));
+    this.ui.push(new ListScreen({ title: 'Ash Core resonance', subtitle: 'A dead machine offers its memory. Choose one.', items, width: 460, onBack: () => { /* skipping is allowed */ }, onPick: (i, s) => {
+      s.close();
+      Object.assign(this.run, chooseAugment(this.run, offers[i]));
+      session.event({ type: 'augmentChosen', id: offers[i].augmentId });
+      this.applyLoadout(this.run.loadout, this.run.augments);
+      try { this.world.triggers.set(collectTriggers(this.run.loadout, this.run.augments) as any); } catch { /* */ }
+      this.toast(`Augment: ${offers[i].name}`, R.cyan[4]);
+    } }));
+  }
+
+  openChest(r: RoomInfo, id: string) {
+    this.used.add(id);
+    const res = rollLoot(this.rng, r.kind === 'secret' ? { kind: 'secret' } : { kind: 'chest', tier: this.run.floor >= 1 ? 'rare' : 'common' }, this.lootCtx(), this.run.loot);
+    this.run.loot = res.state;
+    const c = this.roomCenter(r, ['chest']);
+    this.dropLoot(c.x, c.y + 10, res.drop, true);
+    if (r.kind === 'secret') session.event({ type: 'secretFound', planet: this.run.planet });
+  }
+
+  event(r: RoomInfo, id: string) {
+    this.used.add(id);
+    const surv = (() => { try { return survivorsAvailable(session.save, this.run.planet, this.run.rescued ?? []); } catch { return []; } })();
+    if (surv.length && (r.eventType === 'npc' || this.rng.next() < 0.5)) {
+      const sd = SURVIVOR_DEFS[surv[0]];
+      (this.run.rescued ??= []).push(surv[0]);
+      this.ui.push(new DialogueScreen({ speaker: sd?.name ?? 'Survivor', role: sd?.role, lines: [sd?.intro ?? 'Thank you.', 'They will be waiting on the dropship. (Rescued survivors are kept even if you die.)'] }));
+      return;
+    }
+    this.offerAugments('shrine');
+  }
+
+  merchantMenu() {
+    if (!this.merchant) this.merchant = rollMerchantStock(this.run, session.save.meta, session.save.unlocks, this.rng);
+    const st = this.merchant;
+    const items: ListItem[] = st.offers.map((o) => ({ label: o.kind === 'flask' ? 'Ember flask (heal 35%)' : itemName(o.item!), right: o.sold ? 'SOLD' : `${o.price} scrap`, disabled: o.sold }));
+    this.ui.push(new ListScreen({ title: 'Scavenger', subtitle: `Run scrap: ${this.run.scrap}`, items, onPick: (i, s) => {
+      const r = purchase(st, st.offers[i].id, this.run.scrap);
+      if (!r.ok) { this.toast(r.error === 'cantAfford' ? 'Not enough scrap.' : 'Sold.', R.crimson[4]); return; }
+      this.merchant = r.stock; this.run.scrap = r.scrap;
+      if (r.offer.item) this.run.pack.push(r.offer.item); else { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35); }
+      s.close(); this.merchantMenu();
+    } }));
+  }
+
+  gate() {
+    const bossFloor = this.run.floor >= FLOORS_PER_RUN - 1;
+    if (bossFloor) { this.extract(); return; }
+    this.ui.push(new ListScreen({ title: 'Circuit gate', subtitle: `Stratum ${ROMAN[this.run.floor]} → ${ROMAN[this.run.floor + 1]}`, items: [
+      { label: `Descend to stratum ${ROMAN[this.run.floor + 1]}`, color: R.ember[4], detail: 'Keep going: deeper strata pay more, death costs your pack and scrap' },
+      { label: 'Extract — call the dropship', detail: 'Everything carried comes home' },
+    ], onPick: (i, s) => { s.close(); if (i === 0) this.descend(); else this.extract(); } }));
+  }
+
+  descend() {
+    if (this.ending) return; this.ending = true;
+    const fr = floorClearReward(this.run.planet, this.run.floor);
+    this.run.ash += fr.ash; this.run.scrap += fr.scrap;
+    this.run.hp = this.player.hp;
+    session.flow.send({ type: 'floorExit' });
+    this.run.floor = session.flow.state.floor;
+    session.save.activeRun = this.run; session.persist();
+    this.transition('THE GATE OPENS', `Stratum ${ROMAN[this.run.floor]}`, () => this.ctx.scenes.go('dungeon'), 200);
+  }
+
+  extract() {
+    if (this.ending) return; this.ending = true;
+    for (const k of this.pickups) if (k.kind !== 'item') this.collect(k);
+    session.resolve('returned');
+    this.transition('EXTRACTION', 'The dropship climbs out of the gravity well', () => this.ctx.scenes.go('hub', { arrival: 'return' }), 500);
+  }
+
+  die() {
+    if (this.ending) return; this.ending = true;
+    session.resolve('died');
+    this.transition('SIGNAL LOST', 'The dropship recovers what it can', () => this.ctx.scenes.go('hub', { arrival: 'return' }), 700);
+  }
+
+  onKill(a: any) {
+    if (a.team !== 1) return;
+    this.run.kills++;
+    const id = a.def?.id ?? 'unknown';
+    session.event({ type: 'enemyKilled', id, planet: this.run.planet, weapon: (this.player as any).gun?.def?.id ?? 'carbine', elite: !!a.elite });
+    if (a.isBoss) return;
+    const res = rollLoot(this.rng, { kind: a.elite ? 'elite' : 'enemy', enemyId: id }, this.lootCtx(), this.run.loot);
+    this.run.loot = res.state;
+    this.dropLoot(a.x, a.y, res.drop);
+  }
+
+  pauseMenu() {
+    this.ui.push(new ListScreen({ title: 'Paused', subtitle: `${PLANET_NAME[this.run.planet]} · stratum ${ROMAN[this.run.floor]}`, items: [
+      { label: 'Resume' }, { label: 'Pack / gear' }, { label: 'Abandon expedition (counts as death)', color: R.crimson[4] },
+    ], onPick: (i, s) => { s.close(); if (i === 1) this.packMenu(); if (i === 2) { this.player.hp = 0; this.die(); } } }));
+  }
+
+  packMenu() {
+    const L = this.run.loadout;
+    const items: ListItem[] = [
+      { label: `Equipped: ${[L.weapon, L.armor, L.charm].map((x) => (x ? itemName(x) : '—')).join(' · ')}`, disabled: true },
+      ...this.run.pack.map((it) => ({ label: itemName(it), right: it.slot, detail: 'Enter: equip' })),
+    ];
+    if (!this.run.pack.length) items.push({ label: 'Pack is empty', disabled: true });
+    this.ui.push(new ListScreen({ title: 'Pack', subtitle: `Scrap ${this.run.scrap} · Ash ${this.run.ash} · augments ${this.run.augments.length}`, items, width: 440, onPick: (i, s) => {
+      const it = this.run.pack[i - 1]; if (!it) return;
+      const old = this.run.loadout[it.slot];
+      this.run.pack.splice(i - 1, 1); if (old) this.run.pack.push(old);
+      this.run.loadout = { ...this.run.loadout, [it.slot]: it };
+      this.applyLoadout(this.run.loadout, this.run.augments); s.close();
+    } }));
+  }
+
+  // ------------------------------------------------------------ drawing
+  override drawWorldExtras() {
+    const Rn = this.ctx.renderer, t = Rn.time, m = this.map;
+    if (this.world.grid.doorsSolid) {
+      for (const d of m.doors) {
+        if (d.secret) continue;
+        Rn.drawRect(d.x * TILE, d.y * TILE - (d.h === 1 ? 10 : 0), d.w * TILE, d.h * TILE + (d.h === 1 ? 10 : 0), 0x2a0d14, { sortY: (d.y + d.h) * TILE });
+        Rn.drawRect(d.x * TILE + 1, d.y * TILE + (d.h === 1 ? 4 : 2), d.w * TILE - 2, d.h === 1 ? 3 : d.h * TILE - 4, 0xff3a4a, { sortY: (d.y + d.h) * TILE + 0.1, glow: true, alpha: 0.7 + 0.3 * Math.sin(t * 6) });
+        Rn.light((d.x + d.w / 2) * TILE, (d.y + d.h / 2) * TILE, 40, 0xe02a3a, 0.6);
+      }
+    }
+    for (const k of this.pickups) {
+      const bob = Math.sin(t * 4 + k.id) * 1.5;
+      if (k.kind === 'item') {
+        const c = RARITY_HEX[k.item!.rarity];
+        const tall = 26 + ['common', 'uncommon', 'rare', 'relic', 'ascendant'].indexOf(k.item!.rarity) * 14;
+        Rn.drawRect(k.x - 1, k.y - tall, 2, tall, c, { sortY: k.y, glow: true, additive: true, alpha: 0.45 + 0.2 * Math.sin(t * 3) });
+        Rn.drawRect(k.x - 5, k.y - 6 + bob, 10, 6, 0x1a1f2e, { sortY: k.y });
+        Rn.drawRect(k.x - 4, k.y - 5 + bob, 8, 4, c, { sortY: k.y + 0.1, glow: true });
+        Rn.light(k.x, k.y - 6, 34, c, 0.7);
+      } else {
+        const c = k.kind === 'scrap' ? 0xb7a27a : k.kind === 'ash' ? 0xf5822a : 0x4fd2e6;
+        Rn.drawRect(k.x - 2, k.y - 4 + bob, 4, 4, c, { sortY: k.y, glow: true });
+        Rn.light(k.x, k.y - 3, 14, c, 0.5);
+      }
+    }
+    for (const it of this.interact) if (!it.id.startsWith('item') && (!it.enabled || it.enabled())) Rn.light(it.x, it.y - 6, it.id === 'gate' ? 70 : 34, it.id === 'gate' ? 0xf5822a : 0x4fd2e6, it === this.focus ? 0.9 : 0.45);
+  }
+
+  override hudExtras() { return { scrap: this.run.scrap, ash: this.run.ash }; }
+
+  override drawUiExtras(ctx: CanvasRenderingContext2D) {
+    // objective + boss bar
+    const bossFloor = this.run.floor >= FLOORS_PER_RUN - 1;
+    const obj = this.active ? 'Clear the room' : bossFloor ? (this.bossDead ? 'Extract at the Circuit gate' : 'Find and destroy the warden') : 'Find the Circuit gate';
+    drawText(ctx, `${this.run.planet.toUpperCase()} · STRATUM ${ROMAN[this.run.floor]}`, 632, 8, { align: 'right', outline: true, color: R.steel[4] });
+    drawText(ctx, obj, 632, 20, { align: 'right', outline: true, color: this.active ? R.crimson[4] : R.ember[4] });
+    if (this.boss && !this.boss.dead) {
+      const f = Math.max(0, this.boss.hp / (this.boss.maxHp || 1));
+      ctx.fillStyle = '#0a0c14'; ctx.fillRect(170, 334, 300, 8);
+      ctx.fillStyle = '#b7243a'; ctx.fillRect(171, 335, Math.round(298 * f), 6);
+      drawText(ctx, this.bossName(), 320, 322, { align: 'center', outline: true, font: 'head', color: R.crimson[4] });
+    }
+    this.drawMap(ctx, this.fullMap);
+  }
+  bossName() { return { ashkar: 'THE CRUCIBLE SAINT', ulun: 'THE CHOIR ENGINE', verge: 'THE LAST REGENT' }[this.run.planet] + (this.boss?.bossStandIn ? ' (stand-in)' : ''); }
+
+  drawMap(ctx: CanvasRenderingContext2D, full: boolean) {
+    const m = this.map;
+    const known = (r: RoomInfo) => this.seen.has(r.id) || this.seen.has(-1000 - r.id);
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    for (const r of m.rooms) { minX = Math.min(minX, r.x); minY = Math.min(minY, r.y); maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h); }
+    const bw = full ? 420 : 120, bh = full ? 260 : 72;
+    const s = Math.min(bw / (maxX - minX), bh / (maxY - minY));
+    const ox = full ? 320 - ((maxX - minX) * s) / 2 : 632 - bw, oy = full ? 180 - ((maxY - minY) * s) / 2 : 34;
+    if (full) { ctx.fillStyle = 'rgba(5,7,13,0.82)'; ctx.fillRect(0, 0, 640, 360); drawText(ctx, 'MAP  (M to close)', 320, 20, { align: 'center', font: 'head', color: R.steel[4] }); }
+    else { ctx.fillStyle = 'rgba(5,7,13,0.55)'; ctx.fillRect(ox - 3, oy - 3, bw + 6, bh + 6); }
+    const col: Partial<Record<string, string>> = { exit: '#f5822a', boss: '#e0303a', treasure: '#e8b45a', secret: '#e8b45a', shop: '#7fd07a', rest: '#4fd2e6', event: '#9a6ad0', elite: '#ff7a3a' };
+    for (const c of m.corridors ?? []) {
+      if (!c.rooms.every((id) => known(m.rooms[id])) || (c.secret && !this.seen.has(c.rooms[1]))) continue;
+      for (const r of c.rects) { ctx.fillStyle = '#3a4258'; ctx.fillRect(ox + (r.x - minX) * s, oy + (r.y - minY) * s, Math.max(1, r.w * s), Math.max(1, r.h * s)); }
+    }
+    for (const r of m.rooms) {
+      if (!known(r) || (r.kind === 'secret' && !this.seen.has(r.id))) continue;
+      const visited = this.seen.has(r.id);
+      ctx.fillStyle = r.id === this.cur ? '#e3d7bd' : visited ? (this.rs[r.id] === 'cleared' ? '#56607a' : '#7a3a44') : '#262c3c';
+      ctx.fillRect(ox + (r.x - minX) * s, oy + (r.y - minY) * s, r.w * s, r.h * s);
+      const c = col[r.kind];
+      if (c) { ctx.fillStyle = c; ctx.fillRect(ox + (r.x + r.w / 2 - minX) * s - 1.5, oy + (r.y + r.h / 2 - minY) * s - 1.5, 3, 3); }
+    }
+    const p = this.player;
+    ctx.fillStyle = '#4fd2e6'; ctx.fillRect(ox + (p.x / TILE - minX) * s - 1, oy + (p.y / TILE - minY) * s - 1, 2, 2);
+  }
+
+  override debug() {
+    const self = this;
+    return {
+      ...this.baseDebug(),
+      get dungeon() { return { planet: self.run.planet, floor: self.run.floor, room: self.cur, active: self.active?.room.id ?? null, pending: self.pending.length, rooms: self.map.rooms.length, cleared: self.rs.filter((s) => s === 'cleared').length, bossDead: self.bossDead, pickups: self.pickups.length, doorsSealed: self.world.grid.doorsSolid, timings: self.timings, provider: self.map.gen?.attempts !== undefined && !String(self.map.rooms[0]?.templateId).startsWith('integration') ? 'procgen' : 'fallback' }; },
+      rooms: () => self.map.rooms.map((r) => ({ id: r.id, kind: r.kind, cx: (r.x + r.w / 2) * TILE, cy: (r.y + r.h / 2) * TILE, state: self.rs[r.id], conn: r.connections })),
+      doors: () => self.map.doors,
+      enemies: () => self.world.enemies().map((e: any) => ({ id: e.def?.id, x: e.x, y: e.y, hp: e.hp })),
+      killAll: () => { for (const e of self.world.enemies()) self.world.damage(e as any, { amount: 99999, team: 0 } as any); },
+      collectAll: () => { for (const k of self.pickups.slice()) if (k.kind !== 'item') { self.collect(k); self.removePickup(k); } },
+      takeItems: () => { for (const k of self.pickups.filter((x) => x.kind === 'item')) { if (self.run.pack.length < 12) self.run.pack.push(k.item!); self.removePickup(k); } },
+      kill: () => { self.player.godmode = false; self.player.hp = 0; self.player.dead = true; (self.player as any).deadMs = 2000; },
+      gate: () => self.gate(), descend: () => self.descend(), extract: () => self.extract(),
+      path: () => self.map.mainPath ?? [],
+    };
+  }
+}
