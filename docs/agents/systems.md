@@ -1,7 +1,7 @@
 # Systems (items · loot · stats · augments · economy · Ash Core · quests · save)
 
 Owner: systems agent. Paths: `src/systems/**`, `src/data/**`, `tests/systems/**`.
-Status: wave 2 (DIRECTION.md twin-stick shooter). `npx tsc --noEmit` clean for these files; `npx vitest run tests/systems`: **56/56 pass**.
+Status: wave 2 (DIRECTION.md twin-stick shooter). `npx tsc --noEmit` clean for these files; `npx vitest run tests/systems`: **57/57 pass**.
 Pure logic only. No DOM, except `defaultStorage()` in save.ts, which wraps localStorage. All randomness comes from an injected `Rng` (`src/systems/rng.ts`, sfc32).
 
 ## Files
@@ -128,6 +128,11 @@ The hazard constants (`SIM_HAZARD` room 0.04/0.06, elite 0.07/0.1, boss 2.1; `SI
 - **Rend/crit:** Lance Rail + Keen Eye, Opening Wound, Hunter's Feint (a dash then a guaranteed crit), Crimson Verdict. Charm: Red Thread. Ascendant Red Eclipse is the glass-cannon option.
 - **Gravity/slow:** Breach Scattergun + Weighted Strikes, Collapse (pulls), Tidal Lock (+dmg vs slowed), Gravemind Orbit. Duo Crushing Depths with Rend.
 - **Bulwark:** Foundry Plating + Riposte Rhythm, Parry Step (perfect dodge: counter + shield), Retribution, Unbroken Vow (+dmg while shielded). Duo Hearthguard with Cinder.
+
+## Hub growth without purchases
+- **Lights:** each warden kill adds +0.1 to deck lights and each return adds +0.03, capped at 10 returns. Repaired decks cap at 0.95 and damaged decks at 0.35. The Bridge is fully lit after the first warden kill.
+- **Warmth:** gains up to +1 from successful returns (+1 at 3 returns).
+- **Story arrival:** the first successful return after killing a planet's warden adds one of that planet's survivors to the crew. It appears in the summary as a `crew` line and is tracked by the unlock key `story:warden:<boss>`. Until Quarters is repaired, crew wait in the Hangar (`decks.hangar.crew`).
 
 ## Integration notes
 - Engine: call `computeBuild(run.loadout, run.augments, save.meta, permanentStatChanges(save))` when equipment or augments change. Feed loot `ctx.scrapFind/luck` from stats.
