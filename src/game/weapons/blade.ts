@@ -90,7 +90,7 @@ export const BLADE: WeaponDef = {
       aimLock: 'startup', sfx: 'blade_special', emberCost: 50,
       hits: [],
       proj: [{ t: 90, kind: 'ember_wave', speed: 330, dmg: 18, r: 13, life: 0.65, pierce: 99, kb: 180, poise: 30, status: { id: 'burn', chance: 1, stacks: 2 } }],
-      smear: [{ t: 90, type: 'arc', r: 26, r0: 10, arc: 120, dir: 1, frameMs: 55, vfx: 'blade_light1' }],
+      // Ash Core ability: no blade smear (it read as a white blade over the ability anim); core_burst VFX spawns at active
       camKick: 2,
     },
   },

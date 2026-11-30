@@ -10,7 +10,7 @@ export type { UIFrame } from './manager';
 export { settings, SettingsStore, defaultSettings, migrateSettings, SETTINGS_KEY, AUDIO_BUSES } from './settings';
 export type { Settings, SettingsPatch, AudioBus } from './settings';
 export * from './keymap';
-export { drawDamageNumber, resetHud, drawStatuses, drawMinimap, drawPrompt, TOAST_LIFE, DAMAGE_NUMBER_LIFE } from './hud';
+export { drawDamageNumber, resetHud, vitalsLayout, drawStatuses, drawMinimap, drawPrompt, TOAST_LIFE, DAMAGE_NUMBER_LIFE } from './hud';
 export { drawIcon, drawIconC, iconCanvas, ALL_ICONS, PATH_COLOR, PATH_NAME } from './icons';
 export { drawBinding, bindingFor, drawHint, drawHintRow, MENU_GLYPH, GLYPH_H } from './glyphs';
 export * as widgets from './widgets';

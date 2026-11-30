@@ -49,7 +49,7 @@ function hud(t: number, variant: string): HudView {
   const low = variant === 'low';
   return {
     hp: low ? 22 : 86 - (Math.floor(t) % 4 === 0 ? 0 : 12), maxHp: 120, shield: low ? 0 : 10,
-    ember: low ? 100 : 62, emberMax: 100, specialCost: 50, emberSegments: 4,
+    ember: low ? 100 : 62, emberMax: 100, specialCost: 50, emberSegments: variant === '2seg' ? 2 : 4,
     heat: variant === 'vent' ? 1 : (Math.sin(t) * 0.5 + 0.5) * 0.9, overheated: variant === 'vent', vent: variant === 'vent' ? (t * 0.6) % 1 : null, ventWindow: [0.58, 0.74],
     gunName: 'Ash Carbine', altName: 'Burst', altCooldown: low ? 0.6 : 0, weapon: 'carbine',
     dashCharges: 1, dashMax: 2, dashRecharge: (t * 0.7) % 1,
@@ -118,7 +118,7 @@ const mk = (id: string): Screen => {
   }
 };
 
-const SCREENS = ['hud', 'hud-boss', 'hud-low', 'hud-vent', 'hud-floor', 'hud-clear', 'title', 'pause', 'settings', 'controls', 'padctl', 'confirm', 'inventory', 'shop', 'forge', 'engineering', 'medbay', 'starchart', 'hangar', 'training', 'augment', 'dialogue', 'death', 'return', 'journal', 'map', 'sheet'];
+const SCREENS = ['hud', 'hud-boss', 'hud-low', 'hud-vent', 'hud-floor', 'hud-clear', 'hud-2seg', 'title', 'pause', 'settings', 'controls', 'padctl', 'confirm', 'inventory', 'shop', 'forge', 'engineering', 'medbay', 'starchart', 'hangar', 'training', 'augment', 'dialogue', 'death', 'return', 'journal', 'map', 'sheet'];
 let cur = q.get('s') ?? 'hud';
 const bar = document.getElementById('bar')!;
 for (const s of SCREENS) { const a = document.createElement('a'); a.textContent = s; a.href = `?s=${s}&z=${zoom}&text=${q.get('text') ?? 1}&dev=${device}`; if (s === cur) a.className = 'on'; bar.append(a); }

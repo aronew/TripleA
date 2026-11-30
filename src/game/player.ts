@@ -326,6 +326,7 @@ export class Player extends Actor {
     // active-start: swing sfx, smear, camera kick
     if (prev < m.startup && t >= m.startup) {
       w.sfx(m.sfx, this.x, this.y, { pitch: 0.95 + w.rng.next() * 0.1 });
+      if (m.kind === 'special') { const cb = w.vfx('core_burst'); if (cb) w.addFx(cb, this.x, this.y - 12, 55, Layer.Over); }
       if (m.camKick) w.kick(ca, sa, m.camKick);
     }
     for (const s of m.smear ?? []) if (prev < s.t && t >= s.t) this.spawnSmear(w, m, s);

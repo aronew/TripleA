@@ -8,6 +8,7 @@ import type { Player } from '../player';
 import type { Input } from '../../engine/input';
 import type { FireDef, GunDef } from './types';
 import { shapeHitsCircle } from '../../engine/shapes';
+import { Layer } from '../../engine/render/renderer';
 
 const DEG = Math.PI / 180;
 
@@ -24,6 +25,7 @@ export class GunRuntime {
   recoil = 0; // sprite recoil px (decays)
   private burstLeft = 0; private burstT = 0; private burstDef: FireDef | null = null;
   chargeMs = -1;
+  private steamT = 0;
   private beamT = 0;
   beamTarget: { x: number; y: number } | null = null;
   beamVisual = 0;
@@ -84,6 +86,9 @@ export class GunRuntime {
       }
       if (this.vent && this.vent.t >= this.vent.dur) { this.vent = null; this.heat = 0; this.overheated = false; }
       this.chargeMs = -1; this.burstLeft = 0;
+      // vent_steam VFX (hunter-vfx, origin at the gun) every ~0.3 s while venting; particle fallback
+      this.steamT -= dt;
+      if (this.steamT <= 0) { this.steamT = 0.3; const st = w.vfx('vent_steam'); const m = this.muzzle(p); if (st) w.addFx(st, p.handX || m.x, p.handY || m.y, 60, Layer.Over); }
       if (Math.floor(w.time * 30) % 2 === 0) w.particle(this.muzzle(p).x, this.muzzle(p).y, w.rng.range(-20, 20), -w.rng.range(20, 50), 0.4, 0x97abc6, 1, { glow: false, drag: 2 });
       return;
     }
@@ -173,6 +178,7 @@ export class GunRuntime {
   }
   startVent(w: World, p: Player, forced: boolean) {
     this.vent = { t: 0, dur: this.def.ventMs * (forced ? 1.25 : 1), forced, tried: false };
+    this.steamT = 0;
     w.sfx('vent', p.x, p.y);
     p.log.push({ t: w.time, ev: forced ? 'overheat' : 'vent' });
   }

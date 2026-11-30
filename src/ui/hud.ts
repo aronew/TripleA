@@ -209,7 +209,7 @@ function drawVitals(ctx: Ctx2D, h: HudView, reduce: boolean, low: boolean) {
   }
 
   // ---- dash pips
-  const dx0 = BX + segs * (segW + gap) + 6;
+  const dx0 = vitalsLayout(segs).dashX;
   for (let i = 0; i < h.dashMax; i++) {
     const cx = dx0 + i * 9 + 3, cy = ey + 2;
     diamond(ctx, cx, cy, R.ink[0], 4);
@@ -230,6 +230,13 @@ function drawVitals(ctx: Ctx2D, h: HudView, reduce: boolean, low: boolean) {
   // label row
   drawText(ctx, 'ASH CORE', BX, ey + 8, { color: ready ? R.ember[5] : R.steel[2], tracking: 1 });
   drawText(ctx, 'DASH', dx0 - 1, ey + 8, { color: R.steel[2], tracking: 1 });
+}
+
+/** Pure layout for the bottom-left vitals: the dash block starts after whichever is wider, the Ember bar or its label. */
+export function vitalsLayout(segs: number) {
+  const barEnd = BX + segs * (22 + 2) - 2;
+  const labelEnd = BX + measureText('ASH CORE', 'body', 1, 1);
+  return { barEnd, labelEnd, dashX: Math.max(barEnd, labelEnd) + 8 };
 }
 
 // ---------------------------------------------------------------- low HP edge
