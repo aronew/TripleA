@@ -128,12 +128,31 @@ These dumps are in `captures/procgen/`.
    - Measured metrics: map about 150×140 tiles; 18.3 rooms; goal path 290–300 tiles; corridors about 13.7% of floor area; zero thin walls and zero floor pockets.
    - Remaining weaknesses are listed under known defects.
 
+## Iteration 2 (twin-stick pass, 2026-11-30)
+- **10 new cover-heavy arenas** in `rooms/cover.ts`. All are 25×19 to 29×17, authored as mirrored halves.
+  - Bunker and pillar-line layouts: bulwark, trenches, pillarlines, bunkers, crossfire.
+  - Layouts with central features: liquidcover, gallery, redoubt, pillarblocks, switchback.
+  - They use low-cover lines that block bullets (`x`), pillar lines, flank lanes and hard-cover wall masses.
+  - That brings the total to 62 templates.
+- **Small 16×13 arenas are retired from the main path.** They get weight 0 there and are used only in side branches. Main-path fights pick medium or large rooms, and large becomes more likely as intensity rises.
+- **Less combat on the main path.**
+  - There is always a mid-path event when the floor allows one.
+  - The shop has a 50% chance to appear on the main path at about 1/3 of the route, instead of on a branch.
+  - Main-path combat dropped from about 75% to about 60–65% (8.9 combat rooms of 15.5 on floor 0).
+- **Biome hazards.** `~` is now biome-specific: lava on Ashkar, flood on Ulun, a void pit on Verge. Verge no longer shows lava-coloured hazards.
+- **Corridor alcoves** now also get a debris or cables decal next to their prop.
+- **Less grid look.** Gaps between rooms vary more (5–9 horizontally, 7–10 vertically), and room sizes vary more. Slots are still banded, because the wall-face guarantee depends on the bands.
+- **Template cache.** `warmGenerator(planet)` parses every variant up front. `generateFloor` also warms automatically on the first call for a planet.
+- **Perf fix.** Spawn sampling was O(n²·k) and is now incremental O(n·k).
+
+Results:
+- All 500 seeds × 3 planets × 3 floors passed `validateMap` and the config checks. The suite took about 95 s.
+- A warm floor-1 map takes 17 ms on average. Under heavy contention from other agents (load around 18) it rose to 80–114 ms, so the perf assertion can fail on a busy machine.
+
 ## Known defects
 - **Grid-slot layout.** Rooms sit on a coarse grid. Small rooms in wide slots leave dead void, which is visual only, and the overall silhouette can feel gridded.
-- **Long combat runs remain.** The main path is about 75% combat. More main-path variety is still needed, such as vignette rooms or combat-free hallways.
-- **Template authoring is not yet tuned for twin-stick.** Small arenas (16×13) are tight. The generator biases toward medium and large rooms as intensity rises, but more bullet-blocking cover templates for twin-stick are still owed.
+- **Combat still dominates the main path.** It is about 60–65% combat. There is no dedicated vignette or hallway room kind yet.
 - **Vignettes are minimal.** They are a single alcove with one prop.
-- **Generic templates use `~` on every planet.** On Verge this renders as a lava-like hazard, not a void.
 - **`circuit_gate` has no sprite yet** in env-art (see the integration requests).
 
 ## Integration requests

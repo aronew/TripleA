@@ -626,7 +626,7 @@ function drawGun(ctx: Ctx2D, h: HudView, reduce: boolean) {
   if (venting) drawText(ctx, h.overheated ? 'OVERHEAT' : 'VENTING', tx, y + 5, { color: h.overheated ? R.ember[5] : R.cyan[4], tracking: 1, shadow: true });
   else if (h.gunName) drawText(ctx, h.gunName.toUpperCase(), tx, y + 5, { color: R.bone[5], tracking: 1, shadow: true });
   // chunky slanted heat bar: 10 parallelogram cells
-  const cells = 10, cw = 10, gap = 1, by = y + 16, bh = 8;
+  const cells = 8, cw = 9, gap = 1, by = y + 16, bh = 8;
   const hv = clamp01(h.heat ?? 0);
   for (let i = 0; i < cells; i++) {
     const cx = tx + i * (cw + gap) - 2;
@@ -634,8 +634,8 @@ function drawGun(ctx: Ctx2D, h: HudView, reduce: boolean) {
     slant(ctx, cx + 1, by + 1, cw - 2, bh - 2, R.ink[3], 2);
     const f = venting ? 0 : clamp01(hv * cells - i);
     if (f > 0) {
-      const hot = i >= 7;
-      const col = hot ? (hv > 0.75 && !reduce && Math.sin(h.time * 10) > 0 ? R.ember[6] : R.ember[5]) : i >= 4 ? R.ember[4] : R.ember[3];
+      const hot = i >= 6;
+      const col = hot ? (hv > 0.75 && !reduce && Math.sin(h.time * 10) > 0 ? R.ember[6] : R.ember[5]) : i >= 3 ? R.ember[4] : R.ember[3];
       slant(ctx, cx + 1, by + 1, Math.max(1, Math.round((cw - 2) * f)), bh - 2, col, 2);
       slant(ctx, cx + 1, by + 1, Math.max(1, Math.round((cw - 2) * f)), 1, R.ember[7], 2);
     }

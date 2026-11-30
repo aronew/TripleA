@@ -1,0 +1,2 @@
+bullets 13.7 223 15.66 {'scene(mrt)': 33.15, 'lights': 3.42, 'glow': 0.18, 'composite': 18.36, 'final+ui': 0.26}
+none {'fpsMedian': 15.4, 'passMs': {'scene(mrt)': 26.2, 'lights': 3.66, 'glow': 0.19, 'composite': 22.05, 'final+ui': 0.22}, 'load': 17.22}
