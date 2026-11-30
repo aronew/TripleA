@@ -12,6 +12,7 @@ import {
   rarityFrame, rarityPips, screenChrome, scrollbar, sectionLabel, tabs, veil, vline, type Rect, RARITY_LABEL, RARITY_DARK, qa,
 } from '../widgets';
 import { footer, fmtTime, navList } from './common';
+import { drawPlanet } from './ship';
 
 const R = RAMPS;
 
@@ -192,7 +193,7 @@ export class AugmentScreen extends Screen<AugmentChoiceView> {
 // ---------------------------------------------------------------- death / return summary
 
 /** Max rows per KEPT/LOST column (fits 120..~300 above the footer note at 640×360). */
-export const SUMMARY_ROWS = 11;
+export const SUMMARY_ROWS = 10;
 
 /**
  * Collapse a long KEPT/LOST list: keep the most notable entries (currencies/with amount first, then by rarity),
@@ -218,30 +219,39 @@ export class SummaryScreen extends Screen<SummaryView> {
   draw(ctx: Ctx2D) {
     const v = this.view;
     const death = v.outcome === 'death';
+    const accent = death ? R.crimson[4] : R.teal[6];
     fill(ctx, 0, 0, SCREEN_W, SCREEN_H, R.ink[0]);
-    for (let y = 0; y < SCREEN_H; y += 2) for (let x = (y / 2) % 4; x < SCREEN_W; x += 4) if (y > 250) fill(ctx, x, y, 1, 1, death ? R.crimson[0] : R.teal[0]);
+    // hero: the planet looming behind the header, stars, dithered horizon glow
+    for (let i = 0; i < 90; i++) fill(ctx, (i * 131) % SCREEN_W, (i * 53) % 110, 1, 1, i % 9 ? R.ink[3] : R.steel[1]);
+    const pid = v.planetId ?? ((['ashkar', 'ulun', 'verge'] as const).find((p) => v.planet.toLowerCase().includes(p)) ?? 'ashkar');
+    drawPlanet(ctx, pid, 86, 70, 52, this.t, false);
+    for (let y = 104; y < 118; y++) for (let x = 0; x < SCREEN_W; x++) { const th = ((x & 3) + (y & 3) * 4) / 16; if ((118 - y) / 14 * 0.6 > th) fill(ctx, x, y, 1, 1, death ? R.crimson[0] : R.teal[0]); }
+    hline(ctx, 0, 118, SCREEN_W, death ? R.crimson[2] : R.teal[3]);
     const title = death ? 'SIGNAL LOST' : v.outcome === 'victory' ? 'GATE SECURED' : 'EXTRACTED';
     const k = ease.out(this.t / 0.6);
-    drawText(ctx, title, SCREEN_W / 2, 22 - Math.round((1 - k) * 8), { font: 'head', scale: 2, align: 'center', color: death ? R.crimson[4] : R.teal[6], shadow: true });
-    drawText(ctx, `${v.planet.toUpperCase()} · ${v.depth.toUpperCase()} · ${fmtTime(v.time)}`, SCREEN_W / 2, 54, { align: 'center', color: R.steel[3], tracking: 1 });
-    if (v.cause) drawText(ctx, v.cause, SCREEN_W / 2, 66, { align: 'center', color: R.bone[4] });
-    // stats strip
-    const sw = 120;
-    const sx0 = Math.round((SCREEN_W - v.stats.length * sw) / 2);
-    v.stats.forEach((s, i) => {
-      const x = sx0 + i * sw;
-      drawText(ctx, s.value, x + sw / 2, 82, { font: 'head', align: 'center', color: R.bone[5] });
-      drawText(ctx, s.label.toUpperCase(), x + sw / 2, 98, { align: 'center', color: R.steel[3], tracking: 1 });
-      if (i) vline(ctx, x, 82, 24, R.ink[4]);
+    const hx = 380;
+    drawText(ctx, title, hx, 18 - Math.round((1 - k) * 8), { font: 'head', scale: 2, align: 'center', color: accent, shadow: true });
+    drawText(ctx, `${v.planet.toUpperCase()} · ${v.depth.toUpperCase()} · ${fmtTime(v.time)}`, hx, 50, { align: 'center', color: R.steel[3], tracking: 1 });
+    if (v.cause) { drawIcon(ctx, death ? 'misc.skull' : 'misc.check', hx - measureText(v.cause) / 2 - 12, 61); drawText(ctx, v.cause, hx, 62, { align: 'center', color: R.bone[5] }); }
+    if (v.moment) drawText(ctx, `★ ${v.moment}`, hx, 76, { align: 'center', color: R.ember[5] });
+    // stat tiles
+    const n = Math.min(6, v.stats.length), tw = 88, gap = 4;
+    const sx0 = Math.round(hx - (n * tw + (n - 1) * gap) / 2);
+    v.stats.slice(0, n).forEach((st, i) => {
+      const x = sx0 + i * (tw + gap), y = 88;
+      cutRect(ctx, x, y, tw, 26, 2, R.ink[3]); cutRect(ctx, x + 1, y + 1, tw - 2, 24, 1, R.ink[1]);
+      drawText(ctx, st.value, x + tw / 2, y + 3, { font: 'head', align: 'center', color: R.bone[5] });
+      drawText(ctx, st.label.toUpperCase(), x + tw / 2, y + 16, { align: 'center', color: R.steel[3], tracking: 1 });
+      if (this.t < 0.5 + i * 0.08) veil(ctx, 0.7, R.ink[0], { x, y, w: tw, h: 26 });
     });
-    // KEPT vs LOST
+    // KEPT vs LOST — fixed height columns filling the lower half
     const kept = collapseEntries(v.kept, SUMMARY_ROWS), lost = collapseEntries(v.lost, SUMMARY_ROWS);
-    const ph = Math.max(64, Math.max(kept.length, lost.length) * 13 + 34);
+    const py = 128, ph = SUMMARY_ROWS * 13 + 30;
     const col = (x: number, title: string, list: SummaryView['kept'], good: boolean, delay: number) => {
-      const p = panel(ctx, x, 120, 270, ph, { title, edge: good ? R.teal[3] : R.crimson[3], titleColor: good ? COL.good : R.crimson[5] });
+      const p = panel(ctx, x, py, 296, ph, { title, edge: good ? R.teal[3] : R.crimson[3], titleColor: good ? COL.good : R.crimson[5], titleRight: good ? 'SAFE IN THE LAST EMBER' : death ? 'LEFT ON ' + v.planet.toUpperCase() : '' });
       if (!list.length) drawText(ctx, good ? 'Nothing.' : 'Nothing — everything carried is kept.', p.x, p.y, { color: R.steel[3] });
       list.forEach((e, i) => {
-        if (this.t < delay + i * 0.06) return;
+        if (this.t < delay + i * 0.04) return;
         const y = p.y + i * 13;
         drawText(ctx, good ? '✓' : '×', p.x, y, { color: good ? COL.good : R.crimson[5] });
         if (e.icon) drawIcon(ctx, e.icon, p.x + 8, y - 1, { dim: !good });
@@ -250,9 +260,11 @@ export class SummaryScreen extends Screen<SummaryView> {
         if (e.amount) drawText(ctx, e.amount, p.x + p.w, y, { align: 'right', color: good ? R.ember[5] : R.steel[2] });
       });
     };
-    col(40, 'Kept', kept, true, 0.5);
-    col(330, 'Lost', lost, false, 0.8);
-    drawWrapped(ctx, death ? 'Equipped gear, Ash, Cores and unlocks are always kept. Pack items, Scrap and augments are lost.' : 'Successful extraction keeps everything you carried.', 40, 120 + ph + 8, 560, { color: R.steel[2] });
+    col(16, 'Kept', kept, true, 0.5);
+    col(328, 'Lost', lost, false, 0.7);
+    let ly = py + ph + 6;
+    if (v.lore) { ly += drawWrapped(ctx, `“${v.lore}”`, 40, ly, 560, { color: R.bone[4] }) + 2; }
+    drawWrapped(ctx, death ? 'Equipped gear, Ash, Cores and unlocks are always kept. Pack items, Scrap and augments are lost.' : 'Successful extraction keeps everything you carried.', 40, ly, 560, { color: R.steel[2] });
     fill(ctx, 0, SCREEN_H - 20, SCREEN_W, 20, R.ink[1]); hline(ctx, 0, SCREEN_H - 20, SCREEN_W, COL.edge);
     if (this.t > 1.2) footer(ctx, this.device, [['confirm', 'Return to The Last Ember']]);
   }
@@ -262,6 +274,7 @@ export class SummaryScreen extends Screen<SummaryView> {
 
 export class JournalScreen extends Screen<JournalView> {
   readonly id = 'journal' as const;
+  override opaque = true;
   tab = 0;
   list = new ScrollList(0, 15);
   rects: Rect[] = [];
@@ -335,6 +348,7 @@ export class JournalScreen extends Screen<JournalView> {
 
 export class MapScreen extends Screen<FullMapView> {
   readonly id = 'map' as const;
+  override opaque = true;
   device: Device = 'kbm';
   zoom = 1; panX = 0; panY = 0;
   override update(_dt: number, nav: UINav) {

@@ -357,11 +357,11 @@ export function groundShadow(p: PixelCanvas, cx: number, cy: number, rx: number,
 }
 
 /** Top-plane rim: opaque pixels with empty space above get a light tone, so stacked sprites keep a readable edge. */
-export function topRim(f: Frame, hex: string, minY = 0) {
+export function topRim(f: Frame, hex: string, minY = 0, glow = false) {
   const D = f.a.data, w = f.w, src = D.slice();
   for (let y = Math.max(1, minY); y < f.h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
-    if ((src[i] >>> 24) === 255 && !(src[i - w] >>> 24) && !(f.e.data[i] >>> 24)) f.a.px(x, y, hex);
+    if ((src[i] >>> 24) === 255 && !(src[i - w] >>> 24) && !(f.e.data[i] >>> 24)) { f.a.px(x, y, hex); if (glow) f.e.px(x, y, hex); }
   }
 }
 
@@ -380,10 +380,10 @@ export function edgeLight(f: Frame) {
   }
 }
 
-export function finish(f: Frame, o: FinishOpts & { clean?: boolean; rim?: string; edge?: boolean } = {}) {
+export function finish(f: Frame, o: FinishOpts & { clean?: boolean; rim?: string; rimGlow?: boolean; edge?: boolean } = {}) {
   if (o.clean !== false) cleanup(f);
   if (o.edge !== false) edgeLight(f);
-  if (o.rim) topRim(f, o.rim);
+  if (o.rim) topRim(f, o.rim, 0, o.rimGlow);
   if (o.outline !== null) f.a.outline(o.outline ?? OUTLINE);
   if (o.shadow) groundShadow(f.a, o.shadow.cx, o.shadow.cy, o.shadow.rx, o.shadow.ry);
 }

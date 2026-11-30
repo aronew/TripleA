@@ -170,3 +170,19 @@ getPortraitSheet(id) / getCharacterSheet('portrait_<id>')     // 48x48 dialogue 
 - **Unsighted comparison** (k4_vs_unsighted.png, unsighted_02.jpg Alma crop at matched scale): Rook and Alma are the same on-screen size (about 26–30 px) and both read instantly.
   Alma has more value variety in the body (white hair, blue suit, skin), while Rook's lower body is the weakest part (charcoal). Unsighted_01 (menu portrait) was the reference for the portraits.
 - **Portraits critique:** next to Unsighted's hand-painted bust, ours are template faces built from shaded ellipses. They have distinct hair, skin, accessories and 5 expressions, but less painterly detail. Fixed: Rook's portrait now has the hood peak, cowl and ceramic pauldrons (it read as a round helmet), and survivor_a's long hair no longer wraps under the chin like a beard.
+
+## V-022 (gun feedback too small, Rook static while firing, lost over lava) — fix rounds
+**Art changes**
+- `muzzle_*` is about 1.8× larger (sheet 60×60, origin = muzzle), with a white-hot bloom disc on f0 and a cyan[1] outline on f0–f1. Lengths: carbine 17 px, scatter 18, rail 26 (+ ring), launcher bloom r10, arc 15 + core.
+- `proj_bullet` is now 18×7 with a 3 px core (white tip + cyan halo); it was a 1 px line. `proj_pellet` is 10×6.
+- `spark_normal` radius 7 → 11, star arms 9 px, 2 px particles.
+- Gun recoil frames `f<i>` now kick 4 / 2 / 0.8 px (were 2.5 / 1.2 / 0).
+- Rook's `fire` anim is a visible cycle: f0 leans back 2 px, root −0.8, bob +1, head thrown back, cloak and cowl flick; f1 is half that; f2 settles.
+- Lava readability: Rook now has a pale bone[3] rim on the upper-left silhouette edge of the hood, cowl and cloak, so the warm crimson doesn't melt into lava glow.
+
+**Engine requests**
+- **Play the body `fire` anim on every shot**, restarting it per shot (each lasts 150 ms). The motion-sheet problem is that the body stays on `aim`/`aim_run` while only the gun recoils. When moving, overlay `fire` or skip it; the gun recoil carries the motion.
+- Muzzle `frameMs` 35 is fine (3 frames, about 105 ms). Use `spark_normal` for gun impacts on every hit.
+
+**Verification (IN GAME, Ashkar dungeon seed 7)**: `v1_review.png` (held fire and strafe) shows large cyan muzzle blooms, bold 3 px tracers and the pale hood rim. `v2_review.png` (Rook beside a lava pool, firing) shows the silhouette, tracers and sparks reading against lava.
+- Not yet verified: the body `fire` cycle in game (it depends on the engine request), and Rook standing directly ON a lava tile (my teleport placed Rook beside the pool, behind a wall).

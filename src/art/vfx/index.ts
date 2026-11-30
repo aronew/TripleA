@@ -100,7 +100,7 @@ function burst(name: string, n: number, R: number, ramp: string[], frames: numbe
   const S = R * 2 + 6, o = S / 2;
   return one(name, anim(S, S, o, o, Array(frames).fill(45), (p, f) => {
     const t = (f + 1) / frames;
-    if (star && f < 2) { const L = f === 0 ? 4 : 6; for (let k = -L; k <= L; k++) { p.px(o + k, o, ramp[3]); p.px(o, o + k, ramp[3]); } p.disc(o, o, f === 0 ? 2.5 : 1.5, ramp[3]); }
+    if (star && f < 2) { const L = f === 0 ? 6 : 9; for (let k = -L; k <= L; k++) { p.px(o + k, o, ramp[3]); p.px(o, o + k, ramp[3]); } p.disc(o, o, f === 0 ? 2.5 : 1.5, ramp[3]); }
     for (let k = 0; k < n; k++) {
       const a = hash2(k, 1, n) * Math.PI * 2, sp = 0.5 + hash2(k, 2, n) * 0.5;
       const r = R * sp * Math.pow(t, 0.6);
@@ -177,18 +177,18 @@ function muzzleShape(a: GunA, f: number): (x: number, y: number) => number {
   return (x, y) => {
     const ax = Math.abs(y);
     switch (a) {
-      case 'carbine': { const L = [10, 7, 3][f], W = [3.4, 2.2, 1.2][f]; if (x < -1 || x > L) return -1; const w = W * (1 - x / (L + 1)) + (x < 1 ? 1.2 : 0); if (ax > w) return -1; return ax < w * 0.45 ? 3 - f : 2 - f; }
-      case 'scatter': { const L = [12, 9, 4][f]; if (x < -1 || x > L) return -1; const w = 1 + x * [0.75, 0.6, 0.4][f]; if (ax > w) return -1; return ax < w * 0.4 ? 3 - f : (x + ax) % 3 < 1.5 ? 1 : 2 - f; }
-      case 'rail': { const L = [18, 12, 5][f]; if (x < -2 || x > L) return -1; const ring = Math.abs(Math.hypot(x, y * 1.6) - [3, 4.5, 5.5][f]) < 0.8; if (ring) return 2 - Math.min(f, 2); if (ax > (x < 2 ? 2 : 0.6)) return -1; return 3 - f; }
-      case 'launcher': { const r = Math.hypot(x - 2, y); const R = [3.5, 5, 6][f]; if (r > R) return -1; if (f >= 1 && r < R - 1.6) return -1; return r < 2 ? 3 - f : 1; }
-      case 'arc': { if (x < 0 || x > 9 - f * 2) return -1; const zig = Math.round(Math.sin(x * 1.7 + f * 2) * 1.6); if (Math.abs(y - zig) <= 0.5 || Math.abs(y + zig) <= 0.5) return 3 - f; return -1; }
+      case 'carbine': { const L = [17, 11, 5][f], W = [5.5, 3.5, 1.8][f]; if (x < -1 || x > L) return -1; const w = W * (1 - x / (L + 1)) + (x < 1 ? 1.2 : 0); if (ax > w) return -1; return ax < w * 0.45 ? 3 - f : 2 - f; }
+      case 'scatter': { const L = [18, 13, 6][f]; if (x < -1 || x > L) return -1; const w = 1 + x * [0.75, 0.6, 0.4][f]; if (ax > w) return -1; return ax < w * 0.4 ? 3 - f : (x + ax) % 3 < 1.5 ? 1 : 2 - f; }
+      case 'rail': { const L = [26, 17, 7][f]; if (x < -2 || x > L) return -1; const ring = Math.abs(Math.hypot(x, y * 1.6) - [5, 7.5, 9][f]) < 1.1; if (ring) return 2 - Math.min(f, 2); if (ax > (x < 2 ? 2 : 0.6)) return -1; return 3 - f; }
+      case 'launcher': { const r = Math.hypot(x - 3, y); const R = [6, 8.5, 10][f]; if (r > R) return -1; if (f >= 1 && r < R - 1.6) return -1; return r < 2 ? 3 - f : 1; }
+      case 'arc': { if (Math.hypot(x, y) < 3.2 - f) return 3; if (x < 0 || x > 15 - f * 3) return -1; const zig = Math.round(Math.sin(x * 1.2 + f * 2) * 2.6); if (Math.abs(y - zig) <= 0.5 || Math.abs(y + zig) <= 0.5) return 3 - f; return -1; }
     }
   };
 }
 
 function muzzleSheet(a: GunA): BakedSheet {
   const anims: BakedSheet['anims'] = {};
-  const S = 34, o = 17;
+  const S = 60, o = 30;
   for (let i = 0; i < DIRS; i++) {
     const ang = (i / DIRS) * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
     let v: BakedAnim | null = null;
@@ -200,6 +200,8 @@ function muzzleSheet(a: GunA): BakedSheet {
         const t = fn(dx * ca + dy * sa, -dx * sa + dy * ca);
         if (t >= 0) p.px(x, y, t >= 3 ? c('cyan', 5) : CY[Math.max(0, t)]);
       }
+      if (f === 0) { p.disc(o, o, 3.6, c('cyan', 4)); p.disc(o, o, 2.4, c('cyan', 5)); } // white-hot muzzle bloom
+      if (f < 2) p.outline(c('cyan', 1));
     }, false, true, { 0: 'active' })) });
     anims['a' + i] = per;
   }
@@ -249,7 +251,7 @@ function afterimageFire(): BakedSheet {
 }
 
 const BUILDERS: Record<string, () => BakedSheet | null> = {
-  spark_normal: () => burst('spark_normal', 6, 7, [c('ember', 4), c('ember', 5), c('ember', 6), c('ember', 7)], 4, 1, true),
+  spark_normal: () => burst('spark_normal', 9, 11, [c('ember', 4), c('ember', 5), c('ember', 6), c('ember', 7)], 4, 2, true),
   spark_crit: () => burst('spark_crit', 10, 11, [c('cyan', 3), c('cyan', 4), c('ember', 6), c('ember', 7)], 5, 2, true),
   spark_heavy: () => burst('spark_heavy', 12, 14, [c('ember', 3), c('ember', 5), c('ember', 6), c('ember', 7)], 6, 2, true),
   dust_step: () => dust('dust_step', 4, 4),
@@ -260,8 +262,8 @@ const BUILDERS: Record<string, () => BakedSheet | null> = {
   proj_slag_glob: slagGlob,
   spawn_portal: spawnPortal,
   ...Object.fromEntries((['carbine', 'scatter', 'rail', 'launcher', 'arc'] as GunA[]).map((a) => ['muzzle_' + a, () => muzzleSheet(a)])),
-  proj_bullet: () => proj('proj_bullet', 10, 5, [60], (p) => { p.line(1, 2, 8, 2, c('cyan', 3)); p.line(4, 2, 8, 2, c('cyan', 5)); p.px(5, 1, c('cyan', 4)); p.px(5, 3, c('cyan', 4)); }),
-  proj_pellet: () => proj('proj_pellet', 6, 5, [60], (p) => { p.line(0, 2, 4, 2, c('cyan', 3)); p.px(4, 2, c('cyan', 5)); p.px(3, 1, c('cyan', 4)); }),
+  proj_bullet: () => proj('proj_bullet', 18, 7, [60], (p) => { p.rect(1, 3, 10, 1, c('cyan', 2)); p.rect(4, 2, 12, 3, c('cyan', 3)); p.rect(8, 2, 8, 3, c('cyan', 4)); p.rect(10, 3, 7, 1, c('cyan', 5)); p.px(16, 3, c('cyan', 5)); }),
+  proj_pellet: () => proj('proj_pellet', 10, 6, [60], (p) => { p.rect(0, 2, 5, 2, c('cyan', 3)); p.rect(4, 2, 4, 2, c('cyan', 4)); p.rect(6, 2, 3, 2, c('cyan', 5)); p.px(9, 2, c('cyan', 5)); }),
   proj_slug: () => proj('proj_slug', 12, 7, [60, 60], (p, f) => { p.ellipse(7, 3.5, 3.5, 2.2, c('cyan', 4)); p.ellipse(8, 3.5, 2, 1.2, c('cyan', 5)); p.line(0, 3, 4, 3, f ? c('cyan', 2) : c('cyan', 3)); }),
   rail_beam: () => proj('rail_beam', 16, 9, [40, 40, 40], (p, f) => { for (let x = 0; x < 16; x++) { const w = 2 + ((x + f * 3) % 6 < 3 ? 1 : 0); for (let y = -w; y <= w; y++) p.px(x, 4 + y, Math.abs(y) < 1 ? c('cyan', 5) : Math.abs(y) < 2 ? c('cyan', 4) : c('cyan', 2)); } }),
   arc_beam: () => proj('arc_beam', 16, 11, [40, 40, 40], (p, f) => { let y = 5; for (let x = 0; x < 16; x++) { const ny = Math.max(2, Math.min(8, y + Math.round((hash2(x, f, 31) - 0.5) * 2.6))); p.line(x, y, x + 1, ny, c('cyan', 4)); p.px(x, ny, c('cyan', 5)); y = ny; } }),

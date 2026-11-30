@@ -14,6 +14,9 @@ export class Camera {
   shakeScale = 1;
   followK = 9;
   bounds: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  /** framing subject (e.g. a boss): keep [top..bottom] below `topInset` px of HUD band while the follow target stays visible */
+  subject: { top: number; bottom: number } | null = null;
+  topInset = 46;
 
   snap(x: number, y: number) { this.x = this.tx = x; this.y = this.ty = y; }
   follow(x: number, y: number) { this.tx = x; this.ty = y; }
@@ -33,6 +36,13 @@ export class Camera {
     this.t += realDt;
     this.x += (this.tx - this.x) * expK(this.followK, realDt);
     this.y += (this.ty - this.y) * expK(this.followK, realDt);
+    if (this.subject) {
+      // raise the view until the subject's top clears the HUD band, but never push the follow target off the bottom edge
+      const want = this.subject.top - this.topInset - 6 + LOGICAL_H / 2;
+      const floorY = this.ty - LOGICAL_H / 2 + 28;
+      const goal = Math.max(Math.min(this.y, want), floorY);
+      this.y += (goal - this.y) * expK(12, realDt);
+    }
     if (this.bounds) {
       const hw = LOGICAL_W / 2, hh = LOGICAL_H / 2, b = this.bounds;
       this.x = b.x1 - b.x0 < LOGICAL_W ? (b.x0 + b.x1) / 2 : Math.max(b.x0 + hw, Math.min(b.x1 - hw, this.x));

@@ -198,6 +198,7 @@ export class StarChartScreen extends Screen<StarChartView> {
 
 export class HangarScreen extends Screen<HangarView> {
   readonly id = 'hangar' as const;
+  override opaque = true;
   focus = 0;
   rects: Rect[] = [];
   device: Device = 'kbm';
@@ -285,6 +286,7 @@ export function drawTree(ctx: Ctx2D, v: UpgradeTreeView, x: number, y: number, w
 
 export class UpgradeTreeScreen extends Screen<UpgradeTreeView> {
   readonly id: 'engineering' | 'hearth' = 'engineering';
+  override opaque = true;
   focus = 0;
   rects = new Map<string, Rect>();
   device: Device = 'kbm';
@@ -340,6 +342,7 @@ function nodeDetail(ctx: Ctx2D, n: HearthNode | undefined, have: { ash: number; 
 
 export class MedbayScreen extends Screen<MedbayView> {
   readonly id = 'medbay' as const;
+  override opaque = true;
   tab = 0;
   tree: UpgradeTreeScreen;
   list = new ScrollList(0, 12);
@@ -420,6 +423,7 @@ export class MedbayScreen extends Screen<MedbayView> {
 
 export class TrainingScreen extends Screen<TrainingView> {
   readonly id = 'training' as const;
+  override opaque = true;
   list = new ScrollList(0, 12);
   rects: Rect[] = [];
   device: Device = 'kbm';

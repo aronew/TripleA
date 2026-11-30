@@ -116,7 +116,7 @@ function drawSpitter(p: Pose): Frame {
   const [, ee] = intent(p.eye ?? Math.max(0.25, p.charge));
   if (shell.isSet(Math.round(bx + 6), Math.round(by - 1))) { f.a.px(Math.round(bx + 5), Math.round(by - 2), K('ink', 0)); f.a.px(Math.round(bx + 6), Math.round(by - 2), K('ink', 0)); f.glow(Math.round(bx + 6), Math.round(by - 1), ee); f.glow(Math.round(bx + 5), Math.round(by - 1), ee); }
 
-  finish(f, { shadow: { cx: bx, cy: OY, rx: 8.5, ry: 2 } });
+  finish(f, { rim: K('ember', 4), rimGlow: true, shadow: { cx: bx, cy: OY, rx: 8.5, ry: 2 } });
 
   // muzzle burst + glob (unoutlined emissive)
   if (p.flash) {

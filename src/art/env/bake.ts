@@ -63,7 +63,9 @@ export function bakeMap(map: LogicalMap): RawLayers {
   const propShadows: Array<{ wx: number; wy: number; rx: number; ry: number }> = [];
   const allProps = map.props.length ? map.props : dressMap(map);
   allProps.forEach((pl, i) => {
-    const p = getRawProp(pl.kind, pl.variant, map.biome);
+    // V-021: the gate in a boss room stays dormant (dim) — the engine may swap to the active sprite when the boss dies
+    const inBoss = pl.kind === 'circuit_gate' && map.rooms.some((r) => r.kind === 'boss' && pl.x >= r.x && pl.x < r.x + r.w && pl.y >= r.y && pl.y < r.y + r.h);
+    const p = getRawProp(pl.kind, inBoss ? pl.variant | 1 : pl.variant, map.biome);
     if (!p) return;
     const wx = Math.round(pl.x * TILE + p.footprint.w * TILE / 2);
     const wy = Math.round(pl.y * TILE + Math.max(1, p.footprint.h) * TILE);
@@ -141,9 +143,35 @@ export function bakeMap(map: LogicalMap): RawLayers {
   lights.push(...bakeLights(ctx));
   if (map.biome === 'hub' && HUB.state < 2) for (const l of lights) if (l.color !== 0xf5822a) l.intensity *= HUB.state === 0 ? 0.55 : 0.8;
 
+  // ---- hub growth: ambient, sparks at damage, near-camera framing per deck
+  let ambient = st.ambient;
+  if (map.biome === 'hub') {
+    ambient = [0x2c2a3a, 0x403c52, 0x5a4e62][HUB.state];
+    if (HUB.state === 0) {
+      // emergency strobes + arcing sparks at breaches / dead lamps
+      for (const [, entry] of ctx.segFeat) for (const f of entry.feats) {
+        if (f.kind !== 'breach' && !(f.kind === 'lamp_off' && f.seed < 0.35)) continue;
+        const seg = lay.segs.find((sg) => f.x0 >= sg.x0 * TILE && f.x1 <= (sg.x1 + 1) * TILE);
+        if (!seg) continue;
+        const cx = Math.round((f.x0 + f.x1) / 2), cy = seg.faceTop + 8;
+        animated.push({ x: cx - 8, y: cy - 4, w: 16, h: 24, frames: sparkFrames(f.seed), em: sparkFrames(f.seed), frameMs: 70, layer: 'upper', sortY: seg.faceBot + 1 });
+        lights.push({ x: cx, y: seg.faceBot + 6, radius: 44, color: 0x4fd2e6, intensity: 0.35, flicker: 0.9 });
+      }
+    }
+    for (const room of map.rooms) {
+      if (!room.templateId.startsWith('hub_')) continue;
+      for (const side of [0, 1]) {
+        const tx = side ? room.x + room.w : room.x - 1;
+        if (cellAt(map, tx, room.y + room.h - 1) !== Cell.Wall) continue;
+        const sb = strutSprite(side, HUB.state);
+        uppers.push({ x: tx * TILE, y: (room.y + room.h) * TILE + 16 - sb.buf.h, sortY: 1e6, buf: sb.buf, em: sb.em });
+      }
+    }
+  }
+
   const ms = now() - t0;
   return {
-    ground, groundEm, uppers, lights, ambient: st.ambient, animated, chunkSize: CHUNK, clearColor: st.clear,
+    ground, groundEm, uppers, lights, ambient, animated, chunkSize: CHUNK, clearColor: st.clear,
     stats: { ms, uppers: uppers.length, chunks: ground.length, animated: animated.length },
   };
 }
@@ -419,6 +447,38 @@ function bakePools(ctx: Ctx, g: Buf, cx: number, cy: number, ls: LightDef[]) {
         g.set(x, y, warm ? warmOf(v) : two && t - 1 > bayer(x + cy, y + cx) ? coolOf(coolOf(v)) : coolOf(v));
       }
   }
+}
+
+function sparkFrames(seed: number): Buf[] {
+  const out: Buf[] = [];
+  for (let f = 0; f < 6; f++) {
+    const b = new Buf(16, 24);
+    if (f < 3 || hash2(f, 1, Math.floor(seed * 100)) > 0.5) {
+      for (let k = 0; k < 5; k++) {
+        let x = 8, y = 3;
+        const dx = (hash2(f, k, 5) - 0.5) * 2.4;
+        for (let i = 0; i < 4 + f * 2; i++) { x += dx; y += 1 + (i >> 2); b.set(Math.round(x), y, i < 2 ? pc('cyan', 5) : i < 5 ? pc('cyan', 3) : pc('ember', 4)); }
+      }
+      b.set(8, 3, pc('cyan', 5)); b.set(7, 3, pc('cyan', 4)); b.set(9, 3, pc('cyan', 4));
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+/** near-camera framing strut (16 px, stands on a side-wall column only) */
+function strutSprite(side: number, state: number): { buf: Buf; em: Buf } {
+  const fw = 16, fh = 110, f = new Buf(fw, fh), fe = new Buf(fw, fh);
+  for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+    if (y < 24 && (y / 24) < bayer(x, y)) continue;
+    const inner = side ? x === 0 : x === fw - 1, inner2 = side ? x === 1 : x === fw - 2;
+    let c = inner ? ((y >> 3) & 1 ? pc('steel', 2) : pc('ember', 2)) : inner2 ? pc('ink', 3) : (x === 5 || x === 10) ? pc('ink', 2) : pc('ink', 1);
+    if (y % 30 === 12) c = pc('steel', 0); else if (y % 30 === 13) c = pc('ink', 0);
+    f.set(x, y, c);
+  }
+  const lamp = state === 0 ? pc('ember', 2) : pc('ember', 4);
+  f.rect(6, 64, 4, 3, lamp); fe.rect(6, 64, 4, 3, lamp);
+  return { buf: f, em: fe };
 }
 
 // =====================================================================================  DECALS
@@ -750,7 +810,7 @@ function bakeLights(ctx: Ctx): LightDef[] {
 
 function liquidLight(st: Style): { color: number; intensity: number; flicker: number } | null {
   switch (st.id) {
-    case 'ashkar': return { color: 0xf5822a, intensity: 0.95, flicker: 0.18 };
+    case 'ashkar': return { color: 0xcf5114, intensity: 0.6, flicker: 0.18 };
     case 'ulun': return { color: 0x1fa3c2, intensity: 0.55, flicker: 0.08 };
     case 'verge': return { color: 0x9a6ad0, intensity: 0.6, flicker: 0.12 };
     case 'lab': case 'hub': return { color: 0xcf5114, intensity: 0.6, flicker: 0.1 };

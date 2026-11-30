@@ -20,6 +20,7 @@ import { getCharacterSheet } from '../art/characters';
 import { resolveAnim, frameAt } from './anim';
 import { settings } from '../ui';
 import type { Player } from './player';
+import { Atmosphere } from './atmosphere';
 
 export interface DamageInfo {
   amount: number;
@@ -67,7 +68,7 @@ export interface Projectile {
   light?: [number, number, number];
   dead?: boolean; t: number; source?: Actor | null; returnTo?: Actor | null;
   /** player bullet visuals: tracer length px, colour, width, height above ground */
-  tracer?: number; color?: number; width?: number; z?: number;
+  tracer?: number; color?: number; width?: number; z?: number; vfx?: string;
 }
 
 export interface Area { x: number; y: number; r: number; team: Team; life: number; max: number; tick: number; tickT: number; dmg: number; status?: StatusId; scheme: 'hazard' | 'void' | 'player'; pull?: number; hit?: Set<number> }
@@ -101,7 +102,7 @@ export class World {
 
   constructor(public map: LogicalMap, public renderer: Renderer, public loop: GameLoop) {
     this.grid = new CollisionGrid(map.w, map.h, map.cells);
-    this.camera.bounds = { x0: 0, y0: -32, x1: map.w * TILE, y1: map.h * TILE };
+    this.camera.bounds = { x0: 0, y0: -72, x1: map.w * TILE, y1: map.h * TILE };
   }
 
   // ------------------------------------------------------------ hooks
@@ -395,6 +396,9 @@ export class World {
   // ------------------------------------------------------------ step
   step(dt: number) {
     this.time += dt;
+    // boss framing (V-019): any living actor exposing bossBar() is a framing subject for the camera
+    const boss = this.actors.find((a) => !a.dead && typeof (a as any).bossBar === 'function') as Actor | undefined;
+    this.camera.subject = boss ? { top: boss.y - Math.max(56, boss.hurtY * 3.4), bottom: boss.y } : null;
     for (const a of this.actors) { a.px = a.x; a.py = a.y; }
     for (const p of this.projectiles) { p.px = p.x; p.py = p.y; }
     for (const a of this.actors) {
@@ -564,8 +568,11 @@ export class World {
   }
 
   // ------------------------------------------------------------ render
+  atmo: Atmosphere | null = null;
   render(alpha: number) {
     const R = this.renderer;
+    if (!this.atmo) this.atmo = new Atmosphere(R.mapLights);
+    { const v = this.camera.view(); this.atmo.update(1 / 60, v.x, v.y); this.atmo.draw(R, settings.get().reduceFlashes); }
     this.barSlots.length = 0;
     for (const ar of this.areas) R.decal({ kind: 'circle', x: ar.x, y: ar.y, r: ar.r, scheme: ar.scheme, progress: 0, alpha: Math.min(1, ar.life * 3) * 0.9 });
     for (const t of this.telegraphs) R.decal(t);
@@ -588,7 +595,10 @@ export class World {
         // tracer: bright head + coloured tail, length scales with speed (rasterised in the low-res target)
         const ang = Math.atan2(p.vy, p.vx), L = Math.min(p.tracer ?? 8, 2 + p.t * 900), zz = p.z ?? 0;
         const cx = x - Math.cos(ang) * L / 2, cy = y - zz - Math.sin(ang) * L / 2;
-        // ONE quad per bullet (perf: 200+ bullets): bright coloured tracer, glow-only so it reads full-bright
+        // ONE quad per bullet (perf: 200+ bullets). hunter-vfx proj_* sprite (faces +x, rotated in the low-res target)
+        // when available, else a bright coloured tracer rect; glow-only so it reads full-bright
+        const pv = p.vfx ? this.vfx(p.vfx) : null;
+        if (pv) { const f = pv[Math.floor(p.t * 16) % pv.length]; R.drawSprite(f.canvas, f.canvas, x - f.canvas.width / 2 - Math.cos(ang) * f.canvas.width / 2, y - zz - f.canvas.height / 2 - Math.sin(ang) * f.canvas.width / 2, { rot: ang, layer: Layer.Over, glow: true }); if (p.light) R.light(x, y - zz, p.light[0], p.light[1], p.light[2]); continue; }
         const wd = (p.width ?? 1) + 1;
         R.drawRect(cx - L / 2, cy - wd / 2, L, wd, p.color ?? 0xa6f0f7, { rot: ang, layer: Layer.Over, glow: true });
         if (p.light) R.light(x, y - zz, p.light[0], p.light[1], p.light[2]);

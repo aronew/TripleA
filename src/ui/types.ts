@@ -414,6 +414,12 @@ export interface DialogueView {
 export interface SummaryEntry { icon?: IconId; label: string; amount?: string; rarity?: Rarity }
 export interface SummaryView {
   outcome: 'death' | 'return' | 'victory';
+  /** planet id for the hero render (defaults from `planet` name) */
+  planetId?: PlanetId;
+  /** a memorable moment of the run, e.g. 'Perfect-vented 23 times' / 'Felled the Forge Brute at 4 HP' */
+  moment?: string;
+  /** closing lore line (memory fragment / Rook's thought) */
+  lore?: string;
   planet: string; // 'Ashkar'
   depth: string; // 'Stratum II'
   cause?: string; // 'Slain by a Forge Brute'

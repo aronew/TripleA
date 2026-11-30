@@ -371,6 +371,53 @@ const MAKERS: Record<string, Maker> = {
     if (v & 2) { g.rect(20, 23, 4, 3, K('ember', 3)); g.set(21, 23, K('ember', 5)); } // a mug left on the blanket
     return finish(g, null, 18, 39, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 17, ry: 4 } });
   },
+  locker(v, b, m) {
+    // crew/storage locker, v&1 = door hanging open (damaged)
+    const g = new Buf(16, 36);
+    box(g, 1, 1, 14, 4, 30, { ...m, top: K('steel', 2), hi: K('steel', 3), face: K('steel', 0), dark: K('ink', 3) });
+    for (let y = 9; y < 14; y += 2) g.hline(4, 11, y, K('ink', 3));
+    g.set(12, 20, K('steel', 3)); g.hline(3, 12, 30, K('ink', 3));
+    if (v & 1) { g.rect(2, 6, 7, 24, K('ink', 1)); g.line(1, 6, -2, 30, K('steel', 1)); g.rect(3, 22, 4, 3, K('bone', 2)); }
+    else { g.rect(4, 24, 8, 3, K('bone', 3)); g.hline(4, 11, 24, K('bone', 4)); } // name tag
+    return finish(g, null, 8, 35, 1, 1, true, { shadow: { dx: 5, dy: -2, rx: 7, ry: 3 } });
+  },
+  shelf(v, b, m) {
+    // storage rack with boxes, canisters and a lit tag; v&1 = ransacked
+    const g = new Buf(34, 38), e = new Buf(34, 38);
+    const fr = K('steel', 1);
+    g.vline(1, 2, 36, K('steel', 2)); g.vline(32, 2, 36, K('ink', 3));
+    for (const y of [8, 20, 32]) { g.hline(1, 32, y, fr); g.hline(1, 32, y + 1, K('ink', 2)); }
+    const items = (y: number, k: number) => {
+      for (let i = 0; i < 4; i++) {
+        if ((v & 1) && hash2(i, k, 3) > 0.45) continue;
+        const x = 3 + i * 7, hh = 3 + Math.floor(hash2(i, k, 4) * 4);
+        const c = [K('bone', 3), K('teal', 3), K('ember', 2), K('steel', 2)][Math.floor(hash2(k, i, 5) * 4)];
+        g.rect(x, y - hh, 5, hh, c); g.hline(x, x + 4, y - hh, shade(c, 1));
+      }
+    };
+    items(8, 0); items(20, 1); items(32, 2);
+    if (!(v & 1)) { g.set(28, 4, K('cyan', 2)); e.set(28, 4, K('cyan', 1)); }
+    return finish(g, e, 17, 37, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 3 } });
+  },
+  debris_heap(v, b, m) {
+    // collapsed ceiling panels, beams and cable (hub damaged state)
+    const g = new Buf(36, 24);
+    g.poly([[2, 22], [8, 10], [18, 6], [30, 9], [34, 22]], K('ink', 4));
+    g.poly([[6, 20], [12, 9], [22, 8], [18, 20]], K('steel', 0)); g.line(12, 9, 22, 8, K('steel', 2));
+    g.line(4, 6, 30, 18, K('steel', 1)); g.line(4, 7, 30, 19, K('ink', 2));
+    g.line(20, 4, 26, 20, K('ember', 1));
+    for (let i = 0; i < 6; i++) g.set(4 + Math.floor(hash2(i, v, 2) * 28), 14 + Math.floor(hash2(v, i, 3) * 8), K('steel', 2));
+    return finish(g, null, 18, 23, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 3 } });
+  },
+  planter(v, b, m) {
+    // hydroponic column: teal growth under a cyan grow-lamp (restored crew comfort, cool practical light)
+    const g = new Buf(18, 40), e = new Buf(18, 40);
+    box(g, 2, 26, 14, 3, 9, { ...m, top: K('steel', 1), hi: K('steel', 2), face: K('ink', 4), dark: K('ink', 2) });
+    for (let i = 0; i < 26; i++) { const x = 4 + (i % 10), h = 6 + Math.floor(hash2(i, v, 4) * 14); g.vline(x, 26 - h, 26, i & 1 ? K('teal', 4) : K('teal', 5)); if (h > 15) g.set(x, 26 - h, K('teal', 6)); }
+    g.hline(1, 16, 3, K('steel', 2)); g.hline(3, 14, 4, K('cyan', 3)); e.hline(3, 14, 4, K('cyan', 2));
+    g.vline(1, 3, 26, K('steel', 0)); g.vline(16, 3, 26, K('ink', 3));
+    return finish(g, e, 9, 39, 1, 1, true, { shadow: { dx: 4, dy: -2, rx: 7, ry: 3 }, lights: [L(0, -30, 50, 0x4fd2e6, 0.45)] });
+  },
   clutter(v, b, m) {
     // small hand-placed items (flat, ground): 0 toolbox 1 mug+plate 2 papers 3 bottles 4 deck stencil 5 cable coil 6 wrench+bolts 7 planter
     const g = new Buf(16, 16), e = new Buf(16, 16);
@@ -452,12 +499,12 @@ const MAKERS: Record<string, Maker> = {
         g.set(x, y, c);
       } else if (d < R1 && !(v & 1)) {
         const sw = Math.sin(Math.atan2(y - cy, x - cx) * 3 + d * 0.35);
-        const c = d < 3 ? K('ember', 6) : d < 7 ? K('ember', 4) : sw > 0.75 ? K('ember', 4) : sw > 0.2 ? K('ember', 2) : K('ink', 1);
+        const c = d < 2.5 ? K('ember', 5) : d < 5 ? K('ember', 3) : sw > 0.8 ? K('ember', 2) : sw > 0.3 ? K('ember', 1) : K('ink', 1);
         g.set(x, y, c); if (c !== K('ink', 1)) e.set(x, y, darken(c, 1));
       } else if (d < R1) g.set(x, y, K('ink', 1));
     }
     for (const px of [6, W - 14]) box(g, px, 40, 8, 4, 44, m); // pylons
-    return finish(g, e, 46, 103, 4, 1, true, { shadow: { dx: 12, dy: -4, rx: 44, ry: 7 }, sortInset: 6, lights: v & 1 ? [L(0, -50, 60, 0x93300d, 0.4)] : [L(0, -50, 170, 0xf5822a, 1.3, 0.12)] });
+    return finish(g, e, 46, 103, 4, 1, true, { shadow: { dx: 12, dy: -4, rx: 44, ry: 7 }, sortInset: 6, lights: v & 1 ? [L(0, -50, 50, 0x93300d, 0.3)] : [L(0, -50, 130, 0xf5822a, 0.9, 0.12)] });
   },
   gate_core(v, b, m) {
     // boss arena centrepiece: a gate core socket in the floor ringed by conduits (flat, emissive)
@@ -584,7 +631,7 @@ const ALIASES: Record<string, string> = { reliquary: 'tomb', obelisk: 'monolith'
 const COMMON = ['pillar', 'monolith', 'statue', 'brazier', 'console', 'crate', 'debris', 'vent', 'cables', 'banner', 'crystal', 'sarcophagus', 'chest_base', 'shrine'];
 const BIOME_EXTRA: Record<BiomeId, string[]> = {
   lab: ['ring_post', 'ring_rope', 'window', 'bulkhead_door', 'floor_lamp'],
-  hub: ['floor_lamp', 'clutter', 'dropship', 'nav_table', 'viewport', 'med_scanner', 'bunk', 'mess_table', 'cargo', 'salvage', 'lift', 'weapon_rack', 'hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
+  hub: ['floor_lamp', 'clutter', 'locker', 'shelf', 'debris_heap', 'planter', 'dropship', 'nav_table', 'viewport', 'med_scanner', 'bunk', 'mess_table', 'cargo', 'salvage', 'lift', 'weapon_rack', 'hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
   ashkar: ['crucible', 'circuit_gate', 'gate_core', 'salvage', 'cargo'],
   ulun: ['coral', 'data_stack', 'circuit_gate', 'gate_core'],
   verge: ['tomb', 'halo_fragment', 'circuit_gate', 'gate_core'],

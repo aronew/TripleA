@@ -430,7 +430,8 @@ export class Player extends Actor {
         if (this.gun.vent) { keys = ['vent', 'aim', 'idle']; t = this.gun.vent.t; break; }
         if (this.gun.firingRecently) {
           // aim set: strafe / backpedal relative to the aim so the legs read correctly while shooting
-          if (this.speed < 12) keys = ['aim', 'idle'];
+          // standing: the body 'fire' recoil anim restarts on every shot (cycles during held fire); else hold 'aim'
+          if (this.speed < 12) { if (this.gun.msSinceShot < 150) { keys = ['fire', 'aim', 'idle']; t = this.gun.msSinceShot; } else keys = ['aim', 'idle']; }
           else {
             const rel = Math.atan2(Math.sin(Math.atan2(this.vy, this.vx) - this.aim), Math.cos(Math.atan2(this.vy, this.vx) - this.aim));
             keys = Math.abs(rel) < 0.8 ? ['aim_run', 'run'] : Math.abs(rel) > 2.3 ? ['backpedal', 'run'] : rel > 0 ? ['strafeR', 'run'] : ['strafeL', 'run'];

@@ -1,6 +1,6 @@
 // Critic M2: plays the loop with real keyboard/mouse input, no godmode. Room-to-room travel uses teleport (disclosed); combat is real input.
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright'); import fs from 'fs'; import os from 'os';
-const OUT='captures/critic-gameplay/m2'; const PORT=5120; const R={events:[],rooms:[],fps:[],errs:[],hits:[]};
+const OUT=process.env.OUT||'captures/critic-gameplay/m2'; const PORT=5120; const R={events:[],rooms:[],fps:[],errs:[],hits:[]};
 const ev=(k,v)=>{const s=[new Date().toISOString().slice(11,19),k,v];R.events.push(s);console.log(...s.map(x=>typeof x==='string'?x:JSON.stringify(x)));};
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const ctx=await b.newContext({viewport:{width:1280,height:720},recordVideo:process.env.VIDEO?{dir:OUT+'/video',size:{width:1280,height:720}}:undefined});
@@ -20,19 +20,20 @@ const S=()=>G(()=>{const g=window.__game,w=g.world(),p=w.player||null;const P=g.
  const pr=w.projectiles.filter(q=>q.team!==0&&!q.dead).map(q=>({x:q.x,y:q.y,vx:q.vx,vy:q.vy,lob:!!q.lob,k:q.kind}));
  return {P,v,en,pr,heat:gun?gun.heat/gun.heatMax:0,over:gun?.overheated,vent:gun?.vent?gun.ventFrac:null,sweet:gun?.def?.sweet,gunId:gun?.def?.id,dash:p?.dashCharges,ash:p?.ember,d:g.dungeon,modal:g.modal,fps:g.fps,tele:w.telegraphs?.length??0};});
 let lastHp=null;
-async function fight(maxMs, label){const t0=Date.now();let firing=false,perfect=0,vents=0,dashes=0,cores=0,ticks=0,ventTried=false;let strafe=1;
+async function fight(maxMs, label){const t0=Date.now();let firing=false,perfect=0,vents=0,dashes=0,cores=0,ticks=0,ventTried=false;let strafe=1;let lastKill=Date.now(),lastN=-1;
  while(Date.now()-t0<maxMs){const s=await S();ticks++;
   if(s.modal.length) break; if(s.P.dead){ev('died',{label});break;}
   if(lastHp!=null&&s.P.hp<lastHp){const near=s.pr.map(q=>Math.hypot(q.x-s.P.x,q.y-s.P.y)).sort((a,b)=>a-b)[0];const ne=s.en.map(e=>[Math.hypot(e.x-s.P.x,e.y-s.P.y),e.id]).sort((a,b)=>a[0]-b[0])[0];R.hits.push({label,dmg:lastHp-s.P.hp,hp:s.P.hp,nearBullet:near&&Math.round(near),nearEnemy:ne&&[Math.round(ne[0]),ne[1]],onScreen:ne?ne[0]<330:null,tele:s.tele});}
   lastHp=s.P.hp;
   if(!s.en.length){ if(s.d&&s.d.active==null&&!s.d.pending)break; await setKeys([]); if(firing){await pg.mouse.up();firing=false;} await sleep(150); continue;}
   if(ticks%25==0)R.fps.push({fps:s.fps,load:os.loadavg()[0],n:s.en.length,b:s.pr.length,label});
+  if(s.en.length!==lastN){lastN=s.en.length;lastKill=Date.now();} const stale=Date.now()-lastKill>15000; if(stale&&ticks%50==0)R.events.push(['stale',label,s.en.map(e=>[e.id,Math.round(e.x),Math.round(e.y)]),[Math.round(s.P.x),Math.round(s.P.y)]]);
   const t=s.en.map(e=>[Math.hypot(e.x-s.P.x,e.y-s.P.y),e]).sort((a,b)=>a[0]-b[0])[0];const [dist,e]=t;
   await pg.mouse.move((e.x-s.v.x)*2,(e.y-s.v.y)*2);
   // threat: enemy bullet closing within 40px
   let threat=null;for(const q of s.pr){if(q.lob)continue;const dx=s.P.x-q.x,dy=s.P.y-q.y,dd=Math.hypot(dx,dy);const closing=(q.vx*dx+q.vy*dy)>0;if(dd<42&&closing){threat=q;break;}}
   // movement: keep 90-140 px, strafe
-  const ax=(e.x-s.P.x)/dist,ay=(e.y-s.P.y)/dist;let mx=-ay*strafe,my=ax*strafe;if(dist<90){mx-=ax;my-=ay;}else if(dist>150){mx+=ax;my+=ay;}
+  const ax=(e.x-s.P.x)/dist,ay=(e.y-s.P.y)/dist;let mx=-ay*strafe,my=ax*strafe;if(stale){mx=ax*1.5+mx*.3;my=ay*1.5+my*.3;}else if(dist<90){mx-=ax;my-=ay;}else if(dist>150){mx+=ax;my+=ay;}
   if(ticks%30==0)strafe=-strafe;
   const ks=[];if(mx>.35)ks.push('KeyD');if(mx<-.35)ks.push('KeyA');if(my>.35)ks.push('KeyS');if(my<-.35)ks.push('KeyW');await setKeys(ks);
   if(threat&&s.dash>0){await pg.keyboard.press('Space');dashes++;}
@@ -74,6 +75,7 @@ async function playFloor(floor){
  await interact('gate'); await sleep(500); await snap(`f${floor}_gate`); if(floor<2){await pg.keyboard.press('Enter');} else {await handleModals('extract');}
  return 'ok';}
 try{
+ if(process.env.BOSS){for(let tr=0;tr<3;tr++){lastHp=null;await pg.goto(`http://localhost:${PORT}/?scene=dungeon&planet=ashkar&floor=2&seed=${123+tr}`);await waitScene('dungeon',90000);const tb=Date.now();const r=await playFloor(2);ev('BOSS TRY',{tr,r,min:((Date.now()-tb)/60000).toFixed(2)});} throw new Error('boss mode done');}
  await pg.goto(`http://localhost:${PORT}/?scene=title&fresh=1`); await waitScene('title'); await sleep(1500); await snap('title');
  await pg.keyboard.press('Enter'); await waitScene('hub'); await sleep(1500); await snap('hub_bridge');
  const ints=await G(()=>window.__game.interactables()); ev('hub interactables',ints.map(i=>i.id));

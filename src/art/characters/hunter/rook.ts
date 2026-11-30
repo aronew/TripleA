@@ -52,8 +52,8 @@ export function rookAnimDefs(): Record<string, AnimDef> {
     strafeR: strafe(1),
     strafeL: strafe(-1),
     fire: seq([
-      [{ ...AIM_HOLD, lean: -0.9, handR: [2.3, 1.5, 12.9], handL: [2.0, -0.7, 13.3], head: [-0.4, 0, 0.2], cloakTrail: [0.6, 0] }, 40, 'active'],
-      [{ ...AIM_HOLD, lean: -0.4, handR: [2.9, 1.5, 12.7], handL: [2.6, -0.7, 13.2], head: [-0.2, 0, 0], cloakTrail: [0.3, 0] }, 50],
+      [{ ...AIM_HOLD, lean: -2.0, root: [-0.8, 0], bob: 1, handR: [1.4, 1.5, 13.6], handL: [1.2, -0.7, 14.0], head: [-1.0, 0, 0.6], cloakTrail: [1.4, 0], cloakLift: 0.6, capeTrail: [0.6, 0] }, 40, 'active'],
+      [{ ...AIM_HOLD, lean: -1.0, root: [-0.4, 0], handR: [2.4, 1.5, 13.0], handL: [2.2, -0.7, 13.5], head: [-0.5, 0, 0.3], cloakTrail: [0.8, 0], capeTrail: [0.3, 0] }, 50],
       [{ ...AIM_HOLD }, 60],
     ]),
     alt: seq([

@@ -200,6 +200,7 @@ const BUS_LABEL: Record<string, string> = { master: 'Master', music: 'Music', sf
 
 export class SettingsScreen extends Screen<{ device?: Device } | null> {
   readonly id = 'settings' as const;
+  override opaque = true;
   tab = 0;
   list = new ScrollList(0, 12);
   rects: Rect[] = [];

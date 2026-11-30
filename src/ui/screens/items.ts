@@ -51,6 +51,7 @@ export function drawRookPreview(ctx: Ctx2D, cx: number, by: number, armor: ItemV
 
 export class InventoryScreen extends Screen<InventoryView> {
   readonly id = 'inventory' as const;
+  override opaque = true;
   /** 0..2 equipped, 3..14 pack */
   list = new ScrollList(15, 15);
   rects: Rect[] = [];
@@ -164,6 +165,7 @@ export class InventoryScreen extends Screen<InventoryView> {
 
 export class ShopScreen extends Screen<ShopView> {
   readonly id = 'shop' as const;
+  override opaque = true;
   tab = 0;
   list = new ScrollList(0, 9);
   rects: Rect[] = [];
@@ -245,6 +247,7 @@ export class ShopScreen extends Screen<ShopView> {
 const FORGE_TABS = ['Upgrade', 'Reforge', 'Salvage'];
 export class SmithScreen extends Screen<SmithView> {
   readonly id = 'smith' as const;
+  override opaque = true;
   tab = 0;
   list = new ScrollList(0, 10);
   rects: Rect[] = [];

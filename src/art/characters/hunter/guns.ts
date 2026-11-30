@@ -145,7 +145,7 @@ export function getGunSheet(a: GunArch, tier = 0): BakedSheet {
       anims[key + i] = per;
     };
     lazy('a', () => mk(ang, [[0, tier >= 1 ? 1 : 0]], [200], true));
-    lazy('f', () => mk(ang, [[2.5, 1], [1.2, 0.6], [0, 0]], [40, 50, 60], false, { 0: 'active' }));
+    lazy('f', () => mk(ang, [[4, 1], [2, 1], [0.8, 0.5]], [40, 50, 60], false, { 0: 'active' }));
     lazy('c', () => mk(ang, [[0.5, 1], [0, 0.2]], [90, 90], true));
   }
   const s = { name, anims };

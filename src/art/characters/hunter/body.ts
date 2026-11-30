@@ -267,6 +267,17 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
 
   rig.innerLines(2.0, [PART.fx]);
   rig.cleanup(2);
+  if (rook) {
+    // cool pale rim on the upper silhouette edge (hood/cowl/cloak): keeps the warm crimson readable over lava
+    const W = FRAME, rim = rig.ci(c('bone', 3));
+    const top = rig.col.slice();
+    for (let y = 1; y < W; y++) for (let x = 1; x < W; x++) {
+      const i = y * W + x;
+      if (top[i] < 0 || top[i - W] >= 0) continue;
+      const pt = rig.part[i];
+      if ((pt === PART.hood || pt === PART.cape || pt === PART.cloak) && (top[i - 1] < 0 || top[i - W - 1] < 0)) rig.col[i] = rim;
+    }
+  }
 
   // death / spawn masks
   if (pose.dissolve > 0) applyDissolve(rig, pose.dissolve, 'death');

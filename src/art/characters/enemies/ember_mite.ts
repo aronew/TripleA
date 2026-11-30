@@ -91,7 +91,7 @@ function drawMite(p: Pose): Frame {
   const [, ee] = intent(Math.max(0.3, p.fuse));
   f.glow(Math.round(hx + 0.5), Math.round(hy - 0.8), ee);
 
-  finish(f, { shadow: { cx: cx, cy: OY, rx: 6 + p.swell, ry: 1.8 } });
+  finish(f, { rim: K('ember', 4), rimGlow: true, shadow: { cx: cx, cy: OY, rx: 6 + p.swell, ry: 1.8 } });
   // fuse halo: pulsing crimson ring hugging the body (unoutlined emissive)
   if (p.fuse > 0.3) {
     const r = arx + 2 + p.fuse * 1.5;

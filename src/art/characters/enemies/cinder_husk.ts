@@ -160,7 +160,7 @@ function drawHusk(p: Pose): Frame {
   f.glow(exx + 1, eyy, p.eye > 0.45 ? ee : eb, eb);
   if (p.eye > 0.7) f.glow(exx - 1, eyy, intent(p.eye * 0.6)[1], eb);
 
-  finish(f, { rim: K('bone', 4), shadow: { cx: 13 + p.bx * 0.7, cy: OY, rx: 8, ry: 2 } });
+  finish(f, { rim: K('ember', 4), rimGlow: true, shadow: { cx: 13 + p.bx * 0.7, cy: OY, rx: 8, ry: 2 } });
 
   // smear (unoutlined, emissive): claw rake arc from overhead to forward-down
   if (p.smear !== undefined && p.smear > 0) {

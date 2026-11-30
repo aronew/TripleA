@@ -53,7 +53,7 @@ export class LabScene implements Scene {
   panelOpen = false;
   lagHp = 100;
   uiTick = 0;
-  atmo!: Atmosphere;
+  get atmo() { return this.world.atmo!; }
 
   enter(ctx: EngineContext) {
     this.ctx = ctx;
@@ -76,7 +76,6 @@ export class LabScene implements Scene {
       { x: 20 * TILE, y: 18 * TILE, radius: 90, color: 0x9a6ad0, intensity: 0.35 },
     ];
     // exposure: the env ambient is a hue; normalise so the brightest channel is ~0.78 (lit areas go >1 via lights)
-    this.atmo = new Atmosphere(this.mapLights as any);
     // static (non-flickering) map lights are baked once; flickering ones stay per-frame
     ctx.renderer.setStaticLights(this.mapLights.filter((l) => (l.flicker ?? 0) < 0.06), map.w * TILE, map.h * TILE);
     this.mapLights = this.mapLights.filter((l) => (l.flicker ?? 0) >= 0.06);
@@ -166,8 +165,6 @@ export class LabScene implements Scene {
     const v = w.camera.view();
     for (const u of this.uppers) if (u.x < v.x + LOGICAL_W + 32 && u.x + u.canvas.width > v.x - 32 && u.y < v.y + LOGICAL_H + 64 && u.y + u.canvas.height > v.y - 32) R.drawSprite(u.canvas, u.emissive ?? null, u.x, u.y, { sortY: u.sortY, noOcclude: !u.emissive });
     for (const L of this.mapLights) R.light(L.x, L.y, L.radius, L.color, L.intensity * (1 - (L.flicker ?? 0) * (0.5 + 0.5 * Math.sin(R.time * 9 + L.x))));
-    this.atmo.update(realDt, v.x, v.y);
-    this.atmo.draw(R, settings.get().reduceFlashes);
     w.render(alpha);
     const p = this.player;
     R.lowHp = p.hp / p.maxHp < 0.3 && !p.dead ? 1 : 0;

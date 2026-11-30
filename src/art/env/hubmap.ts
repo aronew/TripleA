@@ -100,6 +100,37 @@ export function buildHubMap(hubState = 2): HubMap {
   add('ring_post', 58, 41); add('ring_post', 71, 41); add('ring_post', 58, 50); add('ring_post', 71, 50);
   add('console', 64, 40, true, 2);
 
+  // furniture density per deck: lockers/shelves along north walls, planters (restored) or collapsed debris (damaged)
+  const WALLSET: Partial<Record<HubDeck, string[]>> = {
+    bridge: ['shelf'], armory: ['locker', 'locker', 'shelf'], engineering: ['shelf', 'locker'], medbay: ['shelf', 'locker'],
+    quarters: ['locker', 'locker', 'shelf'], hangar: ['shelf', 'locker', 'locker'], training: ['locker', 'locker'],
+  };
+  const taken = new Set<string>();
+  for (const p of P) { const w = p.kind === 'dropship' ? 8 : p.kind === 'hearth_reactor' ? 4 : 3; for (let i = -1; i < w; i++) for (let j = -1; j < 2; j++) taken.add(`${p.x + i},${p.y + j}`); }
+  const freeAt = (x: number, y: number, w: number) => { for (let i = 0; i < w; i++) if (get(x + i, y) !== Cell.Floor || taken.has(`${x + i},${y}`)) return false; return true; };
+  DECKS.forEach((d, di) => {
+    const kinds = WALLSET[d.id] ?? [];
+    let k = 0;
+    for (let x = d.x + 1; x < d.x + d.w - 2 && kinds.length; x++) {
+      const kind = kinds[k % kinds.length], w = kind === 'shelf' ? 2 : 1;
+      if (!freeAt(x, d.y, w) || hash2(x, di, 21) < 0.35) continue;
+      add(kind, x, d.y, true, s === 0 ? 1 : 0);
+      for (let i = -1; i <= w; i++) taken.add(`${x + i},${d.y}`), taken.add(`${x + i},${d.y + 1}`);
+      x += w; k++;
+    }
+    // state dressing in the open floor
+    const extra = s === 0 ? ['debris_heap', 'debris_heap', 'debris'] : s === 2 ? ['planter', 'planter'] : ['planter'];
+    extra.forEach((kind, ei) => {
+      for (let t = 0; t < 10; t++) {
+        const x = d.x + 1 + Math.floor(hash2(di, ei * 10 + t, 31) * (d.w - 3)), y = d.y + 2 + Math.floor(hash2(ei * 10 + t, di, 32) * (d.h - 3));
+        if (!freeAt(x, y, 2)) continue;
+        add(kind, x, y, kind !== 'debris', ei);
+        for (let i = -1; i <= 2; i++) for (let j = -1; j <= 1; j++) taken.add(`${x + i},${y + j}`);
+        break;
+      }
+    });
+  });
+
   // hand-placed small items (Eastward-style density): per-deck item palettes scattered on free floor,
   // biased toward walls and around furniture; deterministic.
   const DECK_ITEMS: Record<HubDeck, number[]> = {

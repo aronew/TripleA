@@ -208,6 +208,7 @@ export class GunRuntime {
         pierce: (f.pierce ?? 0) + (this.st.pierce ?? 0), light: n > 1 && i % 3 ? undefined : [14, 0x4fd2e6, 0.5], source: p,
       });
       q.tracer = f.tracer.len; q.color = f.tracer.color; q.width = f.tracer.width ?? 1; q.z = 10;
+      q.vfx = n > 1 ? 'proj_pellet' : f === this.def.alt && this.def.id === 'scatter' ? 'proj_slug' : 'proj_bullet';
     }
     if (f.bloom) this.bloom = Math.min(f.bloom.max - f.bloom.base, this.bloom + f.bloom.per);
     this.addHeat(w, p, f.heat);

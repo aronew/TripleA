@@ -11,9 +11,8 @@
 - `tests/integration/flow.test.ts` (5 tests: FSM and persistence rules). `tools/integration-{lib,e2e,probe,probe2,probe3}.mjs`.
 
 ## How to run
-- **Scenes are not registered in main.ts yet** (engine owns main.ts). See request 1. Until then the tools patch `/src/main.ts` in flight
-  (Playwright route) and stub the Vite HMR client, because other agents' saves would otherwise reload the page mid-run.
-- Once registered: `/?scene=title` (`&fresh=1` wipes the save), `/?scene=hub` (`&hubState=0|1|2` forces the ship variant),
+- main.ts registers the scenes (default scene title). Tools stub the Vite HMR client so other agents' saves don't reload the page mid-run.
+- `/?scene=title` (`&fresh=1` wipes the save), `/?scene=hub` (`&hubState=0|1|2` forces the ship variant),
   `/?scene=dungeon&planet=ashkar&floor=0&seed=123` (direct entry with a throwaway run).
 - `node tools/integration-e2e.mjs [port]` runs the full loop and a death run, then reload/continue (`VIDEO=1` records webm). Output goes to
   `captures/integration/e2e/` (numbered PNGs and `result.json`).
@@ -77,3 +76,17 @@ killed → SIGNAL LOST (scrap and pack lost, equipped and Ash kept) → reload �
 4. UI: the SummaryScreen kept/lost lists overflow past about 14 entries, and the footer sentence overlaps the panels. Needs scroll or aggregation.
 5. Systems: consider adding boss kills / returns to hub warmth so the ship visibly grows without purchases (DIRECTION "hub visibly grows").
 6. Procgen: check the floor-1 encounter budget (20 rooms, ~180 enemies per floor) against the intended run length.
+
+## Wave 3 update
+- **Hub NPCs:** the hunter-vfx `npc_*` sheets are drawn (idle; talk while their dialogue is open; they face Rook and flip). Rescued crew appear in the Mess as `npc_survivor_a..c` and can be talked to.
+- **UI-agent screens wired** (view models in `src/game/flow/views.ts`):
+  - Hub: StarChart (`starchart.depart`), Hangar (deploy/loadout), Inventory (equip/unequip; discard in the hub = move to stash), Shop (Maren buy/sell), Smith (systems `upgradeItem`, salvage; reforge stubbed), UpgradeTree (engineering `buyMeta`), Medbay (`absorbCore` + memories).
+  - Run: Pause, Map (M), Inventory (Tab), Shop (scavenger).
+  - HUD: the prompt, objective, minimap and banners (floor / room cleared / gate core) now come from drawHUD. The item compare and gate choice still use integration ListScreens.
+  - Evidence: `node tools/integration-screens.mjs` → `captures/integration/screens/*.png` + `sheet.png`. It was checked by eye: all screens render, no errors.
+- **Training → lab:** `scenes.go('lab', { returnTo: 'hub', arrival: 'training' })`. The hub accepts `arrival:'training'` and spawns Rook on the Training deck. The lab must honour `returnTo` (request 2).
+- **Critic staging:** `__game.godmode(true)` is sticky across scenes (`session.godmode`). It refills HP every step because some DoT/area paths bypassed `invulnerable()`. `__game.spawn(id,x?,y?)`, `enemyIds()`, `timeScale(s)`.
+  - Probe `tools/integration-probe4.mjs`: 6 enemies (brute, 2 spitters, husk, mite, knight) for 12 s → min HP 100/100.
+- E2E re-run with the real screens: E2E OK (26/26). Smoke OK.
+- Request 2 update (engine, lab): on Esc / exit, if `params.returnTo` then `scenes.go(params.returnTo, { arrival: params.arrival })`.
+- Engine: some damage paths ignore `Player.invulnerable()` under godmode (HP fell to 5 for the critic). Integration works around it; worth fixing at the source.

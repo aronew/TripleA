@@ -236,7 +236,7 @@ function drawVitals(ctx: Ctx2D, h: HudView, reduce: boolean, low: boolean) {
 export function vitalsLayout(segs: number) {
   const barEnd = BX + segs * (22 + 2) - 2;
   const labelEnd = BX + measureText('ASH CORE', 'body', 1, 1);
-  return { barEnd, labelEnd, dashX: Math.max(barEnd, labelEnd) + 8 };
+  return { barEnd, labelEnd, dashX: Math.max(barEnd, labelEnd) + 12 };
 }
 
 // ---------------------------------------------------------------- low HP edge
@@ -522,15 +522,16 @@ function drawBanner(ctx: Ctx2D, b: BannerView) {
     // title card: centred, sits above the player's head band so the hunter stays visible
     const cy = 112;
     veil(ctx, 0.7 * qa(k, 4), R.ink[0], { x: 0, y: cy - 22, w: SCREEN_W, h: 58 });
-    const lineW = Math.round(260 * ease.out(b.t / 0.6));
+    const lineW = Math.max(Math.round(260 * ease.out(b.t / 0.6)), measureText(b.title, 'head') + 40);
     hline(ctx, SCREEN_W / 2 - lineW / 2, cy - 14, lineW, R.ember[3]);
     hline(ctx, SCREEN_W / 2 - lineW / 2, cy + 30, lineW, R.ember[3]);
     diamond(ctx, SCREEN_W / 2, cy - 14, R.ember[5], 2);
     diamond(ctx, SCREEN_W / 2, cy + 30, R.ember[5], 2);
     if (k > 0.2) {
-      const reveal = Math.floor(b.title.length * clamp01(b.t / 0.7));
-      drawText(ctx, b.title, SCREEN_W / 2, cy - 6, { font: 'head', align: 'center', color: R.bone[5], shadow: true, maxChars: reveal });
-      if (b.subtitle) drawText(ctx, b.subtitle.toUpperCase(), SCREEN_W / 2, cy + 14, { align: 'center', color: R.ember[5], tracking: 2, shadow: true, maxChars: Math.max(0, Math.floor((b.t - 0.4) * 40)) });
+      // full strings always (no partial reveal: a paused/hit-stopped clock must never leave a clipped title)
+      const dy = Math.round((1 - kin) * 6);
+      drawText(ctx, b.title, SCREEN_W / 2, cy - 6 + dy, { font: 'head', align: 'center', color: kin < 0.6 ? R.steel[3] : R.bone[5], shadow: true });
+      if (b.subtitle && b.t > 0.25) drawText(ctx, b.subtitle.toUpperCase(), SCREEN_W / 2, cy + 14, { align: 'center', color: R.ember[5], tracking: 2, shadow: true });
     }
     return;
   }

@@ -31,21 +31,22 @@ function slabFloor(x: number, y: number, s: ReturnType<typeof flagstone>, tones:
 
 // ------------------------------------------------------------------ liquids
 function lava(x: number, y: number, ph: number, shore: number): [Col, Col] {
-  const [ox, oy] = loop(ph, 3);
-  const flow = ph * 16;
-  const v = voronoi(x + ox * 0.6 - flow * 0.25, y + oy * 0.6, 11, 77);
-  const n = fbm(x + ox - flow * 0.5, y + oy, 14, 41);
+  // V-017: a DARK cooled-crust body (deep ember/ink plates) so Rook and telegraphs stay the brightest things;
+  // heat shows only in a thin animated seam network and a pulsing bright crust edge at the shore (pattern + motion).
+  const [ox, oy] = loop(ph, 2);
+  const v = voronoi(x + ox * 0.5 - ph * 4, y + oy * 0.5, 12, 77);
   const seam = v.d2 - v.d1;
-  let heat = n * 0.55 + (seam < 1.6 ? 0.55 : seam < 3 ? 0.25 : 0) + (1 - Math.min(1, v.d1 / 9)) * 0.08;
-  if (shore <= 1) return [K('ink', 2), 0];
-  if (shore === 2) return [K('ember', 1), K('ember', 1)];
-  if (shore === 3) heat = Math.max(heat, 0.78 + 0.1 * Math.sin(ph * 6.283 + x * 0.3));
-  if (heat > 0.92) return [K('ember', 7), K('ember', 6)];
-  if (heat > 0.78) return [K('ember', 6), K('ember', 5)];
-  if (heat > 0.64) return [K('ember', 5), K('ember', 4)];
-  if (heat > 0.5) return [K('ember', 4), K('ember', 3)];
-  if (heat > 0.38) return [dith(x, y, K('ember', 2), K('ember', 3), (heat - 0.38) * 8), K('ember', 2)];
-  return [dith(x, y, K('ember', 1), K('ink', 2), 0.3), K('ember', 0)];
+  if (shore <= 1) return [K('ink', 1), 0];
+  if (shore === 2) { // bright animated crust edge
+    const p = Math.sin(ph * 6.283 + (x + y) * 0.35);
+    return p > 0.2 ? [K('ember', 5), K('ember', 4)] : [K('ember', 4), K('ember', 3)];
+  }
+  if (shore === 3) return [K('ember', 2), K('ember', 1)];
+  if (seam < 1.1) { const hot = Math.sin(ph * 6.283 + v.id * 20) > 0.3; return hot ? [K('ember', 4), K('ember', 3)] : [K('ember', 3), K('ember', 2)]; }
+  if (seam < 2.2) return [K('ember', 1), K('ember', 0)];
+  // plate interiors: dark crust, slightly lighter toward the plate centre (rounded slag)
+  const c = v.d1 < 3 ? K('ember', 1) : v.d1 < 6 ? K('ember', 0) : K('ink', 2);
+  return [hash2(x, y, 9) < 0.04 ? K('ink', 3) : c, 0];
 }
 function water(x: number, y: number, ph: number, shore: number, charged: boolean): [Col, Col] {
   const [ox, oy] = loop(ph, 2.5);
@@ -394,7 +395,19 @@ const hub = make({
     if (d) return d;
     return hubDeckMaterial(room.templateId, x, y, b, room);
   },
-  voidPx(x, y) { return stars(x, y, 17, 0.02) || (fbm(x, y, 80, 2) > 0.7 ? dith(x, y, K('ink', 0), K('ink', 1), 0.4) : K('ink', 0)); },
+  voidPx(x, y) {
+    // far backdrop: the planet Ashkar's limb hangs beyond the hull (west of the bridge), plus nebula + stars
+    const d = Math.hypot(x - 140, y - 520);
+    if (d < 260) {
+      if (d > 257) return K('ember', 3);
+      const lit = (x - 140) + (y - 520) * 0.4 > 60;
+      const band = Math.sin(y * 0.09 + Math.sin(x * 0.02) * 3) > 0.55;
+      return lit ? (band ? K('ember', 2) : K('ember', 1)) : band ? K('ember', 0) : K('ink', 1);
+    }
+    if (d < 266) return dith(x, y, K('ink', 0), K('ember', 0), (266 - d) / 9);
+    return stars(x, y, 17, 0.02) || (fbm(x, y, 80, 2) > 0.7 ? dith(x, y, K('ink', 0), K('ink', 1), 0.4) : K('ink', 0));
+  },
+  voidEm(x, y) { const d = Math.hypot(x - 140, y - 520); return d < 260 && d > 254 ? K('ember', 1) : 0; },
   hazard: plasma,
   outer(x, v) { return (x % 24 === 0 || v % 10 === 0) ? K('ink', 1) : K('ink', 2); },
   face(f) {

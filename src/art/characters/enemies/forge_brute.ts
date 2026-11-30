@@ -208,7 +208,7 @@ function drawBrute(p: Pose): Frame {
   f.glow(Math.round(s1t[0]), Math.round(s1t[1]) + 1, heat(p.furnace * 0.8)[1]);
   f.glow(Math.round(s2t[0]), Math.round(s2t[1]) + 1, heat(p.furnace * 0.6)[1]);
 
-  finish(f, { rim: K('bone', 4), shadow: { cx: 31 + p.bx * 0.8, cy: OY, rx: 15, ry: 3.5 } });
+  finish(f, { rim: K('ember', 4), rimGlow: true, shadow: { cx: 31 + p.bx * 0.8, cy: OY, rx: 15, ry: 3.5 } });
 
   // smoke (drawn after outline: soft puffs, not part of the silhouette)
   if (p.smoke !== undefined && !isNaN(p.smoke)) {

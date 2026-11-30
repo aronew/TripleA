@@ -128,7 +128,7 @@ function drawKnight(p: Pose): Frame {
     else f.a.px(edge, y, K('bone', 4));
   }
 
-  finish(f, { rim: K('bone', 4), shadow: { cx: 30 + p.bx, cy: OY, rx: 13, ry: 3 } });
+  finish(f, { rim: K('ember', 4), rimGlow: true, shadow: { cx: 30 + p.bx, cy: OY, rx: 13, ry: 3 } });
 
   if (p.smear) {
     arcBand(f.e, hipX + 8, hipY - 14, 15, 20, -1.5, -1.5 + 2.3 * p.smear, K('crimson', 3), 0.9, true);

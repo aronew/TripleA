@@ -5,8 +5,8 @@ const out = process.argv[2] ?? 'captures/hunter-vfx/k';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 p.on('pageerror', (e) => console.log('[pageerror]', e.message));
-await p.goto('http://localhost:5102/?scene=lab'); await p.waitForTimeout(3500);
-await p.evaluate(() => { const G = window.__game; G.clear(); G.godmode(true); G.spawn('training_dummy', G.player.x + 110, G.player.y + 10); });
+await p.goto(process.argv[3] ?? 'http://localhost:5102/?scene=lab'); await p.waitForTimeout(3500);
+await p.evaluate(() => { const G = window.__game; G.clear?.(); G.godmode?.(true); G.spawn?.('training_dummy', G.player.x + 110, G.player.y + 10); });
 const shot = async (name) => {
   const { sx, sy } = await p.evaluate(() => { const G = window.__game, w = G.world(), c = w.camera; return { sx: (G.player.x - c.x) * 2 + 640, sy: (G.player.y - c.y) * 2 + 360 }; });
   const x = Math.max(0, Math.min(1280 - 240, sx - 120)), y = Math.max(0, Math.min(720 - 200, sy - 130));

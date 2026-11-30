@@ -738,7 +738,11 @@ export function walletRow(ctx: Ctx2D, right: number, y: number, w: Cost) {
 
 /** Full-screen backdrop for menus: dithered veil + top/bottom ink bars with ornament rules. */
 export function screenChrome(ctx: Ctx2D, title: string, k: number, o: { subtitle?: string; veilAmt?: number } = {}) {
-  veil(ctx, (o.veilAmt ?? 0.75) * k);
+  // deck screens fully cover what is behind them (no ghosting through a dither): solid ink + faint tech grid
+  if (o.veilAmt === undefined) {
+    veil(ctx, Math.min(1, k * 1.4));
+    if (k >= 0.7) { fill(ctx, 0, 0, SCREEN_W, SCREEN_H, R.ink[0]); for (let y = 36; y < SCREEN_H - 20; y += 8) for (let x = (y / 8) % 2 * 4; x < SCREEN_W; x += 8) fill(ctx, x, y, 1, 1, R.ink[2]); }
+  } else veil(ctx, o.veilAmt * k);
   const barY = Math.round(-30 * (1 - k));
   fill(ctx, 0, barY, SCREEN_W, 28, R.ink[1]);
   hline(ctx, 0, barY + 28, SCREEN_W, COL.edge);

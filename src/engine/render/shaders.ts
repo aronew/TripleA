@@ -277,6 +277,9 @@ uniform float uTime;
 uniform float uFlash;
 uniform vec2 uRes;
 uniform float uPad;
+uniform float uContrast; // light curve exponent (>1 deepens shadows between light pools)
+uniform float uCool;     // cool tint strength in shadow (warm/cool contrast)
+uniform float uHaze;     // drifting depth haze strength
 uniform float uDirect; // 1 = draw straight into the 640x360 canvas (default cheap path): sample at pad + camera fraction, overlay UI
 uniform vec2 uOff;
 uniform sampler2D tUi;
@@ -287,8 +290,22 @@ void main() {
   if (uDirect > 0.5) { vec2 tp = vec2(vUv.x, 1.0 - vUv.y) * (uRes - 2.0 * uPad) + uOff; uv = vec2(tp.x / uRes.x, 1.0 - tp.y / uRes.y); }
   vec3 a = texture(tAlb, uv).rgb;
   vec3 l = texture(tLight, uv).rgb * 2.0;
+  // lighting mood: a power curve on the light keeps pools bright and deepens the gaps between them; shadows lean cool
+  float lum = max(l.r, max(l.g, l.b));
+  l *= pow(max(lum, 1e-3), uContrast - 1.0);
   vec3 e = texture(tEm, uv).rgb;
   vec3 c = a * l + e;
+  float shade = clamp(1.0 - lum, 0.0, 1.0);
+  c = mix(c, c * vec3(0.78, 0.9, 1.18), uCool * shade);
+  // depth haze: slow two-octave value-ish noise, stronger toward the top of the view (farther away in 3/4 view)
+  if (uHaze > 0.0) {
+    vec2 hp = (uv * uRes) * 0.035 + vec2(uTime * 0.05, uTime * 0.02);
+    float n = sin(hp.x) * sin(hp.y * 1.3 + 1.7) * 0.5 + 0.5;
+    n = n * 0.65 + 0.35 * (sin(hp.x * 2.3 + uTime * 0.11) * sin(hp.y * 2.9) * 0.5 + 0.5);
+    float ft = 1.0 - (uv.y * uRes.y - uPad) / (uRes.y - 2.0 * uPad); // 0 = top of view
+    float depth = 1.0 - 0.6 * clamp(ft, 0.0, 1.0);
+    c += vec3(0.05, 0.07, 0.11) * uHaze * n * depth;
+  }
   if (uGlow > 0.0) c += texture(tGlow, uv).rgb * uGlow; // skipped entirely on the default (no-bloom) path
   vec2 vv = (uv * uRes - uPad) / (uRes - 2.0 * uPad) - 0.5;
   float r = length(vv * vec2(1.0, 0.78));

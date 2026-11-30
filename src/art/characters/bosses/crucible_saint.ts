@@ -47,7 +47,8 @@ function drawSaint(p: Pose): Frame {
 
   // ---------------- halo: broken Circuit gate ring behind the head
   const [hcx, hcy] = S(80, 40);
-  const ringCol = p.halo > 0.15 ? intent(p.halo) : [K('cyan', 0), K('cyan', 1)];
+  const ringCol = p.p2 > 0.5 ? [K('ember', 5), K('ember', 7)] : p.halo > 0.15 ? intent(p.halo) : [K('cyan', 0), K('cyan', 1)];
+  if (p.p2 > 0.5) { arcBand(f.e, hcx, hcy, 30, 31.5, -3.6, 0.5, K('ember', 4)); arcBand(f.e, hcx, hcy, 23.5, 24.5, -3.6, 0.5, K('crimson', 4)); }
   f.part((L) => {
     arcBand(L, hcx, hcy, 25, 30, -3.6, 0.5, K('ink', 3));
     arcBand(L, hcx, hcy, 26, 29, -3.6, 0.5, K('steel', 0));
@@ -89,6 +90,16 @@ function drawSaint(p: Pose): Frame {
   const LAMES: Array<[number, number, number, number]> = [[132, OY, 40, 36], [114, 134, 33, 29], [97, 116, 27, 23]];
   LAMES.forEach(([y0, y1, wb, wt], li) => {
     const yy0 = y0 + ty * (li === 0 ? 0.1 : li === 1 ? 0.4 : 0.8);
+    if (p.p2 > 0.5 && li === 2) {
+      // P2: the upper robe plates are SHED — a molten interior frame shows through
+      const M = f.part((Lm) => sPoly(Lm, [[tx - wb, y1], [tx - wt, yy0], [tx + wt, yy0], [tx + wb, y1]], R(['ember', 2], ['ember', 3], ['ember', 4])));
+      for (let y = Math.round(yy0); y < y1; y++) for (let x = Math.round(tx - wb); x <= tx + wb; x++) {
+        if (!M.isSet(x, y)) continue;
+        const rib = (x - Math.round(tx) + 60) % 7 < 2;
+        if (rib) f.a.px(x, y, K('ink', 1)); else f.glow(x, y, (x + y) % 5 === 0 ? K('ember', 7) : K('ember', 5));
+      }
+      return;
+    }
     f.part((Lr) => {
       sPoly(Lr, [[tx - wb, y1], [tx - wt, yy0], [tx + wt, yy0], [tx + wb, y1]], li === 2 ? ROBE : R(['ink', 1], ['ink', 3], ['ember', 0]), { bias: 0.08, k: 1.3 });
       for (let x = -wt + 1; x < wt; x++) { const xx = Math.round(tx + x), y = Math.round(yy0); if (Lr.isSet(xx, y)) Lr.px(xx, y, x < 0 ? K('bone', 3) : K('bone', 2)); if ((x + 40) % 7 === 0 && Lr.isSet(xx, y + 2)) Lr.px(xx, y + 2, K('bone', 4)); }
@@ -121,7 +132,7 @@ function drawSaint(p: Pose): Frame {
     { const [a0, a1] = S(60, 70), [b0, b1] = S(64, 90); sCapsule(L, a0, a1, b0, b1, 1.4, 1.4, R(['ink', 1], ['ink', 3], ['steel', 0])); }
   });
   // core: a disc in the chest; ribs closed in P1, torn open in P2
-  const coreR = 7 + p.p2 * 2;
+  const coreR = 7 + p.p2 * 5;
   const coreCol = p.p2 > 0.5 ? [K('cyan', 3), K('cyan', 5)] : intent(Math.max(0.3, p.core));
   for (let y = -coreR; y <= coreR; y++) for (let x = -coreR; x <= coreR; x++) {
     const d = Math.hypot(x, y);
@@ -241,8 +252,22 @@ function drawSaint(p: Pose): Frame {
   return f;
 }
 
+let FORCE_P2 = 0;
 export function bakeCrucibleSaint(): BakedSheet {
-  const D = (o: Partial<Pose>) => drawSaint(P(o));
+  FORCE_P2 = 0;
+  const a1 = saintDefs();
+  FORCE_P2 = 1;
+  const a2 = saintDefs();
+  FORCE_P2 = 0;
+  const all: Record<string, AnimDef> = { ...a1 };
+  // phase-2 variants: '<key>2' for every key (idle2/hit2 included) — the AI should prefer them in P2
+  for (const [k, v] of Object.entries(a2)) if (!['death', 'phase2', 'idle2', 'hit2'].includes(k)) all[k + '2'] = v;
+  all.idle2 = a1.idle2; all.hit2 = a1.hit2;
+  return sideSheet('crucible_saint', OX, OY, all);
+}
+
+function saintDefs(): Record<string, AnimDef> {
+  const D = (o: Partial<Pose>) => drawSaint(P({ ...o, p2: Math.max(o.p2 ?? 0, FORCE_P2) }));
   const idleSet = (p2: number): AnimDef => ({
     frames: [0, 1, 2, 3].map((i) => D({ p2, spin: i / 4, dy: i > 1 ? 1 : 0, melt: 0.45 + (i % 2) * 0.1, core: p2 ? 1 : 0.3 + (i % 2) * 0.1, h1: 1.0 + (i > 1 ? 0.04 : 0), halo: p2 ? 0.3 : 0.1 })),
     dur: 190, loop: true,
@@ -323,12 +348,12 @@ export function bakeCrucibleSaint(): BakedSheet {
     ],
     dur: [160, 200, 90, 90, 100, 110, 130, 150, 180, 220], loop: false,
   };
-  return sideSheet('crucible_saint', OX, OY, {
+  return {
     idle, idle2, move, recover, hit, hit2, death, phase2,
     windup: windup_slam, attack: attack_slam,
     windup_slam, attack_slam, windup_pour, attack_pour, windup_summon, attack_summon,
     windup_molten_rain, attack_molten_rain, windup_volley, attack_volley,
-  });
+  };
 }
 
 export type { PixelCanvas };
