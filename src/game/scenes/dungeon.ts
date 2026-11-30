@@ -198,7 +198,8 @@ export class DungeonScene extends PlayBase {
     const res = rollLoot(this.rng, { kind: r.kind === 'elite' ? 'elite' : 'enemy' }, this.lootCtx(), this.run.loot);
     this.run.loot = res.state;
     this.dropLoot(c.x, c.y, res.drop, r.kind === 'elite');
-    this.offerAugments(r.kind === 'elite' ? 'elite' : 'room');
+    // pacing: elites always offer; normal rooms offer on every second clear (critique R1: 8 offers on one floor diluted choice)
+    if (r.kind === 'elite' || r.encounter?.kind === 'elite' || (this.run.roomsCleared % 2) === 1) this.offerAugments(r.kind === 'elite' ? 'elite' : 'room');
   }
 
   bossDefeated(c: { x: number; y: number }) {

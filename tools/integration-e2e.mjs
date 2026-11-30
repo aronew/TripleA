@@ -31,7 +31,9 @@ async function walkTo(x, y, maxMs = 9000) {
   for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) await G(([k]) => window.__game.key(k, false), [k]);
   return d;
 }
+async function closeModals() { for (let k = 0; k < 4; k++) { if (!(await G(() => window.__game.modal)).length) return; await page.keyboard.press('Escape'); await sleep(300); } }
 async function interact(id) {
+  await closeModals();
   const it = (await G(() => window.__game.interactables())).find((i) => i.id === id);
   if (!it) return false;
   let d = await walkTo(it.x, it.y + 8, 6000);
@@ -39,11 +41,13 @@ async function interact(id) {
   await sleep(200);
   const f = await G(() => window.__game.focus);
   for (let k = 0; k < 3; k++) { await page.keyboard.press('KeyE'); await sleep(450); if ((await G(() => window.__game.modal)).length || (await G(() => window.__game.scene)) !== 'hub' && id === 'gate') break; }
+  if (f !== id) { await page.keyboard.press('Escape'); await sleep(300); await G(([i]) => window.__game.use(i), [id]); await sleep(400); note('interact fallback (focus stolen)', { wanted: id, focus: f }); }
   return f === id;
 }
 const fpsSamples = [];
 async function clearFloor(floor) {
-  await waitScene(page, 'dungeon', 60000); await sleep(2200);
+  await waitScene(page, 'dungeon', 60000);
+  await page.waitForFunction((f) => window.__game.dungeon && window.__game.dungeon.floor === f, floor, { timeout: 60000 }); await sleep(2200);
   const d0 = await G(() => window.__game.dungeon);
   note(`floor ${floor} timings`, d0.timings); res[`floor${floor}`] = { timings: d0.timings, provider: d0.provider, rooms: d0.rooms };
   await G(() => window.__game.godmode(true));
@@ -56,8 +60,10 @@ async function clearFloor(floor) {
     if (seen.has(id)) continue; seen.add(id);
     const r = rooms.find((x) => x.id === id);
     if (!r || r.kind === 'exit') continue;
-    await G(([x, y]) => window.__game.teleport(x, y), [r.cx, r.cy]); await sleep(900);
-    for (let k = 0; k < 40; k++) {
+    await closeModals();
+    await G(([x, y]) => window.__game.teleport(x, y), [r.cx, r.cy + (r.kind === 'boss' ? 40 : 0)]); await sleep(r.kind === 'boss' ? 2600 : 900);
+    if (r.kind === 'boss') await snap('boss_intro');
+    for (let k = 0; k < (r.kind === 'boss' ? 80 : 40); k++) {
       const d = await G(() => window.__game.dungeon);
       if (d.doorsSealed) sealedSeen = true;
       if (d.active == null && !d.pending) break;
@@ -70,7 +76,7 @@ async function clearFloor(floor) {
     const chest = ints.find((i) => /^chest/.test(i.id));
     if (chest && (r.kind === 'treasure' || r.kind === 'secret')) { await interact(chest.id); await sleep(500); await snap(`floor${floor}_chest`); }
     const items = (await G(() => window.__game.interactables())).filter((i) => i.id.startsWith('item'));
-    if (items.length) { await interact(items[0].id); await sleep(300); await snap(`floor${floor}_itemcompare`); await page.keyboard.press('ArrowDown'); await enter(); }
+    if (items.length) { await interact(items[0].id); await sleep(300); await snap(`floor${floor}_itemcompare`); await page.keyboard.press('ArrowDown'); await enter(); await closeModals(); }
     await G(() => window.__game.takeItems()); await G(() => window.__game.collectAll());
   }
   const dd = await G(() => window.__game.dungeon);
@@ -128,7 +134,7 @@ try {
   const s2 = await G(() => ({ sum: window.__game.summary, save: window.__game.save }));
   check('death summary shows died', s2.sum?.outcome === 'died');
   check('death: scrap lost', s2.save.wallet.scrap === before.wallet.scrap && (carried.scrap === 0 || s2.sum.lost.some((l) => l.kind === 'scrap')), { before: before.wallet.scrap, after: s2.save.wallet.scrap, carried: carried.scrap });
-  check('death: pack items lost', s2.save.pack.length === before.pack.length && s2.sum.lost.filter((l) => l.kind === 'item').length === carried.pack.length, { packBefore: before.pack.length, packAfter: s2.save.pack.length, carried: carried.pack.length });
+  check('death: pack items lost', s2.save.pack.length === 0 && s2.sum.lost.filter((l) => l.kind === 'item').length === carried.pack.length, { packBefore: before.pack.length, packAfter: s2.save.pack.length, carried: carried.pack.length });
   check('death: equipped kept', s2.save.loadout.weapon?.uid === carried.loadout.weapon?.uid && s2.sum.kept.some((l) => l.kind === 'equipped'));
   check('death: ash kept', s2.save.wallet.ash === before.wallet.ash + carried.ash, { before: before.wallet.ash, after: s2.save.wallet.ash, carried: carried.ash });
   await enter(); await sleep(500);

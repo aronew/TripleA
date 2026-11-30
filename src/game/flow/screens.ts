@@ -44,7 +44,7 @@ export class ListScreen extends Screen<ListSpec> {
     v.items.forEach((it, i) => {
       const y = y0 + i * 18;
       button(ctx, x + 8, y, w - 16, 16, '', { focused: i === this.index, disabled: it.disabled, t: this.t });
-      drawText(ctx, it.label, x + 16, y + 4, { color: it.disabled ? R.ink[5] : it.color ?? COL.text });
+      drawText(ctx, it.label, x + 16, y + 4, { color: it.color ?? (it.disabled ? R.ink[5] : COL.text) });
       if (it.right) drawText(ctx, it.right, x + w - 16, y + 4, { align: 'right', color: COL.textMid });
     });
     const d = v.items[this.index]?.detail;

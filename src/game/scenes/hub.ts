@@ -59,7 +59,8 @@ export class HubScene extends PlayBase {
       const scr = new SummaryScreen({ outcome: sum.outcome === 'died' ? 'death' : sum.stats.floor >= 2 && sum.kept.some((l) => l.kind === 'cores') ? 'victory' : 'return',
         planet: PLANET_NAME[sum.stats.planet].split(' —')[0], depth: `Stratum ${['I', 'II', 'III'][sum.stats.floor] ?? sum.stats.floor + 1}`,
         time: sum.stats.time, stats: [{ label: 'Kills', value: String(sum.stats.kills) }, { label: 'Rooms cleared', value: String(sum.stats.roomsCleared) }],
-        kept: sum.kept.map(ent), lost: [...sum.lost.map(ent), ...sum.ended.map((l) => ({ ...ent(l), label: l.label + ' (run ended)' }))] } as any);
+        kept: sum.kept.map(ent), lost: [...sum.lost.map(ent), ...(sum.ended.length && sum.outcome === 'died' ? [] : [])] } as any);
+      if (sum.ended.length && sum.outcome !== 'died') (scr.view as any).stats.push({ label: 'Augments spent', value: String(sum.ended.length) });
       this.uiHandlers.set('summary.continue', () => {
         this.uiHandlers.delete('summary.continue'); this.ui.remove(scr);
         session.flow.send({ type: 'ack' }); session.persist();
@@ -160,14 +161,16 @@ export class HubScene extends PlayBase {
       { label: `Charm: ${L.charm ? itemName(L.charm) : '—'}`, disabled: true },
       { label: `Pack: ${session.save.pack.length} items (lost if you die)`, disabled: true },
       { label: 'Change loadout (locker)' },
+      { label: `Stash pack items (${session.save.pack.length}) — keep them safe`, disabled: !session.save.pack.length },
       { label: `LAUNCH — ${f.planet.toUpperCase()}`, color: R.ember[4] },
     ];
     const ls = new ListScreen({ title: 'Dropship — loadout check', subtitle: PLANET_NAME[f.planet], items, onPick: (i, s) => {
       s.close();
       if (i === 4) { this.locker(); return; }
+      if (i === 5) { const room = 40 - session.save.stash.length; const mv = session.save.pack.splice(0, Math.max(0, room)); session.save.stash.push(...mv); session.persist(); this.toast(`${mv.length} items stashed`, R.cyan[4]); this.dropship(); return; }
       this.launch();
     } });
-    ls.index = 5;
+    ls.index = 6;
     this.ui.push(ls);
   }
 

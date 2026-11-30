@@ -35,3 +35,45 @@ Hub growth: the variant (0 damaged / 1 repaired / 2 restored) maps from systems 
 comes from `hubState.npcs`; stations open Maren's shop, the locker (equip from pack/stash), the forge (upgrade equipped), engineering
 (systems meta/buyMeta, incl. deck repairs), medbay (systems coreList/absorbCore → memory dialogue), and the mess (crew talk, quests
 accept/claim). The Training deck goes to the lab.
+
+## E2E evidence (tools/integration-e2e.mjs, last run: E2E OK, 26/26 checks, 0 page errors)
+Captures: `captures/integration/e2e/01..43_*.png`, `result.json`, video in `captures/integration/video/`. Steps covered: title → New → hub on the
+Bridge → walk (real WASD via virtual keys) to the star chart, [E], pick Ashkar → walk Bridge→Engineering→Hangar (about 24 s of walking) →
+dropship → loadout check → LAUNCH → floors 0/1/2. Every room is visited, doors seal, the director spawns waves, the bot clears them with
+godmode+killAll, augments are picked, items are compared and taken, and chests are opened. Then the gate (descend), the Crucible Saint
+(real boss, intro, bar), extraction → GATE SECURED summary (19 kept, 0 lost). Next, a death run: 12 pack items + 9 scrap carried, then
+killed → SIGNAL LOST (scrap and pack lost, equipped and Ash kept) → reload → Continue restores the save.
+- Floor gen + bake behind the stratum card (SwiftShader, load average 4.3–5.6): f0 gen 201 ms + bake 1915 ms; f1 32 + 2385; f2 17 + 779.
+- FPS while the first wave is fighting (video recording on, loadavg ~5.5): 28 / 24 / 37. This is below the lab's 60 at load 3–4. The bake
+  and the recording share the 4 cores; not yet measured without recording (S2, see defects).
+- `node tools/smoke.mjs` → SMOKE OK; `npx vitest run tests/integration` → 5/5.
+
+## Critique rounds (hub + dungeon flow readability/pacing)
+- R1 (probe captures): the HUD objective and the minimap overlapped the boss bar → both are hidden while the boss bar shows. The gate was
+  missing on the boss floor (procgen makes the boss room the exit room) → the gate is bound to `exitRoomId`. Item compare rows were all grey →
+  delta colours (green/red) are shown on info rows.
+- R2 (e2e captures): 8 augment offers on floor 0 and 20 per run diluted choice → elites always offer, normal rooms on every 2nd clear (4/9/10
+  per floor now). Item pickups beside the gate stole the [E] focus (nearest wins); the e2e falls back to the action, and in play it is
+  readable because the prompt names the target. The return summary listed spent augments as LOST with strikethrough, which contradicted
+  "nothing lost" → it is now a stat line, "Augments spent". The return-to-hub pack was silently lost on the next death → the dropship check has
+  "Stash pack items".
+- Debug-handle bug found by the e2e: spreading getters into `__game` froze them (teleports "did nothing") → `mergeLive`.
+
+## Known defects
+- S2: dungeon FPS 24–37 under load ~5.5 with recording on (vs 60 in the lab). It needs a clean measurement and probably fewer uppers/lights per floor.
+- S2: hub NPCs are TEMP capsule stand-ins (no NPC world sprites). Dialogue uses UI portraits.
+- S3: several UI-agent deck screens (StarChart, Hangar, UpgradeTree, Medbay, Inventory/Shop/Smith, Map, Pause) are not wired yet; the
+  integration ListScreen menus stand in for them. Dialogue, Augment, Summary and Title use the UI screens.
+- S3: the hub variant stays 0 (damaged) until Engineering repairs are bought (systems warmth), so first-boss progress is not visible on the ship.
+- S3: the Training deck goes to the lab, and the lab has no way back to the hub (reload needed).
+- S3: the first [E] press after a scene load is sometimes dropped in headless runs (the e2e retries). Not seen with real keyboard focus.
+- S4: the e2e uses godmode+killAll for combat, so it says nothing about difficulty. Floor 1 produced about 180 kills (20 rooms) with a godmode bot.
+
+## Integration requests
+1. Engine (main.ts): `import { registerFlowScenes } from './game/flow/register'; registerFlowScenes(scenes);` after the lab registration,
+   and make the default scene `'title'` (keep `?scene=lab`). Until then the tools patch main.ts in flight.
+2. Engine (lab): an exit back to the hub (e.g. Esc → `scenes.go('hub', { arrival: 'hangar' })`) when entered from the Training deck.
+3. Hunter-vfx / char art: hub NPC world sprites (Maren, Old Cinder, Ilo, Juno, Okoro, survivor_a..c) with idle anims.
+4. UI: the SummaryScreen kept/lost lists overflow past about 14 entries, and the footer sentence overlaps the panels. Needs scroll or aggregation.
+5. Systems: consider adding boss kills / returns to hub warmth so the ship visibly grows without purchases (DIRECTION "hub visibly grows").
+6. Procgen: check the floor-1 encounter budget (20 rooms, ~180 enemies per floor) against the intended run length.

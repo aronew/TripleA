@@ -1,4 +1,4 @@
-// Smoke test: boots /?scene=lab, fails on any page error or missing __game within 6 s.
+// Smoke test: boots lab, title, hub and a dungeon floor; fails on any page error or missing __game within 6 s.
 // Usage: node tools/smoke.mjs [port=5199]  (starts its own vite server)
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -11,9 +11,13 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto(`http://localhost:${port}/?scene=lab`);
-await page.waitForTimeout(6000);
-const ok = await page.evaluate(() => !!(window).__game);
+let ok = true;
+for (const sc of ['lab', 'title', 'hub', 'dungeon&planet=ashkar&floor=0&seed=7']) {
+  await page.goto(`http://localhost:${port}/?scene=${sc}`);
+  await page.waitForTimeout(7000);
+  const g = await page.evaluate(() => !!(window).__game);
+  if (!g) { ok = false; errors.push('no __game in ' + sc); }
+}
 await browser.close(); vite.kill();
 const uniq = [...new Set(errors)];
 console.log(ok && !uniq.length ? 'SMOKE OK' : `SMOKE FAIL game=${ok}\n${uniq.slice(0, 5).join('\n')}`);

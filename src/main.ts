@@ -4,6 +4,7 @@ import { Input } from './engine/input';
 import { GameLoop } from './engine/loop';
 import { SceneManager } from './engine/scene';
 import { LabScene } from './game/scenes/lab';
+import { registerFlowScenes } from './game/flow/register';
 import { audio } from './audio';
 
 const el = document.getElementById('game')!;
@@ -16,6 +17,7 @@ const scenes = new SceneManager();
 const loop = new GameLoop({ step: (dt, frozen) => scenes.step(dt, frozen), render: (a, dt) => scenes.render(a, dt) });
 scenes.bind({ renderer, input, loop, scenes, params });
 scenes.register('lab', () => new LabScene());
+registerFlowScenes(scenes);
 const unlock = () => { try { audio.unlock(); } catch { /* */ } };
 window.addEventListener('pointerdown', unlock, { once: true });
 window.addEventListener('keydown', unlock, { once: true });
@@ -25,6 +27,6 @@ window.addEventListener('keydown', unlock, { once: true });
 renderer.setLowResOutput(params.get('perf') !== 'high');
 // default cheap path also drops the bloom pass (lights already halo emissive sources); ?perf=high keeps it
 if (params.get('perf') !== 'high') renderer.passes.glow = false;
-const id = params.get('scene') ?? 'lab';
-scenes.go(scenes.has(id) ? id : 'lab').then(() => loop.start());
+const id = params.get('scene') ?? 'title';
+scenes.go(scenes.has(id) ? id : 'title').then(() => loop.start());
 (window as any).__engine = { renderer, input, loop, scenes };
