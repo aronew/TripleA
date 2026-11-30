@@ -13,7 +13,7 @@ Paths: `src/art/characters/enemies/**`, `src/art/characters/bosses/**`, `gallery
 (updated as work lands — see Final report at the bottom)
 
 ## Integration requests
-(none yet)
+- **enemy-ai (crucible_saint P2, V-020)**: the AI currently plays the P1 keys in every phase, so the P2 form never shows. The sheet now has a P2 variant of EVERY key, `<key>2` (e.g. `idle2`, `move2`, `hit2`, `recover2`, `windup_slam2`, `attack_slam2`, `windup_pour2`, `attack_volley2`, ...), plus `phase2` (the transform, non-loop, 1000 ms). Request: in `CrucibleSaint.animKeys()` play `phase2` during `phase === 'transition'`, and when `phase === 'p2'` try `k + '2'` before `k` for every key (`resolveAnim` already falls back). Same frame counts and 'active' frames as the P1 keys.
 
 ## Critique log
 ### Wave 1 critique (Tier 1)
@@ -85,3 +85,8 @@ Gallery: /gallery/enemies.html (?strip=1&s=4&id=..., ?section=sil|lineup). Captu
 - Boss: the cuirass is broken into plates by dark seams with a lit lip, plus a third shadow cluster on the right flank. The mitre has two band seams and a shadowed right facet. In-game the torso no longer reads as one flat grey slab.
 - Husk/brute: 2px chip/rivet clusters (shadow + lit pair) inside the torso. Focal features: the husk has a crimson lens in a black socket; the brute has a 2×2 visor sensor; the knight a lens over its visor slit; the spitter a 2px eye with a dark brow.
 - Honest residual vs Unsighted/Eastward: their sprites still have higher cluster density, richer hue shifts and character faces. Ours read clearly and warm on the dark floor but stay more "graphic/blocky"; the mid-torso planes on the boss and knight are still broad. The in-game husk crop caught the hit flash, so its new eye was not judged cleanly in-game (it is visible in the gallery strips).
+
+
+### M2 fixes: V-018 (Ashkar value on Ashkar floors) and V-020 (boss P2 form)
+- V-018 R1, in the real dungeon (`/?scene=dungeon&planet=ashkar&floor=1&seed=7`, `dungeon_r1.png`): Ashkar enemies (husk, spitter, brute, knight, mite) now get an EMISSIVE ember[4] top-plane rim (lib `topRim(..., glow)` via `finish({ rim, rimGlow: true })`) on top of the lifted rust mids and edge highlight. On dark basalt they now read as hot-edged machines, not debris; the brute and husk silhouettes pop. Remaining: the knight's shield face is still dim; the husk eye is small at 1×.
+- V-020 R2 (`saint_p1_vs_p2.png`): P2 now sheds the upper robe plates to show a molten ribbed interior, the gate core grows (r 12, cyan-white), the halo blazes ember with an inner crimson ring, and the crown splits and burns. The silhouette and value are clearly different from P1. Not verifiable in-game until enemy-ai switches to the `<key>2` keys (request above); the current AI never selects idle2/hit2/phase2 (checked in `src/game/bosses/crucible_saint.ts` and `src/game/enemies/base.ts` `animKeys`).
