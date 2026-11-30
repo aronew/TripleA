@@ -38,7 +38,7 @@ async function interact(id) {
   if (d > 24) { await G(([x, y]) => window.__game.teleport(x, y + 8), [it.x, it.y]); await sleep(300); }
   await sleep(200);
   const f = await G(() => window.__game.focus);
-  await page.keyboard.press('KeyE'); await sleep(400);
+  for (let k = 0; k < 3; k++) { await page.keyboard.press('KeyE'); await sleep(450); if ((await G(() => window.__game.modal)).length || (await G(() => window.__game.scene)) !== 'hub' && id === 'gate') break; }
   return f === id;
 }
 const fpsSamples = [];

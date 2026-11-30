@@ -575,17 +575,15 @@ export class World {
         // tracer: bright head + coloured tail, length scales with speed (rasterised in the low-res target)
         const ang = Math.atan2(p.vy, p.vx), L = Math.min(p.tracer ?? 8, 2 + p.t * 900), zz = p.z ?? 0;
         const cx = x - Math.cos(ang) * L / 2, cy = y - zz - Math.sin(ang) * L / 2;
+        // ONE quad per bullet (perf: 200+ bullets): bright coloured tracer, glow-only so it reads full-bright
         const wd = (p.width ?? 1) + 1;
-        R.drawRect(cx - L / 2, cy - wd / 2, L, wd, p.color ?? 0xa6f0f7, { rot: ang, layer: Layer.Over, additive: true, alpha: 0.8 });
-        const hx = x - Math.cos(ang) * 2, hy = y - zz - Math.sin(ang) * 2;
-        R.drawRect(hx - 3, hy - 0.5, 6, 1, 0xffffff, { rot: ang, layer: Layer.Over, glow: true });
+        R.drawRect(cx - L / 2, cy - wd / 2, L, wd, p.color ?? 0xa6f0f7, { rot: ang, layer: Layer.Over, glow: true });
         if (p.light) R.light(x, y - zz, p.light[0], p.light[1], p.light[2]);
         continue;
       }
       const ai = angIndex(Math.atan2(p.vy, p.vx));
       const b = projSprite(p.kind, ai, Math.floor(p.t * 20) % 2);
       R.drawSprite(b.canvas, p.team === 0 ? b.canvas : null, x - b.ox, y - z - b.oy, { sortY: y, glow: p.team === 0 });
-      if (p.team === 1) R.drawSprite(b.canvas, b.canvas, x - b.ox, y - z - b.oy, { sortY: y + 0.1, glow: true, alpha: 0.6, additive: true });
       if (p.light) R.light(x, y - z, p.light[0], p.light[1], p.light[2]);
     }
     for (const g of this.ghosts) R.drawSprite(g.c, g.c, g.x, g.y, { flip: g.flip, tint: 0x4fd2e6, glow: true, alpha: 0.7 * (1 - g.t / 0.2), additive: true, sortY: g.sortY });
