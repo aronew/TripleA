@@ -69,7 +69,7 @@ const DEFS: Record<string, NpcDef> = {
     prop: 'scanner',
   },
   npc_juno: {
-    coat: [c('ember', 1), c('ember', 2), c('ember', 3)], pants: [c('ember', 1), c('ember', 2), c('ember', 3)], boots: [c('ink', 2), c('ink', 3), c('steel', 0)],
+    coat: [c('ember', 1), c('ember', 2), c('bone', 3)], pants: [c('ink', 2), c('ink', 3), c('steel', 0)], boots: [c('ink', 2), c('ink', 3), c('steel', 0)],
     skin: SK_L, hair: [c('bone', 2), c('bone', 3), c('bone', 4)], coatHem: 9.5, coatR: 4.6, open: 0, bulk: 0.95, height: -0.5,
     head: {
       down: ['..hhhhh..', '.gGghGgg.', '.hhhhhhh.', '.kdSsSdk.', '..SesSe..', '..sssss..', '..dsMsd..', '...ddd...'],

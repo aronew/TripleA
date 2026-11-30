@@ -104,7 +104,7 @@ export class StarChartScreen extends Screen<StarChartView> {
       for (let a = 0; a < 360; a += 1.2) {
         const ar = (a * Math.PI) / 180;
         if (Math.floor(a / 1.2) % (sel ? 2 : 4) !== 0) continue;
-        fill(ctx, Math.round(cx + Math.cos(ar) * o.a * k), Math.round(cy + Math.sin(ar) * o.b * k), 1, 1, sel ? R.teal[4] : R.ink[4]);
+        fill(ctx, Math.round(cx + Math.cos(ar) * o.a * k), Math.round(cy + Math.sin(ar) * o.b * k), 1, 1, sel ? R.teal[4] : R.steel[0]);
       }
       const ang = o.ph + t * 0.05;
       pos[p.id] = { x: Math.round(cx + Math.cos(ang) * o.a * k), y: Math.round(cy + Math.sin(ang) * o.b * k) };
@@ -143,8 +143,8 @@ export class StarChartScreen extends Screen<StarChartView> {
     // info panel
     const p = this.planet();
     const px = 404 + Math.round((1 - k) * 40);
-    const ip = panel(ctx, px, 38, 228, 280, { title: p.name, titleRight: p.unlocked ? `THREAT` : 'LOCKED' });
-    if (p.unlocked) for (let i = 0; i < 5; i++) { const x = px + 228 - 58 + i * 6 - 38; diamond(ctx, x + 40, 45, i < p.threat ? R.crimson[4] : R.ink[4], 2); }
+    const ip = panel(ctx, px, 38, 228, 280, { title: p.name, titleRight: p.unlocked ? '' : 'LOCKED' });
+    if (p.unlocked) { drawText(ctx, 'THREAT', px + 228 - 46, 42, { align: 'right', color: R.steel[3], tracking: 1 }); for (let i = 0; i < 5; i++) diamond(ctx, px + 228 - 40 + i * 6, 45, i < p.threat ? R.crimson[4] : R.ink[4], 2); }
     let y = ip.y;
     drawText(ctx, p.subtitle, ip.x, y, { color: R.ember[5] }); y += 13;
     sectionLabel(ctx, 'Gate warden', ip.x, y, ip.w); y += 10;
@@ -224,7 +224,7 @@ export class HangarScreen extends Screen<HangarView> {
 
 export function drawTree(ctx: Ctx2D, v: UpgradeTreeView, x: number, y: number, w: number, h: number, focusId: string | null, t: number, rects: Map<string, Rect>) {
   const cols = 5, tiers = Math.max(1, ...v.nodes.map((n) => n.tier + 1));
-  const cw = w / cols, th = Math.min(52, h / tiers);
+  const cw = w / cols, th = Math.min(72, (h - 30) / tiers);
   const at = (n: HearthNode) => ({ x: Math.round(x + n.col * cw + cw / 2), y: Math.round(y + h - 14 - n.tier * th) });
   const byId = new Map(v.nodes.map((n) => [n.id, n]));
   // reactor base glow
@@ -305,7 +305,7 @@ export class UpgradeTreeScreen extends Screen<UpgradeTreeView> {
 
 function nodeDetail(ctx: Ctx2D, n: HearthNode | undefined, have: { ash: number; core: number }) {
   if (!n) return;
-  const dp = panel(ctx, 420, 38, 208, 140, { title: n.name, titleColor: n.state === 'owned' ? R.ember[5] : undefined });
+  const dp = panel(ctx, 420, 38, 208, 100, { title: n.name, titleColor: n.state === 'owned' ? R.ember[5] : undefined });
   const st = n.state === 'owned' ? '{gold}INSTALLED{/}' : n.state === 'available' ? '{good}AVAILABLE{/}' : '{dim}LOCKED{/}';
   drawText(ctx, st + (n.maxRank && n.maxRank > 1 ? `   Rank ${n.rank ?? 0}/${n.maxRank}` : ''), dp.x, dp.y, { tracking: 1 });
   const h = drawWrapped(ctx, n.desc, dp.x, dp.y + 13, dp.w, { color: R.bone[4] });

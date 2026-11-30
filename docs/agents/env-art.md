@@ -197,6 +197,24 @@ per tile row into strips up to 1024 px wide, with sortY = (row+1)*16. The engine
 I could not do the side-by-side comparison against Dreadhunter/Eastward/Unsighted: the one Dreadhunter reference I opened is an inventory/UI screen, not an environment.
 The rounds were judged against the Hades composition notes already recorded.
 
+## Benchmark side-by-side (eastward_03, unsighted_02, replaced_03 vs bm_hangar/bridge/quarters/gate r1–r3, gallery)
+- Gaps the references showed:
+  - Eastward gives every place its own ground material, with dense clutter clustered around objects. All our decks shared one plate material and props stood on bare floor.
+  - Unsighted uses strong, simple top-vs-face masses on its landmarks; our dropship was undersized and flat.
+  - REPLACED lets warm light read as glow on dark ground; our brazier pools turned mustard.
+- Fixes:
+  - Per-deck floors: bridge polished dark tiles with a teal hairline grid, hangar diamond-tread plates with oil, armory heavy grating, engineering hex grating,
+    quarters warm salvaged planks, medbay clean pale tiles.
+  - Dropship redrawn at 1.55× coordinate scale (pixel density unchanged), now 180×132 with an 8×4 footprint. It has a lit nose, rivets, a registration plate, a canopy reflection, a mast beacon, a nacelle glow and a ramp.
+  - Clutter decals now cluster at the feet of solid props.
+  - Warm pools map navy into dark warm browns (ink→bone0/1), not mustard.
+- r2 regressions, fixed in r3: the oil became terrazzo speckle and the hull wear became scribbles.
+- Remaining vs the benchmarks:
+  - Still far sparser than Eastward (no small hand-placed items, no organic ground transitions between materials).
+  - No atmospheric haze or bloom like REPLACED; that is engine-side.
+  - The bunks read as dark cabinets.
+  - Everything was verified in the gallery only; the in-game check waits for the hub and dungeon scenes.
+
 ## Known defects
 - Door lintels over 'h' doors are not drawn (jambs only). The vertical door sprite is basic.
 - The bridge has no side rails.

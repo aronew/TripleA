@@ -122,7 +122,7 @@ export function lanternLegend(glow: number): Record<string, string | [string, nu
  *   g cyan[5] visor slit (emissive) · c cyan[3] (emissive)
  */
 export const ROOK_HOOD_LEGEND: Record<string, string | [string, number]> = {
-  '1': c('crimson', 1), '2': c('crimson', 2), '3': c('crimson', 3), '4': c('bone', 2),
+  '1': c('crimson', 1), '2': c('crimson', 2), '3': c('ember', 2), '4': c('bone', 2), // light tone = rust (browner, away from the pink enemy telegraph)
   w: [c('ink', 2), 2], v: [c('ink', 1), 2], m: [c('bone', 5), 2], M: [c('bone', 3), 2],
   g: [c('cyan', 5), E], c: [c('cyan', 3), E],
 };

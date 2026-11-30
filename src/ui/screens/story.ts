@@ -216,15 +216,15 @@ export class SummaryScreen extends Screen<SummaryView> {
     });
     // KEPT vs LOST
     const col = (x: number, title: string, list: SummaryView['kept'], good: boolean, delay: number) => {
-      const p = panel(ctx, x, 116, 270, 196, { title, edge: good ? R.teal[3] : R.crimson[3], titleColor: good ? COL.good : R.crimson[5] });
+      const p = panel(ctx, x, 120, 270, Math.max(64, Math.max(v.kept.length, v.lost.length) * 13 + 34), { title, edge: good ? R.teal[3] : R.crimson[3], titleColor: good ? COL.good : R.crimson[5] });
       if (!list.length) drawText(ctx, good ? 'Nothing.' : 'Nothing — everything carried is kept.', p.x, p.y, { color: R.steel[3] });
       list.forEach((e, i) => {
         if (this.t < delay + i * 0.06) return;
-        const y = p.y + i * 12;
+        const y = p.y + i * 13;
         drawText(ctx, good ? '✓' : '×', p.x, y, { color: good ? COL.good : R.crimson[5] });
         if (e.icon) drawIcon(ctx, e.icon, p.x + 8, y - 1, { dim: !good });
-        drawText(ctx, e.label, p.x + 20, y, { color: e.rarity ? SEMANTIC.rarity[e.rarity] : good ? R.bone[5] : R.steel[3] });
-        if (!good) hline(ctx, p.x + 20, y + 3, measureText(e.label), R.crimson[2]);
+        drawText(ctx, e.label, p.x + 24, y, { color: e.rarity ? SEMANTIC.rarity[e.rarity] : good ? R.bone[5] : R.steel[3] });
+        if (!good) hline(ctx, p.x + 24, y + 3, measureText(e.label), R.crimson[2]);
         if (e.amount) drawText(ctx, e.amount, p.x + p.w, y, { align: 'right', color: good ? R.ember[5] : R.steel[2] });
       });
     };

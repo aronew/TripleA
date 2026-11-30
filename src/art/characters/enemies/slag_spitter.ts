@@ -114,7 +114,7 @@ function drawSpitter(p: Pose): Frame {
   }
   // eye: crimson bead at the throat base
   const [, ee] = intent(p.eye ?? Math.max(0.25, p.charge));
-  if (shell.isSet(Math.round(bx + 6), Math.round(by - 1))) f.glow(Math.round(bx + 6), Math.round(by - 1), ee);
+  if (shell.isSet(Math.round(bx + 6), Math.round(by - 1))) { f.a.px(Math.round(bx + 5), Math.round(by - 2), K('ink', 0)); f.a.px(Math.round(bx + 6), Math.round(by - 2), K('ink', 0)); f.glow(Math.round(bx + 6), Math.round(by - 1), ee); f.glow(Math.round(bx + 5), Math.round(by - 1), ee); }
 
   finish(f, { shadow: { cx: bx, cy: OY, rx: 8.5, ry: 2 } });
 

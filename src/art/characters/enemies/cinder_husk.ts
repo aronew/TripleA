@@ -147,9 +147,15 @@ function drawHusk(p: Pose): Frame {
 
   // dormant Circuit node grafted into the hump (dim cyan: enemy tech stays cyan[0..1])
   { const [nx, ny] = T(-3, -6); const rx = Math.round(nx), ry = Math.round(ny); if (torso.isSet(rx, ry)) { f.a.px(rx, ry, K('cyan', 0)); f.glow(rx + 1, ry, K('cyan', 1)); } }
-  // intent eye under the brow
+  // interior detail: 2px crust chips on the torso (shadow + lit pairs)
+  for (const [lx, ly] of [[-3, -5], [4, -6], [1, -2], [-4, -1], [6, -3]] as Array<[number, number]>) {
+    const [x, y] = T(lx, ly); const rx = Math.round(x), ry = Math.round(y);
+    if (torso.isSet(rx, ry) && !f.e.isSet(rx, ry) && !f.e.isSet(rx + 1, ry)) { f.a.px(rx, ry, K('ink', 2)); f.a.px(rx + 1, ry, K('bone', 2)); }
+  }
+  // intent eye: socket ring + bright lens (focal feature at 1x)
   const [eb, ee] = intent(p.eye);
   const exx = Math.round(hx + 1.5), eyy = Math.round(hy);
+  for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [2, -1], [-1, 1], [0, 1], [1, 1]]) if (head.isSet(exx + dx, eyy + dy)) f.a.px(exx + dx, eyy + dy, K('ink', 0));
   f.glow(exx, eyy, ee, eb);
   f.glow(exx + 1, eyy, p.eye > 0.45 ? ee : eb, eb);
   if (p.eye > 0.7) f.glow(exx - 1, eyy, intent(p.eye * 0.6)[1], eb);

@@ -1,4 +1,4 @@
-export { generateFloor, floorConfig, type FloorOptions } from './dungeon';
+export { generateFloor, warmGenerator, floorConfig, type FloorOptions } from './dungeon';
 export { validateMap, type ValidationResult } from './validate';
 export { planEncounter, ENEMY_ROSTER, BOSS_IDS } from './encounters';
 export { Rng, hashString, seedToU32, deriveSeed, type SeedLike } from './rng';

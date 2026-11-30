@@ -5,7 +5,7 @@
  *   ' ' void (outside the room; becomes wall/darkness)      '#' wall
  *   '.' floor                                              'D' door socket (bbox edge only, runs of exactly 3)
  *   '*' planet liquid: ashkar=lava (Hazard), ulun=flood (Hazard), verge=void (Pit)
- *   '~' hazard (planet liquid, walkable, damaging)         'o' pit (always a pit)
+ *   '~' hazard: lava (ashkar) / deep flood (ulun) / void pit (verge)         'o' pit (always a pit)
  *   '=' bridge (walkable over pit/hazard)                  'x' low cover (blocks walking, not shots)
  *   'S' preferred enemy spawn zone (floor)
  * Props (floor underneath):
@@ -196,7 +196,7 @@ export function parseTemplate(tpl: RoomTemplate, transform: TransformId, planet:
         case '#': v = Cell.Wall; break;
         case 'D': v = Cell.Wall; socketCells.push({ x, y }); break;
         case '*': v = planetLiquid(planet); break;
-        case '~': v = Cell.Hazard; break;
+        case '~': v = planetLiquid(planet); break; // verge: void pit, never lava
         case 'o': v = Cell.Pit; break;
         case '=': v = Cell.Bridge; break;
         case 'x': v = Cell.Low; break;
@@ -425,4 +425,11 @@ export function validVariants(tpl: RoomTemplate, planet: PlanetId): ParsedTempla
     if (v) out.push(v);
   }
   return out;
+}
+
+/** Parse + validate every variant for a planet up front (moves the ~100-250 ms first-call cost to load time). */
+export function warmTemplates(templates: RoomTemplate[], planet: PlanetId): number {
+  let n = 0;
+  for (const t of templates) if (!t.planets || t.planets.includes(planet)) n += validVariants(t, planet).length;
+  return n;
 }

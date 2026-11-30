@@ -105,6 +105,7 @@ function drawKnight(p: Pose): Frame {
   });
   const [, ve] = intent(p.visor);
   for (let i = 0; i < 3; i++) f.glow(Math.round(hx + 1 + i), Math.round(hy), ve);
+  f.glow(Math.round(hx + 3), Math.round(hy) - 1, ve); f.glow(Math.round(hx + 3), Math.round(hy) + 1, intent(p.visor * 0.6)[1]);
   f.glow(Math.round(hx - 6), Math.round(hy - 12), heat(0.5)[1]);
 
   // shield: tall slab held in front (near side), swung aside in recover

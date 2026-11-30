@@ -19,7 +19,7 @@ import type { BossBarView } from '../../ui/types';
 export const SAINT = {
   hp: 2600, phase2At: 0.5, introMs: 2400, transitionMs: 1800, weakMult: 1.75,
   slamRing: 128, slamRingT: 0.42, slamDashLead: 0.4,
-  volleyN: 7, volleyStep: (14 * Math.PI) / 180, volleyWaves: 3, volleyGapMs: 380,
+  volleyN: 7, volleyStep: (14 * Math.PI) / 180, volleyWaves: 3, volleyGapMs: 600,
   spiralN: 20, spiralGap: 4, rainSpacing: 32, rainR: 14, rainCols: 7, rainRows: 5, rainWaveMs: 700,
   pourLen: 170, pourHalfW: 9, ventR: 22, ventRing: 120, maxAdds: 4,
 };

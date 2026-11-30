@@ -112,6 +112,12 @@ function drawSaint(p: Pose): Frame {
     sPoly(L, [S(58, 96), S(55, 66), S(66, 50), S(94, 50), S(105, 66), S(102, 96)], IRON, { bias: 0.06 });
     sPoly(L, [S(56, 92), S(104, 92), S(102, 98), S(58, 98)], GILT, { bias: 0.1 });
     for (const [a, b] of [[S(58, 64), S(78, 58)], [S(82, 58), S(103, 64)], [S(57, 84), S(103, 84)]] as Array<[Pt, Pt]>) for (let k = 0; k <= 24; k++) { const x = Math.round(lerp(a[0], b[0], k / 24)), y = Math.round(lerp(a[1], b[1], k / 24)); if (L.isSet(x, y)) { L.px(x, y, K('bone', 3)); if (L.isSet(x, y + 1)) L.px(x, y + 1, K('ink', 1)); } if (k % 6 === 3 && L.isSet(x, y + 3)) L.px(x, y + 3, K('bone', 4)); }
+    // plate splits (dark seam + lit lip under it) and a third shadow cluster on the right flank
+    for (const [ax, ay, bx2, by2] of [[66, 52, 62, 92], [94, 52, 98, 92], [58, 74, 102, 74]] as Array<[number, number, number, number]>) {
+      const [x0, y0] = S(ax, ay), [x1, y1] = S(bx2, by2); const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let k = 0; k <= n; k++) { const x = Math.round(lerp(x0, x1, k / n)), y = Math.round(lerp(y0, y1, k / n)); if (L.isSet(x, y)) L.px(x, y, K('ink', 1)); if (L.isSet(x + 1, y + 1)) L.px(x + 1, y + 1, K('bone', 2)); }
+    }
+    for (let y = 54; y < 92; y++) for (let x = 96; x < 105; x++) { const [px, py] = S(x, y); const rx = Math.round(px), ry = Math.round(py); if (L.isSet(rx, ry) && (x + y) % 2 === 0 || (L.isSet(rx, ry) && x > 99)) L.px(rx, ry, K('ember', 0)); }
     { const [a0, a1] = S(60, 70), [b0, b1] = S(64, 90); sCapsule(L, a0, a1, b0, b1, 1.4, 1.4, R(['ink', 1], ['ink', 3], ['steel', 0])); }
   });
   // core: a disc in the chest; ribs closed in P1, torn open in P2
@@ -146,7 +152,12 @@ function drawSaint(p: Pose): Frame {
   const [hx, hy] = S(81, 44);
   f.part((L) => {
     sPoly(L, [S(72, 50), S(73, 38), S(81, 34), S(89, 38), S(90, 50), S(81, 54)], IRON, { bias: 0.08 });
-    if (p.p2 < 0.5) { sPoly(L, [S(72, 38), S(74, 20), S(81, 10), S(88, 20), S(90, 38)], IRON, { bias: 0.15 }); sPoly(L, [S(72, 34), S(90, 34), S(90, 38), S(72, 38)], GILT); }
+    if (p.p2 < 0.5) {
+      sPoly(L, [S(72, 38), S(74, 20), S(81, 10), S(88, 20), S(90, 38)], IRON, { bias: 0.15 });
+      sPoly(L, [S(83, 16), S(88, 20), S(90, 38), S(84, 38)], R(['ink', 2], ['ember', 0], ['ember', 1])); // shadowed facet
+      for (const yy of [22, 28]) for (let x = 73; x < 90; x++) { const [px, py] = S(x, yy); if (L.isSet(Math.round(px), Math.round(py))) L.px(Math.round(px), Math.round(py), K('ink', 1)); }
+      sPoly(L, [S(72, 34), S(90, 34), S(90, 38), S(72, 38)], GILT);
+    }
     else {
       sPoly(L, [S(71, 38), S(70, 18), S(76, 8), S(79, 36)], IRON, { bias: 0.15 });
       sPoly(L, [S(83, 36), S(86, 8), S(92, 18), S(91, 38)], IRON, { bias: 0.15 });

@@ -166,7 +166,14 @@ function drawBrute(p: Pose): Frame {
     sEllipse(L, hx, hy, 4.6, 4.2, HELM, { bias: 0.05 });
     sPoly(L, [[hx - 1, hy - 1.5], [hx + 5.5, hy - 1], [hx + 5, hy + 2.5], [hx, hy + 3.5]], HELM, { bias: -0.05 }); // faceplate
   });
+  // interior detail clusters: dents + rivet pairs on the breastplate / belly
+  for (const [lx, ly] of [[-6, -16], [-1, -17], [4, -16], [-8, -6], [-3, -4], [-9, -11]] as Array<[number, number]>) {
+    const [x, y] = T(lx, ly); const rx = Math.round(x), ry = Math.round(y);
+    if (torso.isSet(rx, ry) && !f.e.isSet(rx, ry) && !f.e.isSet(rx + 1, ry)) { f.a.px(rx, ry, K('ink', 2)); f.a.px(rx + 1, ry, K('bone', 3)); }
+  }
   const [, ve] = intent(p.visor);
+  // visor lens: a bright 2x2 sensor at the slit's front end
+  f.glow(Math.round(hx + 3), Math.round(hy) - 1, ve); f.glow(Math.round(hx + 4), Math.round(hy) - 1, ve);
   for (let i = 0; i < 4; i++) f.glow(Math.round(hx + 1 + i), Math.round(hy + 0.5), i === 3 && p.visor < 0.5 ? intent(p.visor * 0.6)[1] : ve);
   if (p.visor > 0.7) f.glow(Math.round(hx + 4), Math.round(hy - 0.5), ve);
   // --- front pauldron (big, overlapping the head's back)

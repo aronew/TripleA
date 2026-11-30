@@ -5,7 +5,7 @@
  */
 import { Cell, type DoorInfo, type LogicalMap, type PlanetId, type Point, type PropPlacement, type RoomInfo, type RoomKind } from '@/shared/types';
 import { Rng, deriveSeed, seedToU32, type SeedLike } from './rng';
-import { ALL_TEMPLATES, validVariants, socketCells, isOpenCell, type ParsedTemplate, type Side, type Socket, type SizeClass } from './rooms';
+import { ALL_TEMPLATES, validVariants, warmTemplates, socketCells, isOpenCell, type ParsedTemplate, type Side, type Socket, type SizeClass } from './rooms';
 import { planEncounter } from './encounters';
 import { validateMap } from './validate';
 
@@ -93,15 +93,20 @@ function buildGraph(cfg: FloorConfig, rng: Rng) {
 
   // leaves
   let nEvents = rng.int(cfg.events[0], cfg.events[1]);
-  if (!cfg.boss && L >= 9 && nEvents > 0 && rng.chance(0.75)) {
-    // break the combat chain with a main-path event around the middle
+  let shopOnMain = false;
+  if (!cfg.boss && L >= 9) {
+    // break combat chains: an event around the middle, and (50%) the merchant on the path at ~1/3
     const i = Math.floor(L / 2) + rng.int(-1, 0);
-    if (nodes[i].kind === 'combat') { nodes[i].kind = 'event'; nEvents--; }
+    if (nEvents > 0 && nodes[i].kind === 'combat') { nodes[i].kind = 'event'; nEvents--; }
+    if (rng.chance(cfg.shopChance)) {
+      const j = Math.max(2, Math.floor(L / 3) + rng.int(0, 1));
+      if (nodes[j].kind === 'combat') { nodes[j].kind = 'shop'; shopOnMain = true; }
+    }
   }
   const leaves: Array<{ kind: RoomKind; win: [number, number] }> = [];
   for (let i = 0; i < rng.int(cfg.treasure[0], cfg.treasure[1]); i++) leaves.push({ kind: 'treasure', win: [0.3, 0.95] });
   if (!cfg.boss) for (let i = 0; i < cfg.rest; i++) leaves.push({ kind: 'rest', win: [0.45, 0.85] });
-  if (rng.chance(cfg.shopChance)) leaves.push({ kind: 'shop', win: [0.25, 0.7] });
+  if (!shopOnMain && cfg.boss === false && rng.chance(cfg.shopChance * 0.5)) leaves.push({ kind: 'shop', win: [0.25, 0.7] });
   for (let i = 0; i < nEvents; i++) leaves.push({ kind: 'event', win: [0.1, 0.9] });
   const total = rng.int(cfg.total[0], cfg.total[1]);
   const wantSecret = rng.chance(cfg.secretChance);
@@ -190,8 +195,9 @@ function pickTemplates(nodes: GNode[], edges: GEdge[], planet: PlanetId, floorIn
       if (kind === 'combat') {
         const t = n.intensity;
         // twin-stick: bias toward roomier arenas as the floor escalates
-        if (!n.main) return s === 's' ? 0.5 : s === 'm' ? 0.5 : 0.1;
-        return t < 0.35 ? (s === 's' ? 0.45 : s === 'm' ? 0.5 : 0.1) : t < 0.7 ? (s === 's' ? 0.15 : s === 'm' ? 0.6 : 0.3) : (s === 's' ? 0.05 : s === 'm' ? 0.5 : 0.5);
+        if (!n.main) return s === 's' ? 0.35 : s === 'm' ? 0.5 : 0.35;
+        // twin-stick: main-path fights never use the cramped small arenas
+        return t < 0.35 ? (s === 's' ? 0 : s === 'm' ? 0.55 : 0.45) : t < 0.7 ? (s === 's' ? 0 : s === 'm' ? 0.4 : 0.6) : (s === 's' ? 0 : s === 'm' ? 0.3 : 0.7);
       }
       return 1;
     };
@@ -402,6 +408,9 @@ function generateOnce(opts: FloorOptions, seed: number): LogicalMap {
         const px = vert ? (a.x < r.x ? a.x : a.x + 1) : a.x + 1, py = vert ? a.y + 1 : (a.y < r.y ? a.y : a.y + 1);
         props.push({ kind: vr.pick(vigKinds), x: px, y: py, w: 1, h: 1, variant: vr.int(0, 3), solid: true });
         solid[py * W + px] = 1;
+        // dress the nook: a decal beside the prop and a banner/cables on the corridor wall
+        const dx2 = vert ? px : px + (vr.chance(0.5) ? -1 : 1), dy2 = vert ? py + (vr.chance(0.5) ? -1 : 1) : py;
+        props.push({ kind: vr.pick(['debris', 'cables']), x: dx2, y: dy2, w: 1, h: 1, variant: vr.int(0, 3), solid: false });
         break;
       }
     }
@@ -574,8 +583,13 @@ export function isSafeSpawn(cells: Uint8Array, solid: Uint8Array, hz: Uint8Array
   return true;
 }
 
+const warmed = new Set<PlanetId>();
+/** Pre-parse all template variants for a planet (call behind a loading screen). */
+export function warmGenerator(planet: PlanetId): void { if (!warmed.has(planet)) { warmTemplates(ALL_TEMPLATES, planet); warmed.add(planet); } }
+
 /** Generate a validated floor. Same (planet, floorIndex, seed) -> identical map. */
 export function generateFloor(opts: FloorOptions): LogicalMap {
+  if (!warmed.has(opts.planet)) { warmTemplates(ALL_TEMPLATES, opts.planet); warmed.add(opts.planet); }
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const base = deriveSeed(seedToU32(opts.seed), `${opts.planet}/${opts.floorIndex}`);
   const failures: Array<{ seed: number; reason: string }> = [];

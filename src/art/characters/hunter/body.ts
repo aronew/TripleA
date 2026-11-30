@@ -137,9 +137,9 @@ export function drawHunter(pose: Pose, facing: Facing, opts: DrawOpts = {}): { b
   const tier = opts.armorTier ?? 0;
   if (rook) {
     const set = (id: number, m: Mat) => { rig.mats[id] = m; };
-    set(M.cloak, { tones: [c('crimson', 1), c('crimson', 2), c('crimson', 3)], th: [0.12, 0.6, 2], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0), fold: 5 });
+    set(M.cloak, { tones: [c('crimson', 1), c('crimson', 2), c('ember', 2)], th: [0.12, 0.6, 2], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0), fold: 5 });
     set(M.trim, { tones: [c('crimson', 0), c('crimson', 1), c('crimson', 2)], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0) });
-    set(M.cape, { tones: [c('crimson', 1), c('crimson', 2), c('crimson', 3), c('bone', 2)], th: [0.0, 0.55, 0.85], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0), fold: 5 });
+    set(M.cape, { tones: [c('crimson', 1), c('crimson', 2), c('ember', 2), c('bone', 2)], th: [0.0, 0.55, 0.85], inner: [c('ink', 2), c('ink', 3), c('ink', 3)], line: c('crimson', 0), fold: 5 });
     set(M.armour, { tones: [c('ink', 2), c('ink', 4), c('steel', 1)], th: [0.05, 0.45, 2], line: c('ink', 1) });
     set(M.sleeve, { tones: [c('ink', 2), c('ink', 3), c('ink', 4)], th: [0.05, 0.5, 2], line: c('ink', 1) });
     set(M.pants, { tones: [c('ink', 2), c('ink', 3), c('ink', 4)], line: c('ink', 1) });
