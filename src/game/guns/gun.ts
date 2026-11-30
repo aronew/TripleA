@@ -195,7 +195,7 @@ export class GunRuntime {
       const sp = f.speed * (this.st.projectileSpeed ?? 1) * (n > 1 ? w.rng.range(0.85, 1.1) : 1);
       const q = w.spawnProjectile({
         team: 0, x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: f.r, life: f.life * (n > 1 ? w.rng.range(0.8, 1.1) : 1), kind: 'bullet',
-        info: { amount: f.dmg, team: 0, weight: f.hitstop ? 'heavy' : 'light', kb: f.kb, poise: f.poise, hitstop: f.hitstop ?? 0, kick: f.hitstop ? 1.5 : 0.35, status: f.status, kind: 'gun', source: p, shake: f.hitstop ? f.shake : 0 },
+        info: { amount: f.dmg, team: 0, weight: f.hitstop ? 'heavy' : 'light', kb: f.kb, poise: f.poise, hitstop: f.hitstop ?? 0, kick: f.hitstop ? 1.5 : 0.35, status: f.status, kind: f === this.def.alt ? 'alt' : 'primary', source: p, shake: f.hitstop ? f.shake : 0 },
         pierce: (f.pierce ?? 0) + (this.st.pierce ?? 0), light: n > 1 && i % 3 ? undefined : [14, 0x4fd2e6, 0.5], source: p,
       });
       q.tracer = f.tracer.len; q.color = f.tracer.color; q.width = f.tracer.width ?? 1; q.z = 10;
@@ -214,7 +214,7 @@ export class GunRuntime {
     const dmg = f.dmg + (f.charge!.dmgMax - f.dmg) * k;
     const x0 = m.x, y0 = m.y + 10, x1 = x0 + ca * len, y1 = y0 + sa * len; // hit on the ground plane
     w.addHitbox({ team: 0, life: 0.06, shape: () => ({ k: 'capsule', x1: x0, y1: y0, x2: x1, y2: y1, r: f.r + 2 * k }),
-      info: { amount: dmg, team: 0, weight: 'heavy', kb: f.kb, poise: f.poise, hitstop: f.hitstop, kick: f.kick, shake: f.shake, kind: 'gun', source: p, dirX: ca, dirY: sa } });
+      info: { amount: dmg, team: 0, weight: 'heavy', kb: f.kb, poise: f.poise, hitstop: f.hitstop, kick: f.kick, shake: f.shake, kind: 'alt', source: p, dirX: ca, dirY: sa } });
     w.beamFx(m.x, m.y, m.x + ca * len, m.y + sa * len, 2 + Math.round(2 * k), 0.16);
     w.impact(m.x + ca * len, m.y + sa * len + 10, p.aim, true);
     this.addHeat(w, p, f.heat + (f.charge!.heatMax - f.heat) * k);
@@ -244,7 +244,7 @@ export class GunRuntime {
       return;
     }
     w.arcFx(m.x, m.y, best.x, best.y - best.hurtY);
-    w.damage(best, { amount: f.dmg, team: 0, weight: 'light', kb: f.kb, poise: f.poise, hitstop: 0, kind: 'gun', source: p, status: f.status, kick: 0.2 });
+    w.damage(best, { amount: f.dmg, team: 0, weight: 'light', kb: f.kb, poise: f.poise, hitstop: 0, kind: 'primary', source: p, status: f.status, kick: 0.2 });
     // chain
     let from = best; const seen = new Set([best.id]);
     for (let i = 0; i < b.chain; i++) {

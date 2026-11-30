@@ -253,7 +253,11 @@ export class World {
     const roll = this.rng.next();
     const staggered = (t as any).staggered === true;
     let mult = 1;
-    if (fromPlayer && st && i.weight !== 'tick') mult = st.damageMult * (i.kind === 'heavy' ? st.heavyMult : i.kind === 'special' ? st.specialMult : st.lightMult) * ((i.kind === 'light' || i.kind === 'heavy') ? (st.meleeMult ?? 1) : 1) * this.player!.damageBuffMult();
+    // systems semantics (Direction v2): lightMult = gun primary, heavyMult = alt-fire, specialMult = Ash Core ability,
+    // meleeMult = Breaker strike (light/heavy melee moves)
+    if (fromPlayer && st && i.weight !== 'tick') mult = st.damageMult * this.player!.damageBuffMult() * (
+      i.kind === 'primary' ? st.lightMult : i.kind === 'alt' ? st.heavyMult : i.kind === 'special' ? st.specialMult :
+      i.kind === 'light' || i.kind === 'heavy' ? (st.meleeMult ?? 1) : 1);
     const out = computeDamage({ base: i.amount, mult, critChance: fromPlayer && st ? st.critChance + (i.critBonus ?? 0) : 0, critMult: st?.critMult ?? 1.5, armor: t.team === 0 ? (st?.armor ?? 0) : t.armor, rend: t.statuses.rend, staggered, roll, forceCrit: i.forceCrit, canCrit: fromPlayer && i.canCrit !== false && i.weight !== 'tick' });
     let amount = out.amount;
     if (t === (this.player as unknown as Actor)) amount = this.player!.absorb(amount);

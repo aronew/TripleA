@@ -198,7 +198,7 @@ export abstract class PlayBase implements Scene {
       get summary() { return session.summary; },
       get bakeMs() { return self.bakeMs; },
       interactables: () => self.interact.filter((i) => !i.enabled || i.enabled()).map((i) => ({ id: i.id, x: i.x, y: i.y, label: i.label })),
-      teleport: (x: number, y: number) => { self.player.x = self.player.px = x; self.player.y = self.player.py = y; self.world.camera.snap(x, y); },
+      teleport: (x: number, y: number) => { const f = self.world.grid.nearestFree(x, y, 10, 'walk'); self.player.x = self.player.px = f.x; self.player.y = self.player.py = f.y; self.world.camera.snap(f.x, f.y); },
       use: (id: string) => { const it = self.interact.find((i) => i.id === id); if (it) { it.act(); return true; } return false; },
       godmode: (v = true) => { self.player.godmode = v; },
       key: (code: string, down: boolean) => { if (down) self.ctx.input.virtual.add(code); else self.ctx.input.virtual.delete(code); },

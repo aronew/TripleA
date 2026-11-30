@@ -16,6 +16,7 @@ import { hexRgb } from '../../engine/math';
 import { totalMs } from '../weapons/types';
 import { BLADE } from '../weapons/blade';
 import { GUN_ORDER } from '../guns/defs';
+import { computeBuild } from '../../systems';
 
 export function labMap(): LogicalMap {
   const w = 40, h = 24;
@@ -75,6 +76,8 @@ export class LabScene implements Scene {
     this.player = new Player(map.playerStart.x * TILE + 8, map.playerStart.y * TILE + 8);
     this.player.input = ctx.input;
     this.world.player = this.player;
+    // stats from systems (computeBuild with an empty lab loadout); engine default if systems is unavailable
+    try { this.player.applyBuild(this.world, computeBuild({ weapon: null, armor: null, charm: null })); this.player.hp = this.player.maxHp; } catch (e) { console.warn('[lab] computeBuild failed, using engine defaults', e); }
     this.world.add(this.player);
     for (const [x, y] of DUMMY_POS) this.world.add(new TrainingDummy(x * TILE + 8, y * TILE + 8));
     this.world.camera.snap(this.player.x, this.player.y);

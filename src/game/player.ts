@@ -45,6 +45,8 @@ export class Player extends Actor {
   gunTier = 0;
   handX = 0; handY = 0;
   gunFor(id: string) { const g = (this.guns[id] ??= new GunRuntime(GUNS[id])); g.bindStats(this.stats); return g; }
+  /** apply a systems Build (computeBuild): stats + augment/item triggers */
+  applyBuild(w: World, b: { stats: StatBlock; triggers: import('../shared/types').TriggerEffect[] }) { this.setStats(b.stats); w.triggers.set([...b.triggers]); }
   /** apply a StatBlock from systems (computeStats / playerStats) — rebinds every gun runtime */
   setStats(s: StatBlock) { this.stats = s; this.maxHp = s.maxHp; this.hp = Math.min(this.hp, s.maxHp); for (const g of Object.values(this.guns)) g.bindStats(s); }
   setGun(id: string) {
