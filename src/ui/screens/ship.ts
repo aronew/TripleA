@@ -7,7 +7,7 @@ import { Screen } from '../manager';
 import type { Ctx2D, Device, HangarView, HearthNode, MedbayView, PlanetView, StarChartView, TrainingView, UINav, UpgradeTreeView } from '../types';
 import {
   COL, SCREEN_H, SCREEN_W, ScrollList, button, canAfford, costLine, cutRect, cutStroke, diamond, divider, ease, fill, hit, hline,
-  itemSlot, listRow, panel, screenChrome, scrollbar, sectionLabel, tabs, vline, walletRow, brackets, type Rect, RARITY_LABEL,
+  itemSlot, listRow, panel, screenChrome, scrollbar, sectionLabel, tabs, vline, walletRow, brackets, veil, type Rect, RARITY_LABEL,
 } from '../widgets';
 import { footer, navList } from './common';
 

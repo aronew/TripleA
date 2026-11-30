@@ -245,9 +245,12 @@ export class World {
   damage(t: Actor, i: DamageInfo): DamageResult {
     const res: DamageResult = { dealt: 0, crit: false, killed: false, stagger: false, flinch: false, dodged: false };
     if (t.dead) return res;
-    if (i.kind !== 'fall' && t.invulnerable(this)) {
+    // invulnerability applies to EVERY damage path (hits, ticks, areas, explosions); godmode also ignores pit falls.
+    // Only real hits (not DoT ticks) can count as a dodge / perfect dodge.
+    const isPlayer = t === (this.player as unknown as Actor);
+    if ((i.kind !== 'fall' && t.invulnerable(this)) || (isPlayer && this.player!.godmode)) {
       res.dodged = true;
-      if (t === (this.player as unknown as Actor)) this.player!.onDodge(this, i);
+      if (isPlayer && i.weight !== 'tick' && i.kind !== 'fall') this.player!.onDodge(this, i);
       return res;
     }
     // shield hook (Actor.blocks): blocked hits deal nothing; projectiles treat a block as a hit (they stop unless piercing)
@@ -398,7 +401,10 @@ export class World {
     this.time += dt;
     // boss framing (V-019): any living actor exposing bossBar() is a framing subject for the camera
     const boss = this.actors.find((a) => !a.dead && typeof (a as any).bossBar === 'function') as Actor | undefined;
-    this.camera.subject = boss ? { top: boss.y - Math.max(56, boss.hurtY * 3.4), bottom: boss.y } : null;
+    if (boss && this.bossTopOff === undefined) {
+      try { const a = getCharacterSheet((boss as any).def?.id ?? '').anims.idle; const an = a?.down ?? a?.side; this.bossTopOff = an ? an.oy : Math.max(56, boss.hurtY * 3.4); } catch { this.bossTopOff = 80; }
+    }
+    this.camera.subject = boss ? { top: boss.y - (this.bossTopOff ?? 80), bottom: boss.y } : null;
     for (const a of this.actors) { a.px = a.x; a.py = a.y; }
     for (const p of this.projectiles) { p.px = p.x; p.py = p.y; }
     for (const a of this.actors) {
@@ -535,7 +541,7 @@ export class World {
         p.hit.add(a.id);
         const r = this.damage(a, { ...p.info, dirX: p.vx, dirY: p.vy, source: p.source ?? null, activeAt: this.time });
         if (r.dodged) continue;
-        if (p.kind === 'bullet') this.impact(p.x, p.y, Math.atan2(p.vy, p.vx), (p.info.hitstop ?? 0) > 0);
+        if (p.kind === 'bullet') { this.impact(p.x, p.y, Math.atan2(p.vy, p.vx), (p.info.hitstop ?? 0) > 0); const sp = this.vfx('spark_normal'); if (sp) this.addFx(sp, p.x, p.y - (p.z ?? 0) + 4, 30, Layer.Over); }
         if (p.pierce-- <= 0) p.dead = true;
       }
       if (p.life <= 0) p.dead = true;
@@ -569,6 +575,7 @@ export class World {
 
   // ------------------------------------------------------------ render
   atmo: Atmosphere | null = null;
+  private bossTopOff: number | undefined;
   render(alpha: number) {
     const R = this.renderer;
     if (!this.atmo) this.atmo = new Atmosphere(R.mapLights);

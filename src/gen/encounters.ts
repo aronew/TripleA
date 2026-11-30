@@ -13,7 +13,7 @@ export const ENEMY_ROSTER: Record<PlanetId, EnemyDef[]> = {
     { id: 'cinder_husk', role: 'melee', cost: 2 },
     { id: 'slag_spitter', role: 'ranged', cost: 3 },
     { id: 'forge_brute', role: 'heavy', cost: 7 },
-    { id: 'ember_mite', role: 'swarm', cost: 1, pack: [3, 5] },
+    { id: 'ember_mite', role: 'swarm', cost: 1.5, pack: [3, 4] },
     { id: 'censer_knight', role: 'elite', cost: 12 },
   ],
   ulun: [
@@ -55,7 +55,7 @@ function composeWave(defs: EnemyDef[], budget: number, floorIndex: number, inten
   const byRole = (r: EnemyRole) => defs.find((d) => d.role === r);
   const add = (d: EnemyDef) => {
     if (d.pack) {
-      const n = Math.min(rng.int(d.pack[0], d.pack[1]), Math.max(1, Math.floor(left / d.cost)));
+      const n = Math.min(rng.int(d.pack[0], d.pack[1]), Math.max(1, Math.floor(left / d.cost)), Math.max(1, maxCount - out.length));
       for (let i = 0; i < n; i++) out.push(d);
       left -= n * d.cost; swarmPacks++;
     } else { out.push(d); left -= d.cost; }
@@ -118,10 +118,12 @@ export function planEncounter(room: RoomInfo, planet: PlanetId, floorIndex: numb
   if (room.kind !== 'combat' && room.kind !== 'elite' && !isAltar) return undefined;
   const size = roomSize(room);
   const sizeMul = size === 's' ? 0.8 : size === 'm' ? 1 : 1.25;
-  const maxCount = size === 's' ? 5 : size === 'm' ? 7 : 9;
+  const maxCount = size === 's' ? 4 : size === 'm' ? 6 : 8;
   const I = room.intensity;
-  const budget = Math.round(((6 + 4 * floorIndex) + I * (14 + 4 * floorIndex)) * sizeMul * (isAltar ? 0.8 : 1));
-  const nWaves = isAltar ? 1 : Math.min(size === 's' ? 2 : 3, budget < 12 ? 1 : budget < 22 ? 2 : 3);
+  const budget = Math.round(((6 + 3 * floorIndex) + I * (12 + 3 * floorIndex)) * sizeMul * (isAltar ? 0.8 : 1));
+  // pacing: early and side-branch fights are a single wave; 3 waves only for late, large main-path rooms
+  const nWaves = isAltar || !room.onMainPath || I < 0.4 ? 1
+    : I < 0.75 || size !== 'l' || floorIndex === 0 ? Math.min(2, budget < 12 ? 1 : 2) : 3;
   const split = nWaves === 1 ? [1] : nWaves === 2 ? [0.45, 0.55] : [0.3, 0.33, 0.37];
   const waves: EncounterWave[] = [];
   let cost = 0;
