@@ -17,6 +17,8 @@ class Session {
   events: string[] = [];
   /** autosave count (evidence for e2e) */
   saves = 0;
+  /** critic/test godmode: sticky across scenes; PlayBase also refills HP every step (covers DoT/area paths) */
+  godmode = false;
 
   newGame() { this.save = P.newSave(); this.run = null; this.persist(); this.flow.send({ type: 'new' }); }
   continueGame(): boolean {

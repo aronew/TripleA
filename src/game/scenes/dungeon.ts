@@ -489,7 +489,7 @@ export class DungeonScene extends PlayBase {
       killAll: () => { for (const e of self.world.enemies()) self.world.damage(e as any, { amount: 99999, team: 0 } as any); },
       collectAll: () => { for (const k of self.pickups.slice()) if (k.kind !== 'item') { self.collect(k); self.removePickup(k); } },
       takeItems: () => { for (const k of self.pickups.filter((x) => x.kind === 'item')) { if (self.run.pack.length < 12) self.run.pack.push(k.item!); self.removePickup(k); } },
-      kill: () => { self.player.godmode = false; self.player.hp = 0; self.player.dead = true; (self.player as any).deadMs = 2000; },
+      kill: () => { session.godmode = false; self.player.godmode = false; self.player.hp = 0; self.player.dead = true; (self.player as any).deadMs = 2000; },
       gate: () => self.gate(), descend: () => self.descend(), extract: () => self.extract(),
       path: () => self.map.mainPath ?? [],
     });

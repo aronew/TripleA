@@ -6,6 +6,7 @@ import { TILE, LOGICAL_W, LOGICAL_H, type LogicalMap } from '../../shared/types'
 import type { EngineContext, Scene } from '../../engine/scene';
 import { World } from '../world';
 import { Player } from '../player';
+import { createEnemy, ENEMIES } from '../enemies/registry';
 import { renderMapLayers, getPropSprite } from '../../art/env';
 import { drawText, drawHUD, settings, UIManager } from '../../ui';
 import { DomNavSource } from '../../ui/domnav';
@@ -143,7 +144,9 @@ export abstract class PlayBase implements Scene {
     const l = this.ctx.renderer.screenToLogical(inp.mouseX, inp.mouseY);
     const v = this.world.camera.view();
     this.player.aimX = v.x + l.x; this.player.aimY = v.y + l.y;
+    if (session.godmode) { this.player.godmode = true; if (!this.player.dead) this.player.hp = this.player.maxHp; }
     this.world.step(dt);
+    if (session.godmode && !this.player.dead) this.player.hp = this.player.maxHp;
     // interactables
     const p = this.player; let best: Interactable | null = null, bd = 1e9;
     for (const it of this.interact) {
@@ -231,7 +234,15 @@ export abstract class PlayBase implements Scene {
       interactables: () => self.interact.filter((i) => !i.enabled || i.enabled()).map((i) => ({ id: i.id, x: i.x, y: i.y, label: i.label })),
       teleport: (x: number, y: number) => { const f = self.world.grid.nearestFree(x, y, 10, 'walk'); self.player.x = self.player.px = f.x; self.player.y = self.player.py = f.y; self.world.camera.snap(f.x, f.y); },
       use: (id: string) => { const it = self.interact.find((i) => i.id === id); if (it) { it.act(); return true; } return false; },
-      godmode: (v = true) => { self.player.godmode = v; },
+      godmode: (v = true) => { session.godmode = v; self.player.godmode = v; if (v) self.player.hp = self.player.maxHp; },
+      spawn: (id: string, x?: number, y?: number) => {
+        const p = self.player; const sx = x ?? p.x + 90, sy = y ?? p.y;
+        const f = self.world.grid.nearestFree(sx, sy, 12, 'walk');
+        const e = createEnemy(id, f.x, f.y); if (!e) return false;
+        self.world.add(e); self.world.ring(f.x, f.y, 16, 'enemy'); return true;
+      },
+      enemyIds: () => [...ENEMIES.keys()],
+      timeScale: (s: number) => { self.ctx.loop.timeScale = s; },
       key: (code: string, down: boolean) => { if (down) self.ctx.input.virtual.add(code); else self.ctx.input.virtual.delete(code); },
       world: () => self.world,
     };
