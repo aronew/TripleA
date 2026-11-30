@@ -154,7 +154,7 @@ export const TRACKS: Record<string, TrackDef> = {
   },
   // ---------------------------------------------------------------- bosses
   boss_ashkar: {
-    id: 'boss_ashkar', bpm: 140, key: K(60, 'phrygian'), prog: [0, 0, 1, 0, 0, 0, 6, 1], chordBars: 1, gain: 0.95, loop: true, seed: 7,
+    id: 'boss_ashkar', bpm: 140, key: K(60, 'phrygian'), prog: [0, 0, 1, 0, 0, 0, 6, 1], chordBars: 1, gain: 0.8, loop: true, seed: 7,
     layers: [
       { name: 'drums', gain: 0.85, send: 0.12, bar: (c) => [...hits('x..x..x.x..x..x.', 'kick'), ...hits('....x.......x...', 'msnare'), ...hits('x.o.x.o.x.o.x.o.', 'hat', 60, 0.6), ...(c.bar % 4 === 3 ? hits('............xxxx', 'tom', 43, 0.8) : [])] },
       { name: 'gallop', gain: 0.6, bar: (c) => hits('x.xxx.xxx.xxx.xx', 'bass', root(c, -2), 0.9, { bright: 0.55 }, 0.9) },
@@ -166,7 +166,7 @@ export const TRACKS: Record<string, TrackDef> = {
     ],
   },
   boss_ulun: {
-    id: 'boss_ulun', bpm: 124, key: K(57, 'harmonicMinor'), prog: [0, 5, 3, 4], chordBars: 2, gain: 0.82, loop: true, seed: 8,
+    id: 'boss_ulun', bpm: 124, key: K(57, 'harmonicMinor'), prog: [0, 5, 3, 4], chordBars: 2, gain: 0.7, loop: true, seed: 8,
     layers: [
       { name: 'organ', gain: 0.6, send: 0.6, bar: (c) => (every(c, 2) ? sus(c, c.chord, 'organ', 2, 0.9) : []) },
       { name: 'drums', gain: 0.8, send: 0.2, bar: () => [...hits('x.......x.......', 'kick'), ...hits('x..x..x.x..x..x.', 'tom', 38, 0.7)] },
@@ -179,7 +179,7 @@ export const TRACKS: Record<string, TrackDef> = {
     ],
   },
   boss_verge: {
-    id: 'boss_verge', bpm: 150, key: K(59, 'phrygian'), prog: [0, 0, 1, 1, 5, 5, 6, 1], chordBars: 1, gain: 0.8, loop: true, seed: 9,
+    id: 'boss_verge', bpm: 150, key: K(59, 'phrygian'), prog: [0, 0, 1, 1, 5, 5, 6, 1], chordBars: 1, gain: 0.68, loop: true, seed: 9,
     layers: [
       { name: 'harpsi', gain: 0.5, send: 0.3, bar: (c) => arp(c, [0, 1, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 2, 3, 4, 5], 1, 'harpsi', 0, 0.7, 0.9) },
       { name: 'taiko', gain: 0.8, send: 0.3, bar: () => [...hits('x..x..x...x.x...', 'taiko', 38), ...hits('o.o.o.o.o.o.o.o.', 'hat', 60, 0.5)] },

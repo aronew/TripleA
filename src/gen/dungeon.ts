@@ -530,15 +530,15 @@ function generateOnce(opts: FloorOptions, seed: number): LogicalMap {
     const chosen: Point[] = pref.slice(0, n);
     const all = [...pref, ...cands];
     if (!chosen.length && all.length) chosen.push(all[dr.int(0, all.length - 1)]);
+    // incremental farthest-point sampling: O(candidates * n)
+    const md = new Float64Array(all.length).fill(1e9);
+    const upd = (q: Point) => { for (let k = 0; k < all.length; k++) { const d = (all[k].x - q.x) ** 2 + (all[k].y - q.y) ** 2; if (d < md[k]) md[k] = d; } };
+    chosen.forEach(upd);
     while (chosen.length < n && chosen.length < all.length) {
-      let best: Point | null = null, bd = -1;
-      for (const c of all) {
-        let d = 1e9;
-        for (const q of chosen) d = Math.min(d, (c.x - q.x) ** 2 + (c.y - q.y) ** 2);
-        if (d > bd) { bd = d; best = c; }
-      }
-      if (!best || bd === 0) break;
-      chosen.push(best);
+      let bi = -1, bd = 0;
+      for (let k = 0; k < all.length; k++) if (md[k] > bd) { bd = md[k]; bi = k; }
+      if (bi < 0) break;
+      chosen.push(all[bi]); upd(all[bi]);
     }
     r.spawnPoints = chosen;
   }

@@ -64,7 +64,7 @@ export class AmbiencePlayer {
     this.def = def;
     this.out = ctx.createGain();
     this.out.gain.setValueAtTime(0, start);
-    this.out.gain.linearRampToValueAtTime(def.gain, start + fadeIn);
+    this.out.gain.linearRampToValueAtTime(def.gain * 0.7, start + fadeIn); // -3 dB: beds sit under the score (measured)
     this.out.connect(dest);
     this.kit = new Kit(ctx, this.out, makeRng(id.length * 977 + 13));
     for (const b of def.beds) {
