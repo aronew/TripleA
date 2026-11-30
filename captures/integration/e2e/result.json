@@ -1,0 +1,256 @@
+{
+ "steps": [
+  {
+   "name": "title → hub",
+   "ok": true
+  },
+  {
+   "name": "walk to star chart",
+   "ok": true
+  },
+  {
+   "name": "planet chosen",
+   "ok": true
+  },
+  {
+   "name": "dropship prompt",
+   "ok": true
+  },
+  {
+   "name": "floor 0: rooms cleared",
+   "ok": true,
+   "info": {
+    "planet": "ashkar",
+    "floor": 0,
+    "room": 14,
+    "active": null,
+    "pending": 0,
+    "rooms": 15,
+    "cleared": 14,
+    "bossDead": false,
+    "pickups": 0,
+    "doorsSealed": false,
+    "timings": {
+     "genMs": 336.5,
+     "bakeMs": 3799.5999999998603,
+     "totalMs": 4136.199999999953
+    },
+    "provider": "procgen"
+   }
+  },
+  {
+   "name": "floor 0: doors sealed during combat",
+   "ok": true
+  },
+  {
+   "name": "floor 0: gate available",
+   "ok": true
+  },
+  {
+   "name": "floor 1: rooms cleared",
+   "ok": true,
+   "info": {
+    "planet": "ashkar",
+    "floor": 1,
+    "room": 19,
+    "active": null,
+    "pending": 0,
+    "rooms": 20,
+    "cleared": 20,
+    "bossDead": false,
+    "pickups": 0,
+    "doorsSealed": false,
+    "timings": {
+     "genMs": 88.89999999990687,
+     "bakeMs": 2679.600000000093,
+     "totalMs": 2768.5999999998603
+    },
+    "provider": "procgen"
+   }
+  },
+  {
+   "name": "floor 1: doors sealed during combat",
+   "ok": true
+  },
+  {
+   "name": "floor 1: gate available",
+   "ok": true
+  },
+  {
+   "name": "floor 2: rooms cleared",
+   "ok": true,
+   "info": {
+    "planet": "ashkar",
+    "floor": 2,
+    "room": 6,
+    "active": null,
+    "pending": 0,
+    "rooms": 7,
+    "cleared": 7,
+    "bossDead": true,
+    "pickups": 0,
+    "doorsSealed": false,
+    "timings": {
+     "genMs": 47.60000000009313,
+     "bakeMs": 1091,
+     "totalMs": 1138.8000000002794
+    },
+    "provider": "procgen"
+   }
+  },
+  {
+   "name": "floor 2: doors sealed during combat",
+   "ok": true
+  },
+  {
+   "name": "boss defeated",
+   "ok": true,
+   "info": {
+    "planet": "ashkar",
+    "floor": 2,
+    "room": 6,
+    "active": null,
+    "pending": 0,
+    "rooms": 7,
+    "cleared": 7,
+    "bossDead": true,
+    "pickups": 0,
+    "doorsSealed": false,
+    "timings": {
+     "genMs": 47.60000000009313,
+     "bakeMs": 1091,
+     "totalMs": 1138.8000000002794
+    },
+    "provider": "procgen"
+   }
+  },
+  {
+   "name": "floor 2: gate available",
+   "ok": true
+  },
+  {
+   "name": "extraction summary shows returned",
+   "ok": true,
+   "info": {
+    "kept": 20,
+    "lost": 0
+   }
+  },
+  {
+   "name": "return: nothing lost",
+   "ok": true
+  },
+  {
+   "name": "return: scrap banked",
+   "ok": true,
+   "info": {
+    "scrap": 471,
+    "ash": 195,
+    "cores": 2,
+    "fragments": 3,
+    "materials": {
+     "slag": 0,
+     "filament": 0,
+     "emberglass": 0
+    }
+   }
+  },
+  {
+   "name": "return: boss counted",
+   "ok": true,
+   "info": {
+    "crucible_saint": 1
+   }
+  },
+  {
+   "name": "death summary shows died",
+   "ok": true
+  },
+  {
+   "name": "death: scrap lost",
+   "ok": true,
+   "info": {
+    "before": 471,
+    "after": 471,
+    "carried": 9
+   }
+  },
+  {
+   "name": "death: pack items lost",
+   "ok": true,
+   "info": {
+    "packBefore": 12,
+    "packAfter": 0,
+    "carried": 12
+   }
+  },
+  {
+   "name": "death: equipped kept",
+   "ok": true
+  },
+  {
+   "name": "death: ash kept",
+   "ok": true,
+   "info": {
+    "before": 195,
+    "after": 196,
+    "carried": 1
+   }
+  },
+  {
+   "name": "continue restores save",
+   "ok": true,
+   "info": {
+    "runs": 2,
+    "variant": 0
+   }
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "info": []
+  }
+ ],
+ "ok": true,
+ "floor0": {
+  "timings": {
+   "genMs": 336.5,
+   "bakeMs": 3799.5999999998603,
+   "totalMs": 4136.199999999953
+  },
+  "provider": "procgen",
+  "rooms": 15,
+  "augmentsPicked": 8
+ },
+ "floor1": {
+  "timings": {
+   "genMs": 88.89999999990687,
+   "bakeMs": 2679.600000000093,
+   "totalMs": 2768.5999999998603
+  },
+  "provider": "procgen",
+  "rooms": 20,
+  "augmentsPicked": 14
+ },
+ "floor2": {
+  "timings": {
+   "genMs": 47.60000000009313,
+   "bakeMs": 1091,
+   "totalMs": 1138.8000000002794
+  },
+  "provider": "procgen",
+  "rooms": 7,
+  "augmentsPicked": 2
+ },
+ "fpsInCombat": [
+  10.909090909090908,
+  18.751171948247176,
+  16
+ ],
+ "loadavg": [
+  9.31,
+  10.98,
+  7.96
+ ],
+ "errors": []
+}

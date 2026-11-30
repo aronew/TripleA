@@ -1,0 +1,974 @@
+{
+ "events": [
+  [
+   "12:31:35",
+   "hub interactables",
+   [
+    "npc_ilo",
+    "npc_maren",
+    "npc_juno",
+    "star_chart",
+    "dropship",
+    "forge",
+    "reactor",
+    "core_scanner",
+    "mess",
+    "training",
+    "shop",
+    "locker"
+   ]
+  ],
+  [
+   "12:31:41",
+   "interact",
+   {
+    "id": "npc_ilo",
+    "how": "walked",
+    "focus": "npc_ilo",
+    "modal": [
+     "Archivist Ilo"
+    ]
+   }
+  ],
+  [
+   "12:31:58",
+   "interact",
+   {
+    "id": "npc_maren",
+    "how": "teleport(walk failed d=317 stuck=0)",
+    "focus": "npc_maren",
+    "modal": [
+     "Maren Vey"
+    ]
+   }
+  ],
+  [
+   "12:32:12",
+   "interact",
+   {
+    "id": "star_chart",
+    "how": "teleport(walk failed d=339 stuck=45)",
+    "focus": "star_chart",
+    "modal": [
+     "Star Chart"
+    ]
+   }
+  ],
+  [
+   "12:32:13",
+   "planet",
+   "ashkar"
+  ],
+  [
+   "12:32:23",
+   "interact",
+   {
+    "id": "dropship",
+    "how": "teleport(walk failed d=415 stuck=52)",
+    "focus": "dropship",
+    "modal": [
+     "Dropship — loadout check"
+    ]
+   }
+  ],
+  [
+   "12:32:23",
+   "hub walk to dropship",
+   {
+    "ms": 22256,
+    "how": "teleport(walk failed d=415 stuck=52)"
+   }
+  ],
+  [
+   "12:32:30",
+   "floor",
+   {
+    "floor": 0,
+    "rooms": 15,
+    "timings": {
+     "genMs": 253.0999999998603,
+     "bakeMs": 2193,
+     "totalMs": 2446.1999999999534
+    }
+   }
+  ],
+  [
+   "12:32:59",
+   "room",
+   {
+    "floor": 0,
+    "id": 1,
+    "kind": "combat",
+    "ms": 26590,
+    "hpLost": 0,
+    "hp": 100,
+    "kills": 4,
+    "sealed": true,
+    "res": {
+     "ms": 26443,
+     "ticks": 95,
+     "perfectVentTries": 5,
+     "vents": 6,
+     "dashes": 2,
+     "cores": 0
+    }
+   }
+  ],
+  [
+   "12:32:59",
+   "modal",
+   {
+    "tag": "f0_combat",
+    "m": [
+     "ASH CORE RESONANCE"
+    ]
+   }
+  ],
+  [
+   "12:33:00",
+   "modal",
+   {
+    "tag": "f0_combat",
+    "m": [
+     "ASH CORE RESONANCE"
+    ]
+   }
+  ],
+  [
+   "12:33:11",
+   "interact",
+   {
+    "id": "rest11",
+    "how": "teleport(walk failed d=1449 stuck=34)",
+    "focus": null,
+    "modal": []
+   }
+  ],
+  [
+   "12:33:15",
+   "interact",
+   {
+    "id": "merchant12",
+    "how": "walked",
+    "focus": "merchant12",
+    "modal": [
+     "Scavenger"
+    ]
+   }
+  ],
+  [
+   "12:33:28",
+   "interact",
+   {
+    "id": "chest13",
+    "how": "teleport(walk failed d=925 stuck=38)",
+    "focus": "chest13",
+    "modal": []
+   }
+  ],
+  [
+   "12:33:54",
+   "room",
+   {
+    "floor": 0,
+    "id": 2,
+    "kind": "combat",
+    "ms": 23858,
+    "hpLost": 24,
+    "hp": 76,
+    "kills": 4,
+    "sealed": true,
+    "res": {
+     "ms": 23505,
+     "ticks": 37,
+     "perfectVentTries": 2,
+     "vents": 2,
+     "dashes": 0,
+     "cores": 0
+    }
+   }
+  ],
+  [
+   "12:34:04",
+   "interact",
+   {
+    "id": "rest11",
+    "how": "teleport(walk failed d=1074 stuck=26)",
+    "focus": null,
+    "modal": []
+   }
+  ],
+  [
+   "12:34:10",
+   "interact",
+   {
+    "id": "merchant12",
+    "how": "walked",
+    "focus": "merchant12",
+    "modal": [
+     "Scavenger"
+    ]
+   }
+  ],
+  [
+   "12:34:24",
+   "interact",
+   {
+    "id": "chest14",
+    "how": "teleport(walk failed d=725 stuck=20)",
+    "focus": "chest14",
+    "modal": []
+   }
+  ],
+  [
+   "12:36:56",
+   "room",
+   {
+    "floor": 0,
+    "id": 3,
+    "kind": "combat",
+    "ms": 150767,
+    "hpLost": 26,
+    "hp": 50,
+    "kills": 2,
+    "sealed": true,
+    "res": {
+     "ms": 150419,
+     "ticks": 407,
+     "perfectVentTries": 18,
+     "vents": 26,
+     "dashes": 0,
+     "cores": 0
+    }
+   }
+  ],
+  [
+   "12:37:07",
+   "interact",
+   {
+    "id": "rest11",
+    "how": "teleport(walk failed d=844 stuck=50)",
+    "focus": null,
+    "modal": []
+   }
+  ],
+  [
+   "12:37:11",
+   "interact",
+   {
+    "id": "merchant12",
+    "how": "walked",
+    "focus": "merchant12",
+    "modal": [
+     "Scavenger"
+    ]
+   }
+  ],
+  [
+   "12:37:23",
+   "interact",
+   {
+    "id": "item7",
+    "how": "teleport(walk failed d=937 stuck=57)",
+    "focus": "item7",
+    "modal": [
+     "Tally Rifle"
+    ]
+   }
+  ],
+  [
+   "12:39:56",
+   "room",
+   {
+    "floor": 0,
+    "id": 4,
+    "kind": "event",
+    "ms": 150335,
+    "hpLost": 0,
+    "hp": 50,
+    "kills": 0,
+    "sealed": true,
+    "res": {
+     "ms": 150188,
+     "ticks": 567,
+     "perfectVentTries": 0,
+     "vents": 0,
+     "dashes": 0,
+     "cores": 0
+    }
+   }
+  ],
+  [
+   "12:40:06",
+   "interact",
+   {
+    "id": "rest11",
+    "how": "teleport(walk failed d=621 stuck=41)",
+    "focus": null,
+    "modal": []
+   }
+  ],
+  [
+   "12:40:10",
+   "interact",
+   {
+    "id": "merchant12",
+    "how": "walked",
+    "focus": "merchant12",
+    "modal": [
+     "Scavenger"
+    ]
+   }
+  ],
+  [
+   "12:40:22",
+   "interact",
+   {
+    "id": "item11",
+    "how": "teleport(walk failed d=984 stuck=65)",
+    "focus": "item11",
+    "modal": [
+     "Heartcoal"
+    ]
+   }
+  ],
+  [
+   "12:40:39",
+   "died",
+   {
+    "label": "combat:5"
+   }
+  ],
+  [
+   "12:40:39",
+   "room",
+   {
+    "floor": 0,
+    "id": 5,
+    "kind": "combat",
+    "ms": 15299,
+    "hpLost": 50,
+    "hp": 0,
+    "kills": 0,
+    "sealed": true,
+    "res": {
+     "ms": 15159,
+     "ticks": 74,
+     "perfectVentTries": 0,
+     "vents": 0,
+     "dashes": 2,
+     "cores": 1
+    }
+   }
+  ],
+  [
+   "12:40:39",
+   "RUN ENDED BY DEATH",
+   {
+    "floor": 0
+   }
+  ],
+  [
+   "12:40:44",
+   "summary1",
+   {
+    "outcome": "died",
+    "kept": 4,
+    "lost": [
+     "scrap",
+     "item",
+     "augment"
+    ],
+    "wallet": {
+     "scrap": 0,
+     "ash": 15,
+     "cores": 0,
+     "fragments": 0,
+     "materials": {
+      "slag": 0,
+      "filament": 0,
+      "emberglass": 0
+     }
+    }
+   }
+  ],
+  [
+   "12:41:01",
+   "idle death after ms",
+   11442
+  ],
+  [
+   "12:41:07",
+   "summary2",
+   {
+    "outcome": "died",
+    "kept": [
+     "ash",
+     "equipped",
+     "equipped",
+     "equipped"
+    ],
+    "lost": [],
+    "wallet": {
+     "scrap": 0,
+     "ash": 17,
+     "cores": 0,
+     "fragments": 0,
+     "materials": {
+      "slag": 0,
+      "filament": 0,
+      "emberglass": 0
+     }
+    }
+   }
+  ],
+  [
+   "12:41:11",
+   "continue",
+   {
+    "wallet": {
+     "scrap": 0,
+     "ash": 17,
+     "cores": 0,
+     "fragments": 0,
+     "materials": {
+      "slag": 0,
+      "filament": 0,
+      "emberglass": 0
+     }
+    },
+    "runs": 2
+   }
+  ]
+ ],
+ "rooms": [
+  {
+   "floor": 0,
+   "id": 1,
+   "kind": "combat",
+   "ms": 26590,
+   "hpLost": 0,
+   "hp": 100,
+   "kills": 4,
+   "sealed": true,
+   "res": {
+    "ms": 26443,
+    "ticks": 95,
+    "perfectVentTries": 5,
+    "vents": 6,
+    "dashes": 2,
+    "cores": 0
+   }
+  },
+  {
+   "floor": 0,
+   "id": 2,
+   "kind": "combat",
+   "ms": 23858,
+   "hpLost": 24,
+   "hp": 76,
+   "kills": 4,
+   "sealed": true,
+   "res": {
+    "ms": 23505,
+    "ticks": 37,
+    "perfectVentTries": 2,
+    "vents": 2,
+    "dashes": 0,
+    "cores": 0
+   }
+  },
+  {
+   "floor": 0,
+   "id": 3,
+   "kind": "combat",
+   "ms": 150767,
+   "hpLost": 26,
+   "hp": 50,
+   "kills": 2,
+   "sealed": true,
+   "res": {
+    "ms": 150419,
+    "ticks": 407,
+    "perfectVentTries": 18,
+    "vents": 26,
+    "dashes": 0,
+    "cores": 0
+   }
+  },
+  {
+   "floor": 0,
+   "id": 4,
+   "kind": "event",
+   "ms": 150335,
+   "hpLost": 0,
+   "hp": 50,
+   "kills": 0,
+   "sealed": true,
+   "res": {
+    "ms": 150188,
+    "ticks": 567,
+    "perfectVentTries": 0,
+    "vents": 0,
+    "dashes": 0,
+    "cores": 0
+   }
+  },
+  {
+   "floor": 0,
+   "id": 5,
+   "kind": "combat",
+   "ms": 15299,
+   "hpLost": 50,
+   "hp": 0,
+   "kills": 0,
+   "sealed": true,
+   "res": {
+    "ms": 15159,
+    "ticks": 74,
+    "perfectVentTries": 0,
+    "vents": 0,
+    "dashes": 2,
+    "cores": 1
+   }
+  }
+ ],
+ "fps": [
+  {
+   "fps": 14.548099654482787,
+   "load": 10.04,
+   "n": 3,
+   "b": 2,
+   "label": "combat:1"
+  },
+  {
+   "fps": 13.717421124828599,
+   "load": 9.42,
+   "n": 2,
+   "b": 0,
+   "label": "combat:1"
+  },
+  {
+   "fps": 23.224308109154382,
+   "load": 9.3,
+   "n": 1,
+   "b": 0,
+   "label": "combat:1"
+  },
+  {
+   "fps": 10.911074740862091,
+   "load": 17.1,
+   "n": 2,
+   "b": 0,
+   "label": "combat:2"
+  },
+  {
+   "fps": 10.911074740862091,
+   "load": 18.35,
+   "n": 3,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 14.121800529567519,
+   "load": 17.53,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 10.286302074404459,
+   "load": 18.27,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 12.35439463466341,
+   "load": 18.85,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 11.250703168948306,
+   "load": 18.17,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 15.996800639871841,
+   "load": 18.23,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 11.248593925758792,
+   "load": 18.47,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 14.11930815389959,
+   "load": 19.39,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 18.75117194824718,
+   "load": 18.88,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 16.360661697873805,
+   "load": 17.36,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 21.288949100057582,
+   "load": 18.54,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 11.616650532428507,
+   "load": 17.36,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 19.353590090961436,
+   "load": 16.93,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 16.87605475342062,
+   "load": 15.87,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 18,
+   "load": 15.24,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 21.29307007355644,
+   "load": 15.06,
+   "n": 2,
+   "b": 0,
+   "label": "combat:3"
+  },
+  {
+   "fps": 22.50140633789661,
+   "load": 12.14,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 23.63636363636364,
+   "load": 11.73,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 18.747656542933363,
+   "load": 11.48,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 21.29307007355644,
+   "load": 11.52,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 17.424975798644727,
+   "load": 11.88,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 19.357336430508035,
+   "load": 11.19,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 22.497187851520035,
+   "load": 11.01,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 16.876054753422455,
+   "load": 11.01,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 16.36661211129227,
+   "load": 10.7,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 20.000000000000004,
+   "load": 10.48,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 19.996000799838633,
+   "load": 10.44,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 14.545454545454545,
+   "load": 10.65,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 17.99640071985687,
+   "load": 10.7,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 21.28894910005758,
+   "load": 10.56,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 19.35359009096144,
+   "load": 10.4,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 22,
+   "load": 10.61,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 20.569077819676927,
+   "load": 10.64,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 14.545454545454547,
+   "load": 10.37,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 21.293070073558837,
+   "load": 10.26,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 17.649135192374487,
+   "load": 10.24,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 14.121800529567519,
+   "load": 9.74,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 18.181818181818183,
+   "load": 9.52,
+   "n": 2,
+   "b": 0,
+   "label": "event:4"
+  },
+  {
+   "fps": 29.999999999999993,
+   "load": 8.51,
+   "n": 4,
+   "b": 0,
+   "label": "combat:5"
+  },
+  {
+   "fps": 29.030385136438884,
+   "load": 8.47,
+   "n": 4,
+   "b": 0,
+   "label": "combat:5"
+  }
+ ],
+ "errs": [],
+ "hits": [
+  {
+   "label": "combat:2",
+   "dmg": 12,
+   "hp": 88,
+   "nearEnemy": [
+    26,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 0
+  },
+  {
+   "label": "combat:2",
+   "dmg": 12,
+   "hp": 76,
+   "nearEnemy": [
+    21,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 1
+  },
+  {
+   "label": "combat:3",
+   "dmg": 13,
+   "hp": 63,
+   "nearEnemy": [
+    23,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 0
+  },
+  {
+   "label": "combat:3",
+   "dmg": 13,
+   "hp": 50,
+   "nearEnemy": [
+    23,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 0
+  },
+  {
+   "label": "combat:5",
+   "dmg": 11,
+   "hp": 39,
+   "nearEnemy": [
+    125,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 1
+  },
+  {
+   "label": "combat:5",
+   "dmg": 2,
+   "hp": 37,
+   "nearEnemy": [
+    61,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 1
+  },
+  {
+   "label": "combat:5",
+   "dmg": 4,
+   "hp": 33,
+   "nearEnemy": [
+    42,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 3
+  },
+  {
+   "label": "combat:5",
+   "dmg": 6,
+   "hp": 27,
+   "nearBullet": 107,
+   "nearEnemy": [
+    42,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 0
+  },
+  {
+   "label": "combat:5",
+   "dmg": 6,
+   "hp": 21,
+   "nearBullet": 72,
+   "nearEnemy": [
+    45,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 0
+  },
+  {
+   "label": "combat:5",
+   "dmg": 2,
+   "hp": 19,
+   "nearBullet": 56,
+   "nearEnemy": [
+    46,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 0
+  },
+  {
+   "label": "combat:5",
+   "dmg": 8,
+   "hp": 11,
+   "nearBullet": 8,
+   "nearEnemy": [
+    24,
+    "cinder_husk"
+   ],
+   "onScreen": true,
+   "tele": 1
+  }
+ ]
+}
