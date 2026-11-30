@@ -97,7 +97,7 @@ describe('smith, shop, meta, core', () => {
     const p = purchase(st, 's0', 10000);
     expect(p.ok && p.stock.offers[0].sold).toBe(true);
     expect(purchase(st, 's0', 0)).toEqual({ ok: false, error: 'cantAfford' });
-    expect(itemPrice({ ...it_('a'), rarity: 'rare' })).toBe(120);
+    expect(itemPrice({ ...it_('a'), rarity: 'rare' })).toBe(160);
     const { run } = startRun(save, { planet: 'ashkar', seed: 1 });
     const m = rollMerchantStock(run, {}, [], createRng(1));
     expect(m.offers.some((o) => o.kind === 'flask')).toBe(true);

@@ -157,7 +157,7 @@ export function rollLoot(
 
   switch (source.kind) {
     case 'enemy': {
-      drop.scrap = scrapAmount(rng, 1, 3, ctx);
+      drop.scrap = scrapAmount(rng, 0, 2, ctx); // avg 1 (halved after the economy sim)
       if (chance(rng, 0.12)) drop.ash = ashAmount(rng, 1, 2, ctx);
       if (chance(rng, ITEM_DROP_CHANCE.enemy + 0.01 * planetIndex(ctx.planet))) addItem('common');
       break;

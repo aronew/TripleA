@@ -22,6 +22,9 @@ await p.evaluate(() => {
 await p.waitForTimeout(2000);
 const s = [];
 for (let i = 0; i < 12; i++) { await p.waitForTimeout(500); s.push({ fps: +(await p.evaluate('__game.fps')).toFixed(1), stepMs: await p.evaluate('__game.timing.stepMs'), renderMs: await p.evaluate('__game.timing.renderMs'), proj: await p.evaluate('__game.counts.projectiles'), load: +os.loadavg()[0].toFixed(2) }); }
+await p.evaluate('__engine.renderer.profile=true'); await p.waitForTimeout(1500);
+const passMs = await p.evaluate('__engine.renderer.passMs');
+const rs = await p.evaluate('__engine.renderer.stats');
 const f = s.map((x) => x.fps).sort((a, c) => a - c);
-console.log(JSON.stringify({ fpsMedian: f[6], fpsMin: f[0], projMin: Math.min(...s.map((x) => x.proj)), load: s.map((x) => x.load)[6], samples: s }));
+console.log(JSON.stringify({ passMs, rs, fpsMedian: f[6], fpsMin: f[0], projMin: Math.min(...s.map((x) => x.proj)), load: s.map((x) => x.load)[6], samples: s }));
 await b.close();

@@ -6,7 +6,7 @@
 import { BOSS_OF, type PlanetId, type SaveData } from './types';
 import { createRng, chance, randInt, type Rng } from './rng';
 import { rollLoot, floorClearReward, emptyLootState, type LootSource } from './loot';
-import { startRun, gainLoot, resolveDeath, resolveReturn, rescueSurvivor } from './run';
+import { startRun, gainLoot, resolveDeath, resolveReturn, rescueSurvivor, runEquip } from './run';
 import { playerStats, survivorsAvailable } from './progression';
 import { applyEvent } from './quests';
 import { buyMeta, absorbCore, coreStatus } from './meta';
@@ -58,6 +58,11 @@ export function simulateRun(save0: SaveData, rng: Rng, planet: PlanetId, runInde
       if (r === 4) for (let c = 0; c < SIM_ROOMS.chests; c++) take({ kind: 'chest', tier: c === 0 || !chance(rng, 0.4) ? 'common' : 'rare' }, floor);
     }
     for (let e = 0; e < SIM_ROOMS.elites && !died; e++) { if (!survive(SIM_HAZARD.elite[floor])) died = true; else take({ kind: 'elite' }, floor); }
+    // equip any found gear that raises power (a sensible player checks the pack each floor)
+    if (!died) for (const it of run.pack.slice()) {
+      const cand = runEquip(run, it.uid);
+      if (power(save, cand) > power(save, run) * 1.01) run = cand;
+    }
     if (!died) {
       const surv = survivorsAvailable(save, planet, run.rescued);
       if (surv.length && chance(rng, 0.35)) run = rescueSurvivor(run, surv[0]);

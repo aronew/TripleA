@@ -10,7 +10,7 @@ import { weightedPick, type Rng } from './rng';
 import type { ItemInstance, PlanetId, Rarity, RunState, SaveData } from './types';
 import { RARITIES, rarityIndex } from './types';
 
-export const RARITY_PRICE: Record<Rarity, number> = { common: 30, uncommon: 60, rare: 120, relic: 260, ascendant: 600 };
+export const RARITY_PRICE: Record<Rarity, number> = { common: 40, uncommon: 80, rare: 160, relic: 340, ascendant: 800 };
 export const MERCHANT_MARKUP = 1.2;
 export const FLASK_PRICE = 45;
 export const SHOP_REROLL_BASE = 15;

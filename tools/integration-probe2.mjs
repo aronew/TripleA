@@ -2,7 +2,7 @@ import { startVite, openPage, sleep, waitScene } from '/home/user/TripleA/tools/
 const v = await startVite(5132);
 const { browser, page, errors } = await openPage(5132, 'scene=title&fresh=1');
 await waitScene(page,'title'); await page.evaluate(() => __game.newGame()); await waitScene(page,'hub'); await sleep(1500);
-await page.evaluate(() => __game.teleport(648, 190)); await sleep(800);
+console.log(JSON.stringify(await page.evaluate(() => { const w = __game.world(); const f = w.grid.nearestFree(648,190,10,"walk"); __game.teleport(648,190); return { f, p: __game.player, busy: 0 }; }))); await sleep(800);
 console.log(JSON.stringify(await page.evaluate(() => ({ p: __game.player, f: __game.focus, m: __game.modal }))));
 await page.keyboard.press('KeyE'); await sleep(600);
 console.log(JSON.stringify(await page.evaluate(() => ({ f: __game.focus, m: __game.modal }))));
