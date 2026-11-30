@@ -118,6 +118,23 @@ if (part === 'wave') {
   out.wave = await page.evaluate(() => ({ taken: window.__game.world().stats.taken, enemies: window.__game.enemies().map((e) => e.id + ':' + e.state) }));
 }
 
+// ---------------------------------------------------------------- knight shield: shoot front vs back with real fire input
+if (part === 'knight') {
+  const fireAt = async (px, py) => {
+    await page.evaluate(([px, py]) => { const G = window.__game; G.teleport(px, py); }, [px, py]);
+    const before = await page.evaluate(() => { const k = window.__game.world().actors.find((a) => a.def?.id === 'censer_knight'); k.cooldown = 99999; k.facing = 0; return { hp: k.hp, blocked: k.blocked }; });
+    for (let i = 0; i < 12; i++) {
+      const s = await page.evaluate(() => { const w = window.__game.world(), k = w.actors.find((a) => a.def?.id === 'censer_knight'); k.facing = 0; k.cooldown = 99999; const v = w.camera.view(); return { sx: (k.x - v.x) * 2, sy: (k.y - 14 - v.y) * 2 }; });
+      await page.mouse.move(s.sx, s.sy); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(100);
+    }
+    const after = await page.evaluate(() => { const k = window.__game.world().actors.find((a) => a.def?.id === 'censer_knight'); return { hp: k.hp, blocked: k.blocked }; });
+    return { hpLost: Math.round(before.hp - after.hp), blocked: after.blocked - before.blocked };
+  };
+  await page.evaluate(() => { const G = window.__game; G.godmode(true); G.clear(); G.spawn('censer_knight', 320, 200); });
+  out.knight = { front: await fireAt(420, 200), back: await fireAt(220, 200) };
+  await shot('knight_block');
+}
+
 // ---------------------------------------------------------------- full fight with an auto-fire bot (godmode: DPS-bound kill time)
 if (part === 'fight') {
   await page.evaluate(() => { window.__game.godmode(true); window.__enemyAI.bossArena(); window.__game.key('Mouse0', true); });

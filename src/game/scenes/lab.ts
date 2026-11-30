@@ -56,6 +56,8 @@ export class LabScene implements Scene {
   private leaving = false;
   get atmo() { return this.world.atmo!; }
 
+  exit() { this.panel?.remove(); this.panel = null; }
+
   /** hub integration: when opened from the Training Deck, E / Esc returns to params.returnTo with params.arrival */
   returnTo: { scene: string; arrival?: unknown } | null = null;
   enter(ctx: EngineContext, params?: Record<string, unknown>) {
