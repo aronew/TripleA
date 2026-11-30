@@ -473,8 +473,7 @@ export class DungeonScene extends PlayBase {
 
   override debug() {
     const self = this;
-    return {
-      ...this.baseDebug(),
+    return mergeLive(this.baseDebug(), {
       get dungeon() { return { planet: self.run.planet, floor: self.run.floor, room: self.cur, active: self.active?.room.id ?? null, pending: self.pending.length, rooms: self.map.rooms.length, cleared: self.rs.filter((s) => s === 'cleared').length, bossDead: self.bossDead, pickups: self.pickups.length, doorsSealed: self.world.grid.doorsSolid, timings: self.timings, provider: self.map.gen?.attempts !== undefined && !String(self.map.rooms[0]?.templateId).startsWith('integration') ? 'procgen' : 'fallback' }; },
       rooms: () => self.map.rooms.map((r) => ({ id: r.id, kind: r.kind, cx: (r.x + r.w / 2) * TILE, cy: (r.y + r.h / 2) * TILE, state: self.rs[r.id], conn: r.connections })),
       doors: () => self.map.doors,
@@ -485,6 +484,6 @@ export class DungeonScene extends PlayBase {
       kill: () => { self.player.godmode = false; self.player.hp = 0; self.player.dead = true; (self.player as any).deadMs = 2000; },
       gate: () => self.gate(), descend: () => self.descend(), extract: () => self.extract(),
       path: () => self.map.mainPath ?? [],
-    };
+    });
   }
 }

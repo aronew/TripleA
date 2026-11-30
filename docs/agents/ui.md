@@ -81,3 +81,12 @@ All screens emit `{type:'close',screen}` when backed out.
 - Engine/input: provide UINav with auto-repeat and `rawKey`/`rawPad`, or reuse `DomNavSource`. Map pad buttons with `PAD_BUTTONS`.
 - Audio: the UI calls `ui_*` ids through `setSfxHandler`.
 - Hub integration: hide the HUD while a DialogueScreen is open (or pass no hud in `ui.draw`).
+
+## Wave 2b — gear richness / atmosphere pass (r6 captures)
+- `ItemView.render?` (32–48 px canvas from art) is shown as a hero band in every item card (Armory, Shop, Forge). The gallery uses a 3× icon stand-in (`?render=0` turns it off).
+- `setRookRenderer((armor, weapon) => canvas)` lets art plug the real layered Rook into the Armory/Forge/Hangar previews. The code silhouette is only the fallback.
+- Star chart: dithered nebula band, three parallax star layers, bridge-window mullion silhouette.
+- Full map: pan with arrows, zoom 1/2/4× (Q/E or wheel), X resets, clipped to the panel.
+- Tests: legacy wave-1 keymap migration (24 tests total).
+- Side-by-side vs Dreadhunter 05/09: their HUD stacks large skewed weapon renders bottom-right with chunky slanted bars. Ours is cleaner but small and flat.
+  Next step once renders exist: replace the 28 px gun frame with a 48 px render stack. The star chart now holds up atmospherically, but it is still 2D-flat next to their bloom/glow.

@@ -1,0 +1,14 @@
+{
+ "errors": [],
+ "wave": {
+  "taken": 0,
+  "enemies": [
+   "forge_brute:idle",
+   "slag_spitter:windup",
+   "slag_spitter:windup",
+   "cinder_husk:idle",
+   "cinder_husk:recover",
+   "censer_knight:idle"
+  ]
+ }
+}

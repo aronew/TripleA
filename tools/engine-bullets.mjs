@@ -27,4 +27,11 @@ const passMs = await p.evaluate('__engine.renderer.passMs');
 const rs = await p.evaluate('__engine.renderer.stats');
 const f = s.map((x) => x.fps).sort((a, c) => a - c);
 console.log(JSON.stringify({ passMs, rs, fpsMedian: f[6], fpsMin: f[0], projMin: Math.min(...s.map((x) => x.proj)), load: s.map((x) => x.load)[6], samples: s }));
+// same session without bullets (isolates bullet cost from machine load)
+await p.evaluate(() => { clearInterval(window.__storm); const w = window.__game.world(); for (const q of w.projectiles) q.dead = true; });
+await p.waitForTimeout(1500);
+const s2 = []; for (let i = 0; i < 8; i++) { await p.waitForTimeout(500); s2.push(+(await p.evaluate('__game.fps')).toFixed(1)); }
+const passNo = await p.evaluate('__engine.renderer.passMs');
+s2.sort((a, c) => a - c);
+console.log(JSON.stringify({ noBullets: { fpsMedian: s2[4], passMs: passNo, load: +os.loadavg()[0].toFixed(2) } }));
 await b.close();

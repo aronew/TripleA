@@ -270,7 +270,7 @@ export class HubScene extends PlayBase {
 
   override debug() {
     const self = this;
-    return mergeLive(this.baseDebug(), { get hubVariant() { return self.variant; }, get deck() { return self.deck; }, launch: (seed?: number) => self.launch(seed), choose: (p: PlanetId) => session.choosePlanet(p) };
+    return mergeLive(this.baseDebug(), { get hubVariant() { return self.variant; }, get deck() { return self.deck; }, launch: (seed?: number) => self.launch(seed), choose: (p: PlanetId) => session.choosePlanet(p) });
   }
 }
 
