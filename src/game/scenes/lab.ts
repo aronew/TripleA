@@ -177,7 +177,7 @@ export class LabScene implements Scene {
           ctx.fillStyle = '#126c8c'; ctx.fillRect(bx + s0, by, s1 - s0, 2);
           ctx.fillStyle = g.vent.tried ? '#5f554b' : '#e8feff'; ctx.fillRect(bx + Math.round(g.ventFrac * 20), by - 1, 1, 4);
         } else {
-          const f = g.heat / g.def.heatMax;
+          const f = g.heat / g.heatMax;
           ctx.fillStyle = f > 0.8 ? '#f5822a' : '#4f9e8f'; ctx.fillRect(bx, by, Math.max(1, Math.round(f * 20)), 2);
         }
       }

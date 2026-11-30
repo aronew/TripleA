@@ -5,11 +5,12 @@
  * Move modes:
  *  - 'walk'  : Wall, Low, Pit, Void, closed Door are solid (normal locomotion)
  *  - 'fly'   : Wall, Low, Void, closed Door solid; Pits are crossable (dash, knockback -> can fall in)
- *  - 'shot'  : Wall, Void, closed Door solid; Low cover + Pits let projectiles through
+ *  - 'shot'  : Wall, Void, closed Door, Low cover solid; Pits let projectiles through
+ *  - 'sight' : Wall, Void, closed Door solid (line of sight: low cover and pits don't block it)
  */
 import { Cell, TILE } from '../shared/types';
 
-export type MoveMode = 'walk' | 'fly' | 'shot';
+export type MoveMode = 'walk' | 'fly' | 'shot' | 'sight';
 
 export interface MoveResult { x: number; y: number; hit: boolean; nx: number; ny: number }
 
@@ -29,9 +30,9 @@ export class CollisionGrid {
     const c = this.cell(tx, ty);
     if (c === Cell.Wall || c === Cell.Void) return true;
     if (c === Cell.Door) return this.doorsSolid;
-    if (this.propSolid.has(ty * this.w + tx)) return true;
-    if (mode === 'shot') return false;
-    if (c === Cell.Low) return true;
+    if (this.propSolid.has(ty * this.w + tx)) return mode !== 'sight';
+    if (c === Cell.Low) return mode !== 'sight';
+    if (mode === 'shot' || mode === 'sight') return false;
     if (c === Cell.Pit) return mode === 'walk';
     return false;
   }
@@ -122,7 +123,7 @@ export class CollisionGrid {
     return -1;
   }
 
-  lineOfSight(x0: number, y0: number, x1: number, y1: number): boolean { return this.segment(x0, y0, x1, y1, 'shot') < 0; }
+  lineOfSight(x0: number, y0: number, x1: number, y1: number): boolean { return this.segment(x0, y0, x1, y1, 'sight') < 0; }
 
   /** Nearest tile centre (BFS) where a circle of radius r fits for `mode`. Used to unstick actors. */
   nearestFree(x: number, y: number, r: number, mode: MoveMode): { x: number; y: number } {

@@ -163,6 +163,9 @@ export const RELIC_MODS: ModDef[] = [
     tiers([0.3, 0.4], [0.4, 0.55], [0.55, 0.75]),
     (v) => ({ on: 'kill', effect: 'shockwave',
       params: { damage: v, radius: 72, knockback: -180, status: 'slow', stacks: 1, requireStatus: 'slow' } })),
+  relic('relic_ventcrown', ['weapon', 'charm'], 'Perfect vents grant {v} Damage for 4s', 'pct', 0.01,
+    tiers([0.15, 0.2], [0.2, 0.26], [0.26, 0.34]),
+    (v) => ({ on: 'perfectVent', effect: 'damageBuff', params: { stat: 'all', mult: v, duration: 4 } })),
 ];
 
 // ---------------------------------------------------------------- ascendant-only mods (stronger, often with a price)

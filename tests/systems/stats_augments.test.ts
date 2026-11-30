@@ -77,10 +77,10 @@ describe('compareItems / describeItem', () => {
 });
 
 describe('augments', () => {
-  it('5 paths x 7 + 8 duos, each path has one per slot + 2 passives + capstone', () => {
+  it('5 paths x 8 + 8 duos, each path has one per slot (incl. vent) + 2 passives + capstone', () => {
     for (const p of PATHS) {
       const a = AUGMENTS.filter((x) => x.path === p && x.category !== 'duo');
-      expect(a.length).toBe(7);
+      expect(a.length).toBe(8);
       for (const c of SLOT_CATEGORIES) expect(a.filter((x) => x.category === c).length).toBe(1);
       expect(a.filter((x) => x.category === 'capstone').length).toBe(1);
     }
@@ -132,6 +132,12 @@ describe('augments', () => {
     expect(r.run.rerolls).toBe(0);
     for (const o of r.offers) expect(p.run.lastOffer).not.toContain(o.augmentId);
     expect(rerollAugments(r.run, rng)).toBeNull();
+  });
+  it('vent augments use perfectVent/overheat and occupy the vent slot', () => {
+    const vents = AUGMENTS.filter((a) => a.category === 'vent');
+    expect(vents.length).toBe(5);
+    for (const v of vents) for (const t of collectTriggers(empty, [{ id: v.id, level: 3 }])) expect(['perfectVent', 'overheat']).toContain(t.on);
+    expect(isEligible(AUGMENT_DEFS.arc_vent, [{ id: 'cinder_vent', level: 1 }])).toBe(false);
   });
   it('trigger params never contain undefined', () => {
     for (const a of AUGMENTS) for (let l = 1; l <= a.levels.length; l++)

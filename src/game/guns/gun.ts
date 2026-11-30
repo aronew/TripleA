@@ -31,6 +31,12 @@ export class GunRuntime {
   shots = 0;
 
   constructor(public def: GunDef) {}
+  /** build stats (systems computeStats/computeBuild) scale the gun's base values; defaults keep the base */
+  private st: { heatCapacity?: number; coolRate?: number; fireRate?: number; spread?: number; projectileSpeed?: number; pierce?: number } = {};
+  bindStats(s: { heatCapacity?: number; coolRate?: number; fireRate?: number; spread?: number; projectileSpeed?: number; pierce?: number }) { this.st = s; }
+  get heatMax() { return this.def.heatMax * ((this.st.heatCapacity ?? 100) / 100); }
+  private get coolRateEff() { return this.def.coolRate * ((this.st.coolRate ?? 35) / 35); }
+  private rate(f: FireDef) { return f.rate * (this.st.fireRate ?? 1); }
 
   get ventFrac() { return this.vent ? Math.min(1, this.vent.t / this.vent.dur) : 0; }
   get msSinceShot() { return this.sinceShot * 1000; }
@@ -54,7 +60,7 @@ export class GunRuntime {
     const bl = d.primary.bloom;
     if (bl) this.bloom = Math.max(0, this.bloom - bl.recover * dt);
     // cooling
-    if (!this.vent && this.sinceShot > d.coolDelay) this.heat = Math.max(0, this.heat - d.coolRate * dt);
+    if (!this.vent && this.sinceShot > d.coolDelay) this.heat = Math.max(0, this.heat - this.coolRateEff * dt);
     // vent (active reload)
     if (this.vent) {
       this.vent.t += dt * 1000;
@@ -67,6 +73,7 @@ export class GunRuntime {
           this.lastVentResult = { t: w.time, perfect: true };
           w.sfx('vent_perfect', p.x, p.y); w.ring(p.x, p.y, 22, 'player');
           p.log.push({ t: w.time, ev: 'vent_perfect' });
+          w.triggers.fire('perfectVent', w, { x: p.x, y: p.y, source: p }, w.time);
         } else {
           this.vent.dur *= 1.35; // fumbled: longer vent
           this.lastVentResult = { t: w.time, perfect: false };
@@ -98,14 +105,14 @@ export class GunRuntime {
     const held = inp.held(act);
     switch (f.mode) {
       case 'auto':
-        if (held && this.cd <= 0) { this.shoot(w, p, f); this.cd = 1 / f.rate; return true; }
+        if (held && this.cd <= 0) { this.shoot(w, p, f); this.cd = 1 / this.rate(f); return true; }
         return held;
       case 'semi':
-        if (this.cd <= 0 && inp.buffer.consume(act, now)) { this.shoot(w, p, f); this.cd = 1 / f.rate; return true; }
+        if (this.cd <= 0 && inp.buffer.consume(act, now)) { this.shoot(w, p, f); this.cd = 1 / this.rate(f); return true; }
         return false;
       case 'burst':
         if (this.cd <= 0 && inp.buffer.consume(act, now)) {
-          this.burstDef = f; this.burstLeft = f.burst!.count - 1; this.burstT = f.burst!.gapMs; this.shoot(w, p, f); this.cd = 1 / f.rate; return true;
+          this.burstDef = f; this.burstLeft = f.burst!.count - 1; this.burstT = f.burst!.gapMs; this.shoot(w, p, f); this.cd = 1 / this.rate(f); return true;
         }
         return false;
       case 'charge': {
@@ -117,7 +124,7 @@ export class GunRuntime {
         }
         if (!held && this.chargeMs >= 0) {
           const ms = this.chargeMs; this.chargeMs = -1;
-          if (ms >= f.charge!.minMs) { this.fireBeam(w, p, f, Math.min(1, ms / f.charge!.ms)); this.cd = 1 / f.rate; }
+          if (ms >= f.charge!.minMs) { this.fireBeam(w, p, f, Math.min(1, ms / f.charge!.ms)); this.cd = 1 / this.rate(f); }
           return true;
         }
         return false;
@@ -131,21 +138,21 @@ export class GunRuntime {
         this.beamTarget = null;
         return false;
       case 'lob':
-        if (this.cd <= 0 && inp.buffer.consume(act, now)) { this.throwGrenade(w, p, f, false); this.cd = 1 / f.rate; return true; }
+        if (this.cd <= 0 && inp.buffer.consume(act, now)) { this.throwGrenade(w, p, f, false); this.cd = 1 / this.rate(f); return true; }
         return false;
       case 'remote':
         if (this.cd <= 0 && inp.buffer.consume(act, now)) {
           const live = this.placed.filter((q) => q.kind === 'remote' && q.armed);
           if (live.length) { for (const q of live) this.detonate(w, q, f); this.placed = this.placed.filter((q) => !live.includes(q)); w.sfx('launcher_detonate', p.x, p.y); }
           else this.throwGrenade(w, p, f, true);
-          this.cd = 1 / f.rate; return true;
+          this.cd = 1 / this.rate(f); return true;
         }
         return false;
       case 'mine':
         if (this.cd <= 0 && inp.buffer.consume(act, now)) {
           const t = this.target(p, f.mine!.maxRange);
           this.placed.push({ x: t.x, y: t.y, t: 0, armed: false, kind: 'mine', landT: 0.2, sx: p.x, sy: p.y - 10 });
-          this.addHeat(w, p, f.heat); this.cd = 1 / f.rate; this.sinceShot = 0;
+          this.addHeat(w, p, f.heat); this.cd = 1 / this.rate(f); this.sinceShot = 0;
           w.sfx(f.sfx, p.x, p.y); this.recoil = f.recoil; return true;
         }
         return false;
@@ -159,7 +166,7 @@ export class GunRuntime {
 
   private addHeat(w: World, p: Player, h: number) {
     this.heat += h;
-    if (this.heat >= this.def.heatMax) { this.heat = this.def.heatMax; this.overheated = true; w.sfx('overheat', p.x, p.y); this.startVent(w, p, true); }
+    if (this.heat >= this.heatMax) { this.heat = this.heatMax; this.overheated = true; w.sfx('overheat', p.x, p.y); this.startVent(w, p, true); w.triggers.fire('overheat', w, { x: p.x, y: p.y, source: p }, w.time); }
   }
   startVent(w: World, p: Player, forced: boolean) {
     this.vent = { t: 0, dur: this.def.ventMs * (forced ? 1.25 : 1), forced, tried: false };
@@ -181,15 +188,15 @@ export class GunRuntime {
   shoot(w: World, p: Player, f: FireDef) {
     const m = this.muzzle(p);
     const n = f.pellets ?? 1;
-    const spread = (f.bloom ? f.bloom.base + this.bloom : 0) * DEG;
+    const spread = (f.bloom ? f.bloom.base + this.bloom : 0) * DEG * (this.st.spread ?? 1);
     for (let i = 0; i < n; i++) {
       const fan = n > 1 ? ((i / (n - 1)) - 0.5) * (f.fanDeg ?? 0) * DEG + (w.rng.next() - 0.5) * 4 * DEG : 0;
       const a = p.aim + fan + (w.rng.next() - 0.5) * 2 * spread;
-      const sp = f.speed * (n > 1 ? w.rng.range(0.85, 1.1) : 1);
+      const sp = f.speed * (this.st.projectileSpeed ?? 1) * (n > 1 ? w.rng.range(0.85, 1.1) : 1);
       const q = w.spawnProjectile({
         team: 0, x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: f.r, life: f.life * (n > 1 ? w.rng.range(0.8, 1.1) : 1), kind: 'bullet',
         info: { amount: f.dmg, team: 0, weight: f.hitstop ? 'heavy' : 'light', kb: f.kb, poise: f.poise, hitstop: f.hitstop ?? 0, kick: f.hitstop ? 1.5 : 0.35, status: f.status, kind: 'gun', source: p, shake: f.hitstop ? f.shake : 0 },
-        pierce: f.pierce ?? 0, light: n > 1 && i % 3 ? undefined : [14, 0x4fd2e6, 0.5], source: p,
+        pierce: (f.pierce ?? 0) + (this.st.pierce ?? 0), light: n > 1 && i % 3 ? undefined : [14, 0x4fd2e6, 0.5], source: p,
       });
       q.tracer = f.tracer.len; q.color = f.tracer.color; q.width = f.tracer.width ?? 1; q.z = 10;
     }

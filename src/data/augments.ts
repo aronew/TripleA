@@ -1,15 +1,15 @@
 /**
- * Run augments: 5 build paths × 7 + 8 duo augments.
+ * Run augments: 5 build paths × 8 (incl. a vent slot) + 8 duo augments.
  *
- * Categories `light | heavy | special | dash` are exclusive SLOTS: a run holds at most one augment per slot
+ * Categories `light | heavy | special | dash | vent` are exclusive SLOTS: a run holds at most one augment per slot
  * (across all paths). `passive`, `capstone` and `duo` are unslotted.
  * Each level fully describes the augment at that level (levels do not stack; the owned level replaces).
  * TriggerEffect params are documented in docs/agents/systems.md ("TriggerEffect executor params").
  */
 import type { PathId, StatChange, TriggerEffect } from '../systems/types';
 
-export type AugmentCategory = 'light' | 'heavy' | 'special' | 'dash' | 'passive' | 'capstone' | 'duo';
-export const SLOT_CATEGORIES: readonly AugmentCategory[] = ['light', 'heavy', 'special', 'dash'];
+export type AugmentCategory = 'light' | 'heavy' | 'special' | 'dash' | 'vent' | 'passive' | 'capstone' | 'duo';
+export const SLOT_CATEGORIES: readonly AugmentCategory[] = ['light', 'heavy', 'special', 'dash', 'vent'];
 export type AugmentRarity = 'common' | 'rare' | 'relic';
 
 /** Trigger as authored (params may contain undefined from literal unions; stripped by collectTriggers). */
@@ -301,6 +301,42 @@ const BULWARK: AugmentDef[] = [
   }, { maxLevel: 2, requires: ANY_PATH(3) }),
 ];
 
+
+// ---------------------------------------------------------------- VENT slot (one per path): perfectVent / overheat hooks
+const VENTS: AugmentDef[] = [
+  aug('cinder_vent', 'Bellows Purge', 'cinder', 'vent', 'common', 'Open the valves. Let it all out at once.', (l) => {
+    const s = by(l, 2, 3, 4);
+    return { text: `Perfect vents blast a fire ring applying ${s} Burn. Overheating applies 1 Burn around you.`, stats: [],
+      triggers: [
+        { on: 'perfectVent', effect: 'shockwave', params: { damage: 0.4, radius: 64, knockback: 120, status: 'burn', stacks: s } },
+        { on: 'overheat', effect: 'applyStatus', params: { status: 'burn', stacks: 1, target: 'area', radius: 56 } },
+      ] };
+  }),
+  aug('arc_vent', 'Capacitor Dump', 'arc', 'vent', 'common', 'All that stored heat, converted to current.', (l) => {
+    const j = by(l, 3, 4, 6);
+    return { text: `Perfect vents discharge lightning into ${j} enemies.`, stats: [],
+      triggers: [{ on: 'perfectVent', effect: 'chain', params: { jumps: j, damage: 0.5, range: 112, damageType: 'arc', status: 'shock', from: 'self' } }] };
+  }),
+  aug('rend_vent', 'Cold Focus', 'rend', 'vent', 'common', 'In the silence after the vent, every flaw is visible.', (l) => {
+    const c = by(l, 0.2, 0.3, 0.4);
+    return { text: `Perfect vents grant +${pct(c)} Crit Chance for 3s.`, stats: [],
+      triggers: [{ on: 'perfectVent', effect: 'damageBuff', params: { stat: 'critChance', mult: c, duration: 3 } }] };
+  }),
+  aug('gravity_vent', 'Implosion Valve', 'gravity', 'vent', 'common', 'Vent inward, not outward.', (l) => {
+    const r = by(l, 72, 88, 104);
+    return { text: `Perfect vents pull enemies within ${r}px and Slow them.`, stats: [],
+      triggers: [{ on: 'perfectVent', effect: 'shockwave', params: { damage: 0.2, radius: r, knockback: -220, status: 'slow', stacks: 2 } }] };
+  }),
+  aug('bulwark_vent', 'Heat Shield', 'bulwark', 'vent', 'common', 'Wear the waste heat like armour.', (l) => {
+    const a = by(l, 12, 18, 25);
+    return { text: `Perfect vents grant ${a} Shield. Overheating grants ${Math.round(a / 2)} Shield.`, stats: [],
+      triggers: [
+        { on: 'perfectVent', effect: 'shield', params: { amount: a, duration: 6, max: a * 2 } },
+        { on: 'overheat', effect: 'shield', params: { amount: Math.round(a / 2), duration: 4, max: a * 2 } },
+      ] };
+  }),
+];
+
 // ---------------------------------------------------------------- DUOS
 const duo = (
   id: string, name: string, a: PathId, b: PathId, flavor: string, level: (l: L) => AugmentLevel,
@@ -357,7 +393,7 @@ const DUOS: AugmentDef[] = [
   }),
 ];
 
-export const AUGMENTS: AugmentDef[] = [...CINDER, ...ARC, ...REND, ...GRAVITY, ...BULWARK, ...DUOS];
+export const AUGMENTS: AugmentDef[] = [...CINDER, ...ARC, ...REND, ...GRAVITY, ...BULWARK, ...VENTS, ...DUOS];
 export const AUGMENT_DEFS: Record<string, AugmentDef> = Object.fromEntries(AUGMENTS.map((a) => [a.id, a]));
 
 export function getAugmentDef(id: string): AugmentDef {

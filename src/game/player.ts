@@ -44,7 +44,9 @@ export class Player extends Actor {
   armorTier = 0;
   gunTier = 0;
   handX = 0; handY = 0;
-  gunFor(id: string) { return (this.guns[id] ??= new GunRuntime(GUNS[id])); }
+  gunFor(id: string) { const g = (this.guns[id] ??= new GunRuntime(GUNS[id])); g.bindStats(this.stats); return g; }
+  /** apply a StatBlock from systems (computeStats / playerStats) — rebinds every gun runtime */
+  setStats(s: StatBlock) { this.stats = s; this.maxHp = s.maxHp; this.hp = Math.min(this.hp, s.maxHp); for (const g of Object.values(this.guns)) g.bindStats(s); }
   setGun(id: string) {
     if (!GUNS[id]) return;
     this.gun = this.gunFor(id); this.log.push({ t: 0, ev: 'gun:' + id });

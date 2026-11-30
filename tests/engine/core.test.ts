@@ -88,3 +88,13 @@ describe('camera kick spring', () => {
     expect(Math.abs(v.x - (c.x - 320))).toBeLessThan(12);
   });
 });
+
+describe('low cover', () => {
+  it('blocks projectiles but not sight; pits pass both', () => {
+    const w = 6, h = 3, cells = new Uint8Array(w * h).fill(1); cells[1 * w + 3] = 7; cells[2 * w + 3] = 3;
+    const g = new CollisionGrid(w, h, cells);
+    expect(g.segment(8, 24, 88, 24, 'shot')).toBeGreaterThanOrEqual(0);
+    expect(g.lineOfSight(8, 24, 88, 24)).toBe(true);
+    expect(g.segment(8, 40, 88, 40, 'shot')).toBe(-1);
+  });
+});

@@ -15,6 +15,9 @@ export async function openPage(port, query) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // other agents edit the tree concurrently: stub the Vite HMR client so their saves don't reload the page mid-run
+  await page.route('**/@vite/client*', (route) => route.fulfill({ contentType: 'application/javascript', body:
+    'export const createHotContext=()=>({accept(){},acceptExports(){},dispose(){},prune(){},on(){},off(){},send(){},invalidate(){},decline(){},data:{}});export const updateStyle=(id,c)=>{const s=document.createElement("style");s.textContent=c;document.head.appendChild(s)};export const removeStyle=()=>{};export const injectQuery=(u)=>u;export class ErrorOverlay{}' }));
   await page.route('**/src/main.ts*', async (route) => {
     const res = await route.fetch(); let body = await res.text();
     if (!body.includes('registerFlowScenes')) {
