@@ -103,24 +103,24 @@ On return, augments are listed under `ended`.
 - **Combat model:** combat is abstracted as a death hazard per room and elite and a boss kill chance. These scale with player power (HP × armour × damage) times a learning curve of +20% per run. A flask saves one near-death.
 - **Spending policy:** greedy. It buys medbay → gate → vitality → flask …, absorbs every affordable core node, and upgrades the weapon to +3.
 
-Results from 200 campaigns (seed 1):
+The sim also equips found gear when it raises power, and recomputes power each floor.
+After the rebalance (enemy Scrap halved to an average of 1 per kill; shop prices raised to 40/80/160/340/800), 200 campaigns (seed 1):
 | Metric | Value |
 |---|---|
 | Runs to first Crucible Saint kill | median **3**, p90 5 |
-| Runs to Choir Engine kill | median 5 (Ulun goes fast because the sim's Ulun hazard is only ×1.45; tune once real combat data exists) |
-| Ashkar death run | ~71 Ash, ~390 Scrap (lost), ~5 Fragments, ~131 kills (most deaths come at the boss) |
-| Ashkar successful return | ~171 Ash, ~480 Scrap, 12 Fragments, 2 Cores on the first kill |
-| Median first purchase | run 1: Medbay, Vitality I and 2 core nodes. Run 3: Ulun gate + Flask I. Run 4: Plating, Quarters. Run 6: Verge gate. Run 10: Dash charge |
+| Runs to Choir Engine kill | median 5 (the sim's Ulun hazard ×1.45 is a guess) |
+| Ashkar death run | ~74 Ash, ~270 Scrap (lost), ~5 Fragments, ~134 kills |
+| Ashkar successful return | ~172 Ash, **~340 Scrap** (buys 1–2 meaningful items: a rare is ~180 at Maren), 12 Fragments, 2 Cores on the first kill |
+| Median first purchase | run 1: Medbay, Vitality I and 2 core nodes. Run 3: Ulun gate + Flask I. Run 4: Plating, Quarters. Run 5: Verge gate. Run 9: Dash charge |
 
-**Reading:** Scrap income (~400/run) is high next to shop prices (a rare item costs 120). Consider halving enemy Scrap or raising prices once the shop UI exists.
-The hazard constants (`SIM_HAZARD`, `SIM_PLANET_HAZARD`) are guesses that stand in for real combat. Re-fit them from playtest death floors.
+The hazard constants (`SIM_HAZARD` room 0.04/0.06, elite 0.07/0.1, boss 2.1; `SIM_PLANET_HAZARD`) stand in for real combat. Re-fit them after the M2 playtest.
 
 ## Economy curve (original targets)
 - Ashkar per-run income: a ~40-kill death on floor 1 gives about 25–40 Ash. A full clear (~150 kills, 2 elites, 3 chests, 2 gates) gives about 120–160 Ash, ~250 Scrap and 3–5 Fragments, plus a boss kill: 90 Ash, 2 Cores and 6 Fragments on the first kill.
 - First purchases: Restore Medbay costs 30 Ash. Vitality I is 40 Ash, then 70/110/160/220. Flask I is 60. Upgrade L1 on a common item is 12 Ash + 4 Slag (L5 total ≈385 Ash). First core node: 3 Fragments.
 - Runs 1–2 buy Medbay + Vitality/Flask, and runs 2–4 should give the first Crucible Saint kill. Ulun needs `gate_ulun` (40 Ash + 1 Core, which the Saint drops). Verge needs `gate_verge` (90 Ash + 1 Core after the Choir Engine). Plan for ~4–6 runs per planet.
 - Rarity weights are 60/27/10/2.7/0.3. Each tier step is multiplied by `(1+0.2·planet)(1+0.05·floor)(1+luck)`. Hard pity forces a rare+ item every 10 drops, soft pity adds +8% per miss, and ascendant needs ilvl ≥3 (Ashkar boss floor).
-- Prices are 30/60/120/260 Scrap by rarity × (1+0.12·(ilvl−1)) × (1+0.15·level). The wandering merchant charges ×1.2.
+- Prices are 40/80/160/340 Scrap by rarity × (1+0.12·(ilvl−1)) × (1+0.15·level). The wandering merchant charges ×1.2.
 
 ## Build identities (example strong build)
 - **Cinder/burn:** Cinder Launcher + Kindled Edge, Crucible Swing, Banked Coals, Wildfire, then Heart of the Pyre. Alt-fire detonates the Burn stacks. Charm: Kindling Locket with relic Suneater.
@@ -140,5 +140,5 @@ The hazard constants (`SIM_HAZARD`, `SIM_PLANET_HAZARD`) are guesses that stand 
 
 ## Known gaps
 - The shrine/elite augment sources exist but have no special UI.
-- The economy simulation measures the loot and meta code, but the combat hazard is modelled rather than taken from play. The sim does not auto-equip found gear.
+- The economy simulation measures the loot and meta code, but the combat hazard is modelled rather than taken from play.
 - Blueprint display names map to bases by id and are not localised. `activeRun` mid-run resume is stored but not resolved on load: the engine should treat it as a death or offer to resume.

@@ -583,7 +583,7 @@ export class World {
       }
       const ai = angIndex(Math.atan2(p.vy, p.vx));
       const b = projSprite(p.kind, ai, Math.floor(p.t * 20) % 2);
-      R.drawSprite(b.canvas, p.team === 0 ? b.canvas : null, x - b.ox, y - z - b.oy, { sortY: y, glow: p.team === 0 });
+      R.drawSprite(b.canvas, b.canvas, x - b.ox, y - z - b.oy, { sortY: y, glow: p.team === 0 }); // enemy shots: albedo + full-bright emissive core (1 quad)
       if (p.light) R.light(x, y - z, p.light[0], p.light[1], p.light[2]);
     }
     for (const g of this.ghosts) R.drawSprite(g.c, g.c, g.x, g.y, { flip: g.flip, tint: 0x4fd2e6, glow: true, alpha: 0.7 * (1 - g.t / 0.2), additive: true, sortY: g.sortY });

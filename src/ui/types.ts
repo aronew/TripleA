@@ -201,6 +201,8 @@ export interface HudView {
   /** seconds left on the perfect-vent damage buff */
   perfectVentT?: number;
   /** gun display name and alt-fire label, e.g. 'Ash Carbine', 'Burst' */
+  /** optional 32–48 px weapon render for the HUD weapon stack (falls back to a 3× icon) */
+  gunRender?: HTMLCanvasElement | null;
   gunName?: string;
   altName?: string;
   /** 0..1 alt-fire cooldown remaining (0 = ready) */

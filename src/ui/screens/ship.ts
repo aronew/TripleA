@@ -53,7 +53,7 @@ export function drawPlanet(ctx: Ctx2D, id: PlanetId, cx: number, cy: number, r: 
 // ---------------------------------------------------------------- bridge star chart
 
 const ORBITS: Record<PlanetId, { a: number; b: number; ph: number; r: number }> = {
-  ashkar: { a: 92, b: 34, ph: 2.4, r: 14 }, ulun: { a: 150, b: 56, ph: 0.6, r: 17 }, verge: { a: 210, b: 80, ph: 4.2, r: 15 },
+  ashkar: { a: 80, b: 30, ph: 2.4, r: 14 }, ulun: { a: 130, b: 50, ph: 0.6, r: 17 }, verge: { a: 178, b: 74, ph: 4.2, r: 15 },
 };
 
 export class StarChartScreen extends Screen<StarChartView> {
@@ -117,8 +117,8 @@ export class StarChartScreen extends Screen<StarChartView> {
       const sel = p.id === this.planet().id;
       for (let a = 0; a < 360; a += 1.2) {
         const ar = (a * Math.PI) / 180;
-        if (Math.floor(a / 1.2) % (sel ? 2 : 4) !== 0) continue;
-        fill(ctx, Math.round(cx + Math.cos(ar) * o.a * k), Math.round(cy + Math.sin(ar) * o.b * k), 1, 1, sel ? R.teal[4] : R.steel[1]);
+        if (Math.floor(a / 1.2) % (sel ? 2 : 3) !== 0) continue;
+        fill(ctx, Math.round(cx + Math.cos(ar) * o.a * k), Math.round(cy + Math.sin(ar) * o.b * k), 1, 1, sel ? R.teal[4] : p.unlocked ? R.steel[2] : R.void[3]);
       }
       const ang = o.ph + t * 0.05;
       pos[p.id] = { x: Math.round(cx + Math.cos(ang) * o.a * k), y: Math.round(cy + Math.sin(ang) * o.b * k) };
@@ -133,6 +133,14 @@ export class StarChartScreen extends Screen<StarChartView> {
     this.rects = [];
     this.view.planets.forEach((p, i) => {
       const o = ORBITS[p.id], q = pos[p.id];
+      // atmosphere glow: dithered halo rings in the planet's glow colour
+      const gc = p.unlocked ? PLANET_LOOK[p.id].glow : R.ink[4];
+      for (let gy = -o.r - 6; gy <= o.r + 6; gy++) for (let gx = -o.r - 6; gx <= o.r + 6; gx++) {
+        const d = Math.hypot(gx + 0.5, gy + 0.5) - o.r;
+        if (d <= 0 || d > 6) continue;
+        const th = ((gx & 3) + (gy & 3) * 4) / 16;
+        if ((1 - d / 6) * (i === this.list.index ? 0.8 : 0.45) > th + 0.1) fill(ctx, q.x + gx, q.y + gy, 1, 1, d < 2 ? gc : PLANET_LOOK[p.id].base[1]);
+      }
       drawPlanet(ctx, p.id, q.x, q.y, o.r, t, !p.unlocked);
       const r = { x: q.x - o.r - 4, y: q.y - o.r - 4, w: o.r * 2 + 8, h: o.r * 2 + 8 };
       this.rects[i] = r;

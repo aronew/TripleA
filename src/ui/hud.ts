@@ -11,7 +11,7 @@ import { RAMPS, SEMANTIC } from '@/art/core/palette';
 import type { Rarity } from '@/shared/types';
 import { drawText, measureText, wrapText } from './font';
 import { bindingFor, drawBinding, bindingWidth, GLYPH_H } from './glyphs';
-import { drawIcon, iconSize } from './icons';
+import { drawIcon, iconSize, iconCanvas } from './icons';
 import { settings } from './settings';
 import type { BannerView, BossBarView, Ctx2D, DamageNumberOpts, HudView, IconId, MinimapView, PromptView, StatusView, ToastView } from './types';
 import { COL, cutRect, cutStroke, diamond, ease, fill, hline, qa, vline, veil, rarityFrame, RARITY_DARK, divider, clamp01, SCREEN_W, SCREEN_H } from './widgets';
@@ -477,7 +477,7 @@ export function drawPrompt(ctx: Ctx2D, p: PromptView, device: HudView['device'],
 // ---------------------------------------------------------------- toasts
 
 function drawToasts(ctx: Ctx2D, list: ToastView[]) {
-  let y = 268;
+  let y = 262;
   const scale = settings.get().textScale;
   for (const t of list.slice(-5).reverse()) {
     if (t.age > TOAST_LIFE) continue;
@@ -588,71 +588,83 @@ export function drawDamageNumber(ctx: Ctx2D, n: number, x: number, y: number, t:
 
 // ---------------------------------------------------------------- gun / heat / vent (bottom-right)
 
+const big = new Map<string, HTMLCanvasElement>();
+function fallbackRender(id: IconId): HTMLCanvasElement {
+  let c = big.get(id);
+  if (c) return c;
+  const src = iconCanvas(id);
+  c = document.createElement('canvas'); c.width = src.width * 3; c.height = src.height * 3;
+  const x = c.getContext('2d')!; x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, c.width, c.height);
+  big.set(id, c);
+  return c;
+}
+
+/** slanted (parallelogram) fill: rows shift left by 1 px every `k` rows going down */
+function slant(ctx: Ctx2D, x: number, y: number, w: number, h: number, col: string, k = 2) {
+  for (let j = 0; j < h; j++) fill(ctx, x + Math.floor((h - 1 - j) / k), y + j, w, 1, col);
+}
+
 function drawGun(ctx: Ctx2D, h: HudView, reduce: boolean) {
   if (h.heat === undefined && !h.gunName) return;
-  const W = 150, x = SCREEN_W - 8 - W, y = 316;
-  veil(ctx, 0.55, R.ink[0], { x: x - 4, y: y, w: W + 8, h: 40 });
-  // gun frame (right)
-  const fs = 28, fx = SCREEN_W - 8 - fs, fy = y + 6;
-  cutRect(ctx, fx + 1, fy + 2, fs, fs, 3, R.ink[0]);
-  cutRect(ctx, fx, fy, fs, fs, 3, COL.edge);
-  cutRect(ctx, fx + 1, fy + 1, fs - 2, fs - 2, 2, R.ink[2]);
+  const W = 196, H = 46, x = SCREEN_W - 8 - W, y = SCREEN_H - 8 - H;
+  // slanted plate: ink shadow, edge, body, top highlight
+  slant(ctx, x + 2, y + 2, W, H, R.ink[0], 3);
+  slant(ctx, x, y, W, H, R.teal[3], 3);
+  slant(ctx, x + 1, y + 1, W - 2, H - 2, R.ink[1], 3);
+  slant(ctx, x + 2, y + 1, W - 4, 1, R.teal[5], 3);
+  // weapon window (right): render or 3× icon fallback, dark well with rarity-free cyan floor
+  const wx = x + W - 72, wy = y + 4, ww = 64, wh = 38;
+  slant(ctx, wx, wy, ww, wh, R.ink[2], 3);
+  for (let i = 0; i < ww; i += 3) fill(ctx, wx + i, wy + wh - 2, 2, 1, R.cyan[1]);
   const wid: IconId = h.weapon ? `weapon.${h.weapon}` : 'slot.weapon';
-  const isz = iconSize(wid);
-  drawIcon(ctx, wid, fx + Math.floor((fs - isz.w) / 2), fy + Math.floor((fs - isz.h) / 2));
-  const bx = x, bw = W - fs - 6;
-  const venting0 = h.vent !== undefined && h.vent !== null;
-  if (h.gunName && !venting0) drawText(ctx, h.gunName.toUpperCase(), bx + bw, y + 4, { color: R.bone[5], align: 'right', tracking: 1, shadow: true });
-  // heat / vent bar
-  const by = y + 15, bh = 7;
-  cutRect(ctx, bx - 1, by - 1, bw + 2, bh + 2, 1, R.ink[0]);
-  fill(ctx, bx, by, bw, bh, R.ink[2]);
-  const inner = bw - 2;
+  const rnd = h.gunRender ?? fallbackRender(wid);
   const venting = h.vent !== undefined && h.vent !== null;
-  if (venting) {
-    const [a, b] = h.ventWindow ?? [0.55, 0.72];
-    // sweet spot: hatched teal window with end ticks (shape cue)
-    const wx = bx + 1 + Math.round(inner * a), ww = Math.max(2, Math.round(inner * (b - a)));
-    for (let i = 0; i < ww; i++) fill(ctx, wx + i, by + 1, 1, bh - 2, (i & 1) ? R.teal[3] : R.teal[5]);
-    vline(ctx, wx - 1, by - 2, bh + 4, R.bone[5]);
-    vline(ctx, wx + ww, by - 2, bh + 4, R.bone[5]);
-    const cx = bx + 1 + Math.round(inner * clamp01(h.vent!));
-    fill(ctx, cx - 1, by - 3, 3, bh + 6, R.ink[0]);
-    vline(ctx, cx, by - 2, bh + 4, R.cyan[5]);
-    const hint = h.overheated ? 'OVERHEAT' : 'VENT';
-    drawText(ctx, hint, bx, y + 4, { color: h.overheated ? R.ember[5] : R.cyan[4], tracking: 1, shadow: true });
-  } else {
-    const hv = clamp01(h.heat ?? 0);
-    const hw = Math.round(inner * hv);
-    const hot = hv > 0.75;
-    fill(ctx, bx + 1, by + 1, hw, bh - 2, hot ? R.ember[4] : R.ember[2]);
-    hline(ctx, bx + 1, by + 1, hw, hot ? R.ember[6] : R.ember[3]);
-    // danger zone ticks over the last quarter
-    for (let i = Math.round(inner * 0.75); i < inner; i += 3) fill(ctx, bx + 1 + i, by + bh - 2, 1, 1, R.ember[1]);
-    drawText(ctx, 'HEAT', bx, y + 4, { color: hot ? R.ember[5] : R.steel[2], tracking: 1, shadow: true });
-    if (hot && !(reduce) && Math.sin(h.time * 10) > 0) hline(ctx, bx + 1, by, hw, R.ember[6]);
+  ctx.drawImage(rnd, Math.round(wx + ww / 2 - rnd.width / 2 + 4), Math.round(wy + wh / 2 - rnd.height / 2));
+  if (h.overheated && !reduce && Math.sin(h.time * 12) > 0) slant(ctx, wx, wy + wh - 1, ww, 1, R.ember[5], 3);
+  // name / state
+  const tx = x + 16;
+  if (venting) drawText(ctx, h.overheated ? 'OVERHEAT' : 'VENTING', tx, y + 5, { color: h.overheated ? R.ember[5] : R.cyan[4], tracking: 1, shadow: true });
+  else if (h.gunName) drawText(ctx, h.gunName.toUpperCase(), tx, y + 5, { color: R.bone[5], tracking: 1, shadow: true });
+  // chunky slanted heat bar: 10 parallelogram cells
+  const cells = 10, cw = 10, gap = 1, by = y + 16, bh = 8;
+  const hv = clamp01(h.heat ?? 0);
+  for (let i = 0; i < cells; i++) {
+    const cx = tx + i * (cw + gap) - 2;
+    slant(ctx, cx, by, cw, bh, R.ink[0], 2);
+    slant(ctx, cx + 1, by + 1, cw - 2, bh - 2, R.ink[3], 2);
+    const f = venting ? 0 : clamp01(hv * cells - i);
+    if (f > 0) {
+      const hot = i >= 7;
+      const col = hot ? (hv > 0.75 && !reduce && Math.sin(h.time * 10) > 0 ? R.ember[6] : R.ember[5]) : i >= 4 ? R.ember[4] : R.ember[3];
+      slant(ctx, cx + 1, by + 1, Math.max(1, Math.round((cw - 2) * f)), bh - 2, col, 2);
+      slant(ctx, cx + 1, by + 1, Math.max(1, Math.round((cw - 2) * f)), 1, R.ember[7], 2);
+    }
   }
+  if (venting) {
+    // vent bar over the cells: hatched sweet spot + cursor
+    const bw = cells * (cw + gap) - 1, inner = bw - 2;
+    const [a, b] = h.ventWindow ?? [0.55, 0.72];
+    const sx = tx - 1 + Math.round(inner * a), sw = Math.max(2, Math.round(inner * (b - a)));
+    for (let i = 0; i < sw; i++) slant(ctx, sx + i, by + 1, 1, bh - 2, (i & 1) ? R.teal[3] : R.teal[5], 2);
+    vline(ctx, sx - 1, by - 2, bh + 4, R.bone[5]); vline(ctx, sx + sw + 2, by - 2, bh + 4, R.bone[5]);
+    const cx = tx - 1 + Math.round(inner * clamp01(h.vent!));
+    fill(ctx, cx - 1, by - 3, 3, bh + 6, R.ink[0]); vline(ctx, cx, by - 2, bh + 4, R.cyan[5]);
+  }
+  drawText(ctx, 'HEAT', tx + cells * (cw + gap) + 2, by + 1, { color: hv > 0.75 ? R.ember[5] : R.steel[2], tracking: 1 });
   // alt-fire row
   const ay = by + bh + 4;
   const ab = bindingFor('altFire', h.device);
-  const gw = drawBinding(ctx, ab, bx, ay, h.device);
+  const gw = drawBinding(ctx, ab, tx - 4, ay, h.device);
   const ready = (h.altCooldown ?? 0) <= 0;
-  drawText(ctx, (h.altName ?? 'Alt-Fire'), bx + gw + 3, ay + 2, { color: ready ? R.bone[4] : R.steel[1], shadow: true });
-  if (!ready) {
-    const cw = 30, cx = bx + bw - cw;
-    fill(ctx, cx, ay + 4, cw, 3, R.ink[0]);
-    fill(ctx, cx, ay + 4, Math.round(cw * (1 - clamp01(h.altCooldown!))), 3, R.steel[2]);
-  }
-  if (h.perfectVentT && h.perfectVentT > 0) {
-    drawText(ctx, 'PERFECT VENT', bx + bw, ay + 2, { color: R.cyan[4], align: 'right', shadow: true });
-  }
-  // active-vent prompt when hot or venting
-  if ((h.heat ?? 0) > 0.75 || venting) {
+  drawText(ctx, h.altName ?? 'Alt-Fire', tx - 4 + gw + 3, ay + 2, { color: ready ? R.bone[4] : R.steel[1], shadow: true });
+  if (!ready) { const cw2 = 24, cx = tx + 76; fill(ctx, cx, ay + 4, cw2, 3, R.ink[0]); fill(ctx, cx, ay + 4, Math.round(cw2 * (1 - clamp01(h.altCooldown!))), 3, R.steel[2]); }
+  if (h.perfectVentT && h.perfectVentT > 0) drawText(ctx, 'PERFECT', wx - 4, ay + 2, { color: R.cyan[4], align: 'right', shadow: true });
+  // vent prompt above the plate
+  if (hv > 0.75 || venting) {
     const vb = bindingFor('vent', h.device);
-    const vw = bindingWidth(vb, h.device) + 34;
-    const px = bx + bw - vw, py = y - 12;
-    veil(ctx, 0.7, R.ink[0], { x: px - 2, y: py - 1, w: vw + 4, h: 13 });
-    drawBinding(ctx, vb, px, py, h.device);
-    drawText(ctx, 'VENT', px + vw - 32 + 8, py + 2, { color: venting ? R.cyan[4] : R.ember[5], tracking: 1 });
+    const px = x + 12, py = y - 14;
+    veil(ctx, 0.7, R.ink[0], { x: px - 2, y: py - 1, w: 48, h: 13 });
+    const vw = drawBinding(ctx, vb, px, py, h.device);
+    drawText(ctx, 'VENT', px + vw + 4, py + 2, { color: venting ? R.cyan[4] : R.ember[5], tracking: 1 });
   }
 }
