@@ -41,7 +41,7 @@ export interface DamageInfo {
   kind?: string;
   sfx?: string;
 }
-export interface DamageResult { dealt: number; crit: boolean; killed: boolean; stagger: boolean; flinch: boolean; dodged: boolean }
+export interface DamageResult { dealt: number; crit: boolean; killed: boolean; stagger: boolean; flinch: boolean; dodged: boolean; blocked?: boolean }
 
 export interface Hitbox {
   team: Team;
@@ -247,6 +247,18 @@ export class World {
       res.dodged = true;
       if (t === (this.player as unknown as Actor)) this.player!.onDodge(this, i);
       return res;
+    }
+    // shield hook (Actor.blocks): blocked hits deal nothing; projectiles treat a block as a hit (they stop unless piercing)
+    if (t.blocks && i.weight !== 'tick' && i.kind !== 'fall') {
+      let bx = i.dirX ?? 0, by = i.dirY ?? 0;
+      if (!bx && !by && i.source) { bx = t.x - i.source.x; by = t.y - i.source.y; }
+      if (t.blocks(this, { ...i, dirX: bx, dirY: by })) {
+        res.blocked = true;
+        this.sfx('shield_block', t.x, t.y);
+        this.spark(t.x - Math.sign(bx) * 4, t.y - t.hurtY, -bx, -by, 0, false);
+        if (i.team === 0) this.hitstop(1);
+        return res;
+      }
     }
     const fromPlayer = i.team === 0 && this.player !== null;
     const st = this.player?.stats;

@@ -90,3 +90,9 @@ All screens emit `{type:'close',screen}` when backed out.
 - Tests: legacy wave-1 keymap migration (24 tests total).
 - Side-by-side vs Dreadhunter 05/09: their HUD stacks large skewed weapon renders bottom-right with chunky slanted bars. Ours is cleaner but small and flat.
   Next step once renders exist: replace the 28 px gun frame with a 48 px render stack. The star chart now holds up atmospherically, but it is still 2D-flat next to their bloom/glow.
+
+## Wave 2c — HUD weapon stack (r7)
+- Bottom-right gun plate is now a 196×46 slanted (parallelogram) panel: weapon window with `HudView.gunRender` (32–48 px) or a 3× icon
+  fallback, gun name/OVERHEAT/VENTING state, 8 chunky slanted heat cells (amber→hot ember, flicker >75% unless reduceFlashes),
+  vent sweet-spot overlaid on the cells with cursor, alt-fire glyph+cooldown, VENT prompt above the plate.
+- Star chart: orbits denser (Verge = violet while locked), dithered atmospheric halo on each planet (stronger on the focused one).

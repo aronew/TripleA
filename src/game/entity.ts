@@ -36,6 +36,8 @@ export abstract class Actor {
   invulnerable(_w: World): boolean { return this.dead; }
   /** super-armour: damage still applies but no flinch */
   armored(_w: World): boolean { return false; }
+  /** Shield hook: return true to block this hit entirely (info.dirX/dirY = hit direction, source/kind available). */
+  blocks?(w: World, info: import('./world').DamageInfo): boolean;
 
   abstract update(w: World, dt: number): void;
   abstract draw(w: World, alpha: number): void;

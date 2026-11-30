@@ -17,6 +17,7 @@ import { totalMs } from '../weapons/types';
 import { BLADE } from '../weapons/blade';
 import { GUN_ORDER } from '../guns/defs';
 import { computeBuild } from '../../systems';
+import { getBossBar, getBossCinematic } from '../bosses';
 
 export function labMap(): LogicalMap {
   const w = 40, h = 24;
@@ -134,7 +135,9 @@ export class LabScene implements Scene {
     this.player.aimX = v.x + l.x; this.player.aimY = v.y + l.y;
     this.world.step(dt);
     if (this.player.dead && this.player.deadMs > 2200) this.respawn();
-    this.world.camera.follow(this.player.x + Math.cos(this.player.aim) * 18, this.player.y - 8 + Math.sin(this.player.aim) * 12);
+    const cine = getBossCinematic(this.world);
+    if (cine) this.world.camera.follow(cine.x, cine.y);
+    else this.world.camera.follow(this.player.x + Math.cos(this.player.aim) * 18, this.player.y - 8 + Math.sin(this.player.aim) * 12);
   }
 
   respawn() {
@@ -191,7 +194,7 @@ export class LabScene implements Scene {
     try {
       drawHUD(ctx, { hp: p.hp, maxHp: p.maxHp, lagHp: this.lagHp, ember: p.ember, emberMax: p.stats.emberMax, specialCost: 50, emberSegments: 2,
         dashCharges: p.dashCharges, dashMax: p.stats.dashCharges, dashRecharge: p.dashRecharge, statuses: p.statuses.list().map((s) => ({ ...s, kind: 'debuff' as const })),
-        scrap: 0, ash: 0, weapon: p.gun.def.id as any, device: this.ctx.input.device, time: w.time });
+        scrap: 0, ash: 0, weapon: p.gun.def.id as any, boss: getBossBar(w), device: this.ctx.input.device, time: w.time });
     } catch (e) {
       ctx.fillStyle = '#b7243a'; ctx.fillRect(8, 8, Math.round(100 * p.hp / p.maxHp), 4);
       ctx.fillStyle = '#f5822a'; ctx.fillRect(8, 14, Math.round(100 * p.ember / p.stats.emberMax), 2);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import rosterMd from '../../docs/ROSTER.md?raw';
 import { audio, SFX_IDS, TRACK_IDS, AMBIENCE_IDS, HUB_DECKS } from '@/audio';
 import { SFX_DEFS, resolveSfx } from '@/audio/sfx/defs';
 import { TRACKS } from '@/audio/music/tracks';
@@ -40,7 +40,7 @@ describe('API in node', () => {
 
 describe('catalog completeness', () => {
   it('every contract SFX id (ROSTER + DIRECTION v2) has a design', () => {
-    const roster = readFileSync('docs/ROSTER.md', 'utf8').split('## Audio contract')[1].split('## UI contract')[0];
+    const roster = (rosterMd as string).split('## Audio contract')[1].split('## UI contract')[0];
     const ids = new Set<string>();
     for (const line of roster.split('\n').filter((l) => l.startsWith('- ')))
       for (const m of line.split(':').slice(1).join(':').matchAll(/`([^`]+)`/g))

@@ -10,7 +10,7 @@ Everything is synthesised in WebAudio: oscillators, noise, filters, envelopes, w
 - `src/audio/music/{theory,instruments,tracks,player}.ts` is the adaptive score with the lookahead scheduler. `src/audio/ambience.ts` holds the biome and deck beds. `src/audio/offline.ts` provides the gallery and tool renders.
 - `gallery/audio.html|ts` has a button for every id, track and ambience, sliders for intensity and the buses, a listener pan, and a waveform plus log spectrogram of the last SFX.
 - `tools/audio-render.mjs [filter] [--no-music] [--no-png]` writes WAVs, `measurements.json` and spectrogram PNGs into `captures/audio/`.
-  WAVs are about 330 MB and are gitignored by `captures/audio/.gitignore`. The PNGs total about 15 MB.
+  WAVs are about 330 MB and are gitignored by `captures/audio/.gitignore`. The PNGs total about 35 MB.
 - `tests/audio/audio.test.ts` has 15 tests covering node no-ops, warn-once, catalog vs ROSTER and DIRECTION v2, the voice limiter, scheduler math, theory and layers, and spatial and analysis.
 
 ## API
