@@ -1,7 +1,7 @@
 # Systems (items · loot · stats · augments · economy · Ash Core · quests · save)
 
 Owner: systems agent. Paths: `src/systems/**`, `src/data/**`, `tests/systems/**`.
-Status: wave 2 (DIRECTION.md twin-stick shooter). `npx tsc --noEmit` clean for these files; `npx vitest run tests/systems`: **51/51 pass**.
+Status: wave 2 (DIRECTION.md twin-stick shooter). `npx tsc --noEmit` clean for these files; `npx vitest run tests/systems`: **56/56 pass**.
 Pure logic only. No DOM, except `defaultStorage()` in save.ts, which wraps localStorage. All randomness comes from an injected `Rng` (`src/systems/rng.ts`, sfc32).
 
 ## Files
@@ -11,8 +11,8 @@ Pure logic only. No DOM, except `defaultStorage()` in save.ts, which wraps local
 | `systems/types.ts` | StatKey/StatChange, Wallet/Cost, RunState, SaveData, GameEvent, RunSummary, PathId, BossId |
 | `systems/rng.ts` | `createRng(seed)`, `fork`, `randInt`, `weightedPick`, `makeUid`, `hashString` |
 | `data/items.ts` | 15 firearm bases (carbine/scatter/rail/launcher/arc ×3, each with a `GunProfile`) plus `breaker_sabre` (melee, never drops); 6 armors (light/medium/heavy → `visualTier` 1/2/3); 8 charms (status/crit/dash/ember); 8 blueprints |
-| `data/modifiers.ts` | 30 stat mods (3 tiers gated by ilvl 1/4/8, including heat/cooling/fire rate/spread/velocity/pierce/Breaker), 10 relic mods and 7 ascendant mods (TriggerEffects/trade-offs), `RARITY_RULES`, `itemLevelFor`, `formatModText` |
-| `data/augments.ts` | 5 paths × 7 (primary/alt-fire/core-ability/dash slots, 2 passives, capstone) + 8 duos |
+| `data/modifiers.ts` | 30 stat mods (3 tiers gated by ilvl 1/4/8, including heat/cooling/fire rate/spread/velocity/pierce/Breaker), 11 relic mods and 7 ascendant mods (TriggerEffects/trade-offs), `RARITY_RULES`, `itemLevelFor`, `formatModText` |
+| `data/augments.ts` | 5 paths × 8 (primary/alt-fire/core-ability/dash/vent slots, 2 passives, capstone) + 8 duos |
 | `data/meta.ts` | Engineering: reactor upgrades, deck repairs (medbay/training/quarters), gate calibration (ulun/verge). Armory: weapon schematics |
 | `data/core.ts` | Ash Core: 9 nodes in 3 branches, Fragment costs, one **memory** per level (25 memories) |
 | `data/crew.ts` | 6 rescuable survivors (2 per planet), each with a perk, lines and a quest |
@@ -88,6 +88,9 @@ Common params: `requireStatus` (the target must have this status), `ifApplied` (
 | haste | moveSpeed (frac), attackSpeed (frac), duration |
 | damageBuff | stat: 'all'\|'critChance', mult, duration (0 = this hit only), charges?, forceCrit? |
 | detonateStatus | status, damagePerStack, radius, consume (1/0), damageType |
+**Vent hooks:** `perfectVent` fires once when the player hits the vent bar's sweet spot. `overheat` fires once when a forced vent starts. Neither has a target: `at`/`from` default to self and `target:'area'` is centred on the player.
+They are used by the 5 vent-slot augments (`cinder_vent`, `arc_vent`, `rend_vent`, `gravity_vent`, `bulwark_vent`) and by the relic mod `relic_ventcrown`.
+The params are the same as in the table above. `vent` is now a 5th exclusive augment slot, so each path has 8 augments.
 Respect `chance` (default 1) and `cooldown` (s, per source). `SourcedTrigger.source` is `item:<uid>:<mod>` or `augment:<id>`.
 
 ## Persistence (VISION table, tested exactly)
@@ -95,7 +98,24 @@ Death keeps Ash, Cores, Fragments, blueprints, crew rescued this run, codex/ques
 Death loses Scrap, carried Materials, every pack item (including items brought from the hub pack) and augments. Return keeps all of that, banks Scrap and Materials, and moves the pack into `save.pack`.
 On return, augments are listed under `ended`.
 
-## Economy curve (targets)
+## Economy simulation (measured; `src/systems/sim.ts`, `tests/systems/economy_sim.test.ts`)
+`simulateCampaigns(n)` drives the real loot, run, meta, core and smith code through scripted expeditions.
+- **Combat model:** combat is abstracted as a death hazard per room and elite and a boss kill chance. These scale with player power (HP × armour × damage) times a learning curve of +20% per run. A flask saves one near-death.
+- **Spending policy:** greedy. It buys medbay → gate → vitality → flask …, absorbs every affordable core node, and upgrades the weapon to +3.
+
+Results from 200 campaigns (seed 1):
+| Metric | Value |
+|---|---|
+| Runs to first Crucible Saint kill | median **3**, p90 5 |
+| Runs to Choir Engine kill | median 5 (Ulun goes fast because the sim's Ulun hazard is only ×1.45; tune once real combat data exists) |
+| Ashkar death run | ~71 Ash, ~390 Scrap (lost), ~5 Fragments, ~131 kills (most deaths come at the boss) |
+| Ashkar successful return | ~171 Ash, ~480 Scrap, 12 Fragments, 2 Cores on the first kill |
+| Median first purchase | run 1: Medbay, Vitality I and 2 core nodes. Run 3: Ulun gate + Flask I. Run 4: Plating, Quarters. Run 6: Verge gate. Run 10: Dash charge |
+
+**Reading:** Scrap income (~400/run) is high next to shop prices (a rare item costs 120). Consider halving enemy Scrap or raising prices once the shop UI exists.
+The hazard constants (`SIM_HAZARD`, `SIM_PLANET_HAZARD`) are guesses that stand in for real combat. Re-fit them from playtest death floors.
+
+## Economy curve (original targets)
 - Ashkar per-run income: a ~40-kill death on floor 1 gives about 25–40 Ash. A full clear (~150 kills, 2 elites, 3 chests, 2 gates) gives about 120–160 Ash, ~250 Scrap and 3–5 Fragments, plus a boss kill: 90 Ash, 2 Cores and 6 Fragments on the first kill.
 - First purchases: Restore Medbay costs 30 Ash. Vitality I is 40 Ash, then 70/110/160/220. Flask I is 60. Upgrade L1 on a common item is 12 Ash + 4 Slag (L5 total ≈385 Ash). First core node: 3 Fragments.
 - Runs 1–2 buy Medbay + Vitality/Flask, and runs 2–4 should give the first Crucible Saint kill. Ulun needs `gate_ulun` (40 Ash + 1 Core, which the Saint drops). Verge needs `gate_verge` (90 Ash + 1 Core after the Choir Engine). Plan for ~4–6 runs per planet.
@@ -115,10 +135,10 @@ On return, augments are listed under `ended`.
 - UI: `hubState` drives per-deck lights/NPCs/markers, the `RunSummary` drives the death/return screens, `describeItem` + `compareItems` drive tooltips, and `absorbCore().memory` drives the Medbay memory popup.
 
 ## Integration requests
-- **Lead (shared/types.ts):** I added OPTIONAL fields: `StatBlock.luck`, `heatCapacity`, `coolRate`, `fireRate`, `spread`, `projectileSpeed`, `pierce`, `meleeMult`; `Modifier.tier`; `ItemInstance.ilvl`. I also request `TriggerOn += 'perfectVent' | 'overheat'` so I can add vent-build hooks (DIRECTION's perfect-vent build hook). There are no vent augments until that lands.
+- **Lead (shared/types.ts):** I added OPTIONAL fields: `StatBlock.luck`, `heatCapacity`, `coolRate`, `fireRate`, `spread`, `projectileSpeed`, `pierce`, `meleeMult`; `Modifier.tier`; `ItemInstance.ilvl`. `TriggerOn` 'perfectVent'|'overheat' has been added by the lead and is now used.
 - **Engine:** implement executors per the table above, including negative-knockback pulls, `requireShield` and `forceCrit`.
 
 ## Known gaps
-- No vent triggers yet (blocked on the TriggerOn request). The shrine/elite augment sources exist but have no special UI.
-- The economy numbers are design targets and have not been simulated against real runs. Re-tune after the first playable loop. Kill counts and Ash/run are guesses.
+- The shrine/elite augment sources exist but have no special UI.
+- The economy simulation measures the loot and meta code, but the combat hazard is modelled rather than taken from play. The sim does not auto-equip found gear.
 - Blueprint display names map to bases by id and are not localised. `activeRun` mid-run resume is stored but not resolved on load: the engine should treat it as a death or offer to resume.

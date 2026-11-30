@@ -1,0 +1,12 @@
+import { startVite, openPage, sleep, waitScene } from '/home/user/TripleA/tools/integration-lib.mjs';
+const v = await startVite(5132);
+const { browser, page, errors } = await openPage(5132, 'scene=title&fresh=1');
+await waitScene(page,'title'); await page.evaluate(() => __game.newGame()); await waitScene(page,'hub'); await sleep(1500);
+await page.evaluate(() => __game.teleport(648, 190)); await sleep(800);
+console.log(JSON.stringify(await page.evaluate(() => ({ p: __game.player, f: __game.focus, m: __game.modal }))));
+await page.keyboard.press('KeyE'); await sleep(600);
+console.log(JSON.stringify(await page.evaluate(() => ({ f: __game.focus, m: __game.modal }))));
+await page.keyboard.down('KeyE'); await sleep(100); await page.keyboard.up('KeyE'); await sleep(600);
+console.log(JSON.stringify(await page.evaluate(() => ({ f: __game.focus, m: __game.modal }))));
+await page.screenshot({ path: '/home/user/TripleA/captures/integration/p2.png' });
+console.log(errors.join('\n')); await browser.close(); v.kill();

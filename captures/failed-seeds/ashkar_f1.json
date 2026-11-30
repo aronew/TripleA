@@ -10,6 +10,11 @@
   "reason": "room count 14"
  },
  {
+  "seed": 41,
+  "derived": 2348071190,
+  "reason": "map too large 201x121"
+ },
+ {
   "seed": 42,
   "derived": 1142236153,
   "reason": "room count 14"
@@ -33,45 +38,5 @@
   "seed": 55,
   "derived": 959854942,
   "reason": "room count 15"
- },
- {
-  "seed": 72,
-  "derived": 827410336,
-  "reason": "room count 15"
- },
- {
-  "seed": 73,
-  "derived": 328870349,
-  "reason": "room count 15"
- },
- {
-  "seed": 103,
-  "derived": 3865509214,
-  "reason": "room count 14"
- },
- {
-  "seed": 113,
-  "derived": 1197727764,
-  "reason": "room count 14"
- },
- {
-  "seed": 115,
-  "derived": 2384471653,
-  "reason": "room count 15"
- },
- {
-  "seed": 121,
-  "derived": 1593087459,
-  "reason": "room count 15"
- },
- {
-  "seed": 137,
-  "derived": 1950783230,
-  "reason": "room count 15"
- },
- {
-  "seed": 142,
-  "derived": 1986501541,
-  "reason": "room 13 has only 0 spawns"
  }
 ]

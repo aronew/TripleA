@@ -6,11 +6,16 @@ import { RAMPS } from '@/art/core/palette';
 import {
   AugmentScreen, ConfirmScreen, DialogueScreen, DomNavSource, HangarScreen, InventoryScreen, JournalScreen, MapScreen, MedbayScreen,
   PauseScreen, SettingsScreen, ShopScreen, SmithScreen, StarChartScreen, SummaryScreen, TitleScreen, TrainingScreen, UIManager,
-  UpgradeTreeScreen, drawDamageNumber, drawHUD, drawText, drawIcon, ALL_ICONS, drawBinding, settings,
+  UpgradeTreeScreen, drawDamageNumber, drawHUD, drawText, drawIcon, ALL_ICONS, iconCanvas, drawBinding, settings,
   type HudView, type ItemView, type MinimapView, type Screen, type UpgradeTreeView,
 } from '@/ui';
 
 const R = RAMPS;
+// stand-in hero render (3× icon) until art exports 32–48 px weapon renders
+function bigRender(id: Parameters<typeof iconCanvas>[0]): HTMLCanvasElement {
+  const src = iconCanvas(id); const c = document.createElement('canvas'); c.width = src.width * 3; c.height = src.height * 3;
+  const x = c.getContext('2d')!; x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, c.width, c.height); return c;
+}
 const q = new URLSearchParams(location.search);
 const zoom = +(q.get('z') ?? 2);
 settings.set({ textScale: q.get('text') === '2' ? 2 : 1 });
@@ -19,10 +24,10 @@ const device = (q.get('dev') ?? 'kbm') as 'kbm' | 'pad';
 // ---------------------------------------------------------------- mock data
 const carbine: ItemView = { uid: 'w1', name: 'Ash Carbine', slot: 'weapon', rarity: 'rare', level: 2, archetype: 'carbine',
   stats: [{ key: 'dmg', label: 'Damage', value: 14 }, { key: 'rof', label: 'Fire rate', value: 8.5, fmt: 'f1' }, { key: 'heat', label: 'Heat per shot', value: 0.06, fmt: 'pct', better: 'lower' }, { key: 'crit', label: 'Crit chance', value: 0.08, fmt: 'pct' }],
-  mods: [{ text: 'Hits apply {burn}Burn{/} (15%)', path: 'cinder', tier: 2 }, { text: 'Perfect vents grant {good}+20%{/} damage for 4s', tier: 3 }], flavor: 'Its last owner hummed while reloading. The gun still does.' };
+  mods: [{ text: 'Hits apply {burn}Burn{/} (15%)', path: 'cinder', tier: 2 }, { text: 'Perfect vents grant {good}+20%{/} damage for 4s', tier: 3 }], flavor: 'Its last owner hummed while reloading. The gun still does.', render: q.get('render') === '0' ? null : bigRender('weapon.carbine') };
 const rail: ItemView = { uid: 'w2', name: 'Lance Rail of the Choir', slot: 'weapon', rarity: 'relic', level: 0, archetype: 'rail', isNew: true,
   stats: [{ key: 'dmg', label: 'Damage', value: 42 }, { key: 'rof', label: 'Fire rate', value: 2.2, fmt: 'f1' }, { key: 'heat', label: 'Heat per shot', value: 0.18, fmt: 'pct', better: 'lower' }, { key: 'pierce', label: 'Pierce', value: 3 }],
-  mods: [{ text: 'Charged beams {shock}Shock{/} and chain to 2 foes', path: 'arc', tier: 3 }, { text: '+15% damage to gate wardens', tier: 1 }] };
+  mods: [{ text: 'Charged beams {shock}Shock{/} and chain to 2 foes', path: 'arc', tier: 3 }, { text: '+15% damage to gate wardens', tier: 1 }], render: bigRender('weapon.rail') };
 const scatter: ItemView = { uid: 'w3', name: 'Breach Scattergun', slot: 'weapon', rarity: 'uncommon', level: 1, archetype: 'scatter', stats: [{ key: 'dmg', label: 'Damage', value: 6 }, { key: 'rof', label: 'Fire rate', value: 1.6, fmt: 'f1' }, { key: 'heat', label: 'Heat per shot', value: 0.12, fmt: 'pct', better: 'lower' }], mods: [{ text: 'Knockback +30%' }] };
 const launcher: ItemView = { uid: 'w4', name: 'Cinder Launcher', slot: 'weapon', rarity: 'ascendant', level: 4, archetype: 'launcher', stats: [{ key: 'dmg', label: 'Damage', value: 30 }, { key: 'rof', label: 'Fire rate', value: 1.2, fmt: 'f1' }], mods: [{ text: 'Grenades leave {burn}burning{/} slag', path: 'cinder', tier: 3 }] };
 const arc: ItemView = { uid: 'w5', name: 'Arc Projector', slot: 'weapon', rarity: 'common', level: 0, archetype: 'arc', stats: [{ key: 'dmg', label: 'Damage', value: 5 }], mods: [] };

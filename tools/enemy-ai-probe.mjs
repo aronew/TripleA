@@ -102,9 +102,9 @@ if (part === 'all' || part === 'boss') {
 if (part === 'shots') {
   await page.evaluate(() => { window.__game.godmode(true); window.__enemyAI.bossArena(); });
   const seen = new Set();
-  for (let i = 0; i < 400 && seen.size < 9; i++) {
+  for (let i = 0; i < 400 && seen.size < 10; i++) {
     const s = await page.evaluate(() => { const b = window.__enemyAI.boss(); if (b.phase === 'p1' && b.seq >= 6) { const w = window.__game.world(); w.damage(b, { amount: b.hp - b.maxHp * 0.49, team: 0, weight: 'tick', canCrit: false, noTrigger: true }); }
-      return b.state === 'windup' && b.stateMs > b.atk.windup * 0.65 ? b.atk.id : b.state === 'active' && b.atk.id === 'rain' && b.stateMs > 300 ? 'rain_active' : null; });
+      return b.state === 'windup' && b.stateMs > b.atk.windup * 0.65 ? b.atk.id : b.state === 'active' && b.atk.id === 'rain' && b.stateMs > 300 ? 'rain_active' : b.state === 'active' && b.atk.id === 'vents' && b.stateMs > 500 ? 'vents_active' : null; });
     if (s && !seen.has(s)) { seen.add(s); await page.evaluate(() => window.__game.timeScale(0)); await shot('tele_' + s); await page.evaluate(() => window.__game.timeScale(1)); }
     await page.waitForTimeout(60);
   }
