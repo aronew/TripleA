@@ -5,7 +5,7 @@
 import type { BiomeId, LightDef } from '@/shared/types';
 import { Buf } from './buf';
 import { pc, shade, darken, dith, type Col } from './pal';
-import { hash2 } from './noise';
+import { hash2, vnoise } from './noise';
 
 export interface RawPropAnim { x: number; y: number; w: number; h: number; frames: Buf[]; em: Array<Buf | null>; frameMs: number }
 export interface RawProp {
@@ -279,7 +279,7 @@ const MAKERS: Record<string, Maker> = {
       else if (u % 26 === 1) g.set(x, y, K('steel', 3));
       if (y === Math.round(24 * S) || y === Math.round(34 * S)) g.set(x, y, K('steel', 1));
       if (x < 62 && y < 34) g.set(x, y, (x + y) % 9 === 0 ? K('steel', 2) : K('steel', 3)); // lit nose-left plating
-      if (hash2(x >> 2, y >> 2, 5) > 0.9) g.set(x, y, K('steel', 1)); // scorch / wear patches
+      if (vnoise(x, y, 10, 5) > 0.72 && hash2(x, y, 6) > 0.5) g.set(x, y, K('steel', 1)); // scorch / wear streaks
       if (y > yFace0 - 3) g.set(x, y, K('steel', 1));
     }
     for (let y = yFace0; y < yFace1; y++) for (let x = 0; x < W; x++) if (g.get(x, y) === K('ink', 5)) {

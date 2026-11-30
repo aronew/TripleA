@@ -80,6 +80,23 @@ export function bakeMap(map: LogicalMap): RawLayers {
 
   // ---- decals
   const decals = placeDecals(ctx);
+  // clutter clusters at the feet of solid props (Eastward-style density: things gather around objects)
+  const clutterKinds = st.id === 'hub' || st.id === 'lab' ? ['bolt', 'cable', 'oil', 'scuff', 'pages'] : st.id === 'ashkar' ? ['rubble', 'ash', 'slag', 'chain'] : ['rubble', 'crack'];
+  allProps.forEach((pl, i) => {
+    if (!pl.solid) return;
+    const rp = getRawProp(pl.kind, pl.variant, map.biome);
+    if (!rp || !rp.tall) return;
+    for (let k = 0; k < 2; k++) {
+      const h = hash2(i, k, map.seed + 77);
+      if (h > 0.75) continue;
+      const kind = clutterKinds[Math.floor(hash2(k, i, 3) * clutterKinds.length)];
+      const stamp = getDecal(kind, i + k, st);
+      if (!stamp) continue;
+      const fx = (pl.x + rp.footprint.w * (k ? 1.1 : -0.1)) * TILE, fy = (pl.y + Math.max(1, rp.footprint.h) + 0.3) * TILE;
+      if (!isFloorish(cellAt(map, fx >> 4, fy >> 4))) continue;
+      decals.push({ x: Math.round(fx), y: Math.round(fy), stamp });
+    }
+  });
 
   // ---- ground chunks
   const ground: RawChunk[] = [];

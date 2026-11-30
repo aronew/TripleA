@@ -20,7 +20,7 @@ export const GUN_SFX: SfxTable = {
       r.noise({ t: 0, dur: 0.07, color: 'pink', lp: [k.j(3200, 0.15), 700], gain: 0.8, drive: 2.5 });
       r.sub(0, k.j(150, 0.08), 70, 0.07, 0.7);
       r.tone({ t: 0, dur: 0.05, f: [k.j(420, 0.1), 180], type: 'triangle', gain: 0.25 });
-      r.click(0.035, 0.12, 5000, 0.002); // bolt cycle tick
+      r.click(0.035, 0.05, 3000, 0.002); // bolt cycle tick (kept soft: sustained-fire fatigue)
     },
   },
   carbine_alt: {
@@ -120,9 +120,9 @@ export const GUN_SFX: SfxTable = {
     ...gun, dur: 0.3, level: -20, variants: 4, max: 2, gap: 0.07, pj: 0.03,
     build(k) {
       // one chunk of the held beam: 90 Hz buzz with harmonics through a moving band + crackle
-      k.tone({ t: 0, dur: 0.26, f: k.j(92, 0.04), type: 'sawtooth', drive: 5, bp: [k.j(1800), 2600], q: 1, gain: 0.35, a: 0.015, shape: 'sus' });
+      k.tone({ t: 0, dur: 0.26, f: k.j(92, 0.04), type: 'sawtooth', drive: 5, bp: [k.j(1800), 2600], q: 1, lp: 4500, gain: 0.35, a: 0.015, shape: 'sus' });
       k.tone({ t: 0, dur: 0.26, f: 184, type: 'square', lp: 900, gain: 0.08, a: 0.015, shape: 'sus' });
-      k.impulses({ t: 0, dur: 0.26, rate: 260, hp: 3000, gain: 0.35, grain: [0.2, 1], shape: 'flat' });
+      k.impulses({ t: 0, dur: 0.26, rate: 260, hp: 3000, lp: 7000, gain: 0.25, grain: [0.2, 1], shape: 'flat' });
     },
   },
   arc_mine: {

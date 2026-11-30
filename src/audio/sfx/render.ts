@@ -23,9 +23,9 @@ export async function renderSfx(id: string, def: SfxDef, variant: number, sr = 4
     for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= g;
     if (m.peak * g > SFX_CEILING) limitInPlace(ch, sr, SFX_CEILING);
   }
-  // true-peak guard: 4x Catmull-Rom estimate of inter-sample peaks, keep ≤ -1.2 dBTP
+  // true-peak guard: 4x Catmull-Rom estimate of inter-sample peaks, keep ≤ -1.9 (est.)
   const tp = truePeak(ch);
-  if (tp > dbToLin(-1.2)) { const s = dbToLin(-1.2) / tp; for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= s; }
+  if (tp > dbToLin(-1.9)) { const s = dbToLin(-1.9) / tp; for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= s; }
   // trim trailing silence (< -72 dBFS), 4 ms fade-out
   const thr = dbToLin(-72);
   let end = len;

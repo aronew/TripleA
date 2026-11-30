@@ -813,8 +813,8 @@ function hubDeckMaterial(tid: string, x: number, y: number, b: Col): Col {
       const u = ((x % 32) + 32) % 32, v = ((y % 32) + 32) % 32;
       if (u === 0 || v === 0) return K('ink', 2);
       const tread = ((x + 2 * y) % 6 === 0) || ((x - 2 * y) % 6 === 0 && (x + y) % 2 === 0);
-      const oil = vnoise(x, y, 20, 41) > 0.68;
-      if (oil) return tread ? K('ink', 2) : K('ink', 3);
+      const oil = vnoise(x, y, 9, 41) > 0.78 && hash2(x, y, 2) > 0.3;
+      if (oil) return tread ? K('ink', 3) : K('ink', 3);
       return tread ? K('steel', 0) : K('ink', 4);
     }
     case 'hub_armory': { // heavy grating over a dark sump, ember spill under the forge side

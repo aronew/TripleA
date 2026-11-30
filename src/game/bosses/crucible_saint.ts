@@ -85,9 +85,9 @@ export class CrucibleSaint extends Enemy {
       const k = Math.floor(t / SAINT.volleyGapMs);
       if (k >= SAINT.volleyWaves || (e as CrucibleSaint).combo === k + 1) return;
       (e as CrucibleSaint).combo = k + 1;
-      // waves alternate by half a step: the lane you stood in closes, the one beside it opens
-      const off = (k % 2) * SAINT.volleyStep * 0.5;
-      volley(w, e, e.x, e.y - 24, fanAngles(e.aimA + off, SAINT.volleyN, SAINT.volleyStep), BULLET_SPEED.mid, e.dmg(10));
+      // critique r1: alternating half-step waves put a dodger back into an un-telegraphed lane. All waves now repeat the
+      // telegraphed lanes exactly: stand in a gap, or dash through one wave and settle in a gap.
+      volley(w, e, e.x, e.y - 24, fanAngles(e.aimA, SAINT.volleyN, SAINT.volleyStep), BULLET_SPEED.mid, e.dmg(10));
     },
   };
   readonly spiral: EnemyAttack = {

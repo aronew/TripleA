@@ -292,7 +292,7 @@ export class SettingsScreen extends Screen<{ device?: Device } | null> {
     screenChrome(ctx, 'SETTINGS', k);
     const x = 96, y = 44, w = 448;
     this.tabRects = tabs(ctx, x, y, TABS, this.tab).rects;
-    const ph = 244;
+    const ph = Math.min(244, Math.max(110, this.rows().length * 16 + 34));
     const c = panel(ctx, x, y + 15, w, ph, { shadow: true, cut: 3 });
     const rows = this.rows();
     const rh = 16;
@@ -310,7 +310,7 @@ export class SettingsScreen extends Screen<{ device?: Device } | null> {
       const label = row.kind === 'bind' ? ACTION_LABEL[row.action] : row.kind === 'reset' ? 'Reset to Defaults' : row.label;
       listRow(ctx, r.x, r.y, r.w, r.h, label, { focused: f, ft: this.list.focusT, color: row.kind === 'reset' ? R.ember[5] : undefined });
       const vx = r.x + r.w - 140, vy = r.y + 3;
-      if (row.kind === 'slider') { slider(ctx, vx + 8, vy, 104, row.get(), f, this.t); drawText(ctx, `${Math.round(row.get() * 100)}%`, r.x + r.w - 6, vy, { align: 'right', color: f ? R.bone[5] : R.bone[3] }); }
+      if (row.kind === 'slider') { slider(ctx, vx - 4, vy, 104, row.get(), f, this.t); drawText(ctx, `${Math.round(row.get() * 100)}%`, r.x + r.w - 6, vy, { align: 'right', color: f ? R.bone[5] : R.bone[3] }); }
       else if (row.kind === 'toggle') toggle(ctx, r.x + r.w - 38, vy - 1, row.get(), f);
       else if (row.kind === 'pick') picker(ctx, r.x + r.w - 60, vy, 52, row.options[row.get()], f);
       else if (row.kind === 'bind') {

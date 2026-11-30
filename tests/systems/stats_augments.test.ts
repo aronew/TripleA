@@ -127,7 +127,7 @@ describe('augments', () => {
   });
   it('reroll consumes a charge and avoids the previous offer', () => {
     const rng = createRng(4);
-    const p = presentOffer({ augments: [], rerolls: 1 }, rng);
+    const p = presentOffer({ augments: [], rerolls: 1 } as { augments: { id: string; level: number }[]; rerolls: number; lastOffer?: string[] }, rng);
     const r = rerollAugments(p.run, rng)!;
     expect(r.run.rerolls).toBe(0);
     for (const o of r.offers) expect(p.run.lastOffer).not.toContain(o.augmentId);

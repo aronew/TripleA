@@ -17,8 +17,8 @@ import {
 } from './lib';
 
 const W = 64, OX = 32, OY = 58;
-const IRON = R(['ink', 2], ['bone', 1], ['bone', 3]);       // foundry iron: scorched, warm (Ashkar, not player steel)       // dark armour plate
-const IRON_D = R(['ink', 1], ['bone', 1], ['bone', 3]);       // far-side / shadowed iron
+const IRON = R(['ink', 2], ['ember', 1], ['bone', 3]);       // foundry iron: scorched, warm (Ashkar, not player steel)       // dark armour plate
+const IRON_D = R(['ink', 1], ['ink', 3], ['bone', 1]);       // far-side / shadowed iron
 const BELLY = R(['ink', 1], ['ink', 3], ['ember', 0]);        // furnace barrel
 const HELM = R(['ember', 0], ['bone', 2], ['bone', 4]);
 const STACK = R(['ink', 1], ['ink', 3], ['ink', 5]);

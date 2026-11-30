@@ -34,7 +34,7 @@ const AMB: Record<string, AmbDef> = {
     ],
   },
   verge: {
-    gain: 1, hum: [[55, 0.03], [55.7, 0.03]],
+    gain: 2.4, hum: [[55, 0.03], [55.7, 0.03]],
     beds: [{ color: 'pink', type: 'bandpass', f: 400, q: 1.5, gain: 0.12, lfo: [0.04, 250] }, { color: 'white', type: 'bandpass', f: 2500, q: 4, gain: 0.02, lfo: [0.06, 1500] }],
     events: [
       { rate: 0.1, play: (k, t) => k.noise({ t, dur: 3, color: 'pink', bp: [300, 1200], q: 4, gain: 0.12, shape: 'swell' }) }, // void swell
@@ -44,14 +44,14 @@ const AMB: Record<string, AmbDef> = {
   ruins: { gain: 1, beds: [{ color: 'pink', type: 'bandpass', f: 600, q: 1, gain: 0.2, lfo: [0.06, 400] }], events: [{ rate: 0.2, play: (k, t) => k.impulses({ t, dur: 0.4, rate: 50, grain: [2, 6], lp: 1500, gain: 0.2 }) }] },
   title: { gain: 0.8, beds: [{ color: 'pink', type: 'bandpass', f: 500, q: 1.2, gain: 0.18, lfo: [0.05, 300] }], events: [] },
   hub: { gain: 1, hum: SHIP_HUM, beds: [{ color: 'brown', type: 'lowpass', f: 300, gain: 0.25 }, { color: 'pink', type: 'bandpass', f: 1800, q: 1, gain: 0.03 }], events: [crackle, machinery] },
-  lab: { gain: 1, hum: SHIP_HUM, beds: [{ color: 'pink', type: 'bandpass', f: 700, q: 0.7, gain: 0.08 }], events: [machinery, beep] },
-  bridge: { gain: 1, hum: [[60, 0.03], [120, 0.015]], beds: [{ color: 'pink', type: 'lowpass', f: 500, gain: 0.08 }], events: [beep, { rate: 0.15, play: (k, t) => k.tone({ t, dur: 0.3, f: [600, 900], type: 'triangle', gain: 0.03 }) }] },
+  lab: { gain: 1.5, hum: SHIP_HUM, beds: [{ color: 'pink', type: 'bandpass', f: 700, q: 0.7, gain: 0.08 }], events: [machinery, beep] },
+  bridge: { gain: 2.4, hum: [[60, 0.03], [120, 0.015]], beds: [{ color: 'pink', type: 'lowpass', f: 500, gain: 0.08 }], events: [beep, { rate: 0.15, play: (k, t) => k.tone({ t, dur: 0.3, f: [600, 900], type: 'triangle', gain: 0.03 }) }] },
   hangar: { gain: 1, hum: SHIP_HUM, beds: [{ color: 'brown', type: 'lowpass', f: 220, gain: 0.35, lfo: [0.05, 60] }, { color: 'white', type: 'bandpass', f: 900, q: 0.6, gain: 0.05 }], events: [machinery, hiss, { rate: 0.06, play: (k, t) => k.metal(t, k.r(120, 220), 1.6, 0.05) }] },
   forge: { gain: 1, hum: [[45, 0.03]], beds: [{ color: 'brown', type: 'lowpass', f: 200, gain: 0.3, lfo: [0.08, 60] }], events: [crackle, { rate: 0.35, play: (k, t) => { k.metal(t, k.r(600, 900), 0.9, 0.06); k.click(t, 0.2, 3000, 0.004); } }, hiss] },
-  engineering: { gain: 1, hum: [[50, 0.06], [100, 0.03], [200, 0.012], [87, 0.01]], beds: [{ color: 'pink', type: 'bandpass', f: 400, q: 1, gain: 0.15, lfo: [0.3, 80] }], events: [machinery, hiss, { rate: 0.3, play: (k, t) => k.impulses({ t, dur: 0.3, rate: 200, hp: 3000, gain: 0.12 }) }] },
-  quarters: { gain: 0.9, hum: [[50, 0.025]], beds: [{ color: 'brown', type: 'lowpass', f: 250, gain: 0.15 }], events: [crackle, { rate: 0.05, play: (k, t) => k.click(t, 0.1, 1500, 0.01) }] },
-  medbay: { gain: 0.9, hum: [[60, 0.02]], beds: [{ color: 'pink', type: 'highpass', f: 3000, gain: 0.02 }], events: [{ rate: 0.9, play: (k, t) => k.tone({ t, dur: 0.08, f: 1318.5, gain: 0.035 }) }, hiss] },
-  training: { gain: 1, hum: SHIP_HUM, beds: [{ color: 'pink', type: 'bandpass', f: 700, q: 0.7, gain: 0.08 }], events: [machinery, beep] },
+  engineering: { gain: 1.3, hum: [[50, 0.06], [100, 0.03], [200, 0.012], [87, 0.01]], beds: [{ color: 'pink', type: 'bandpass', f: 400, q: 1, gain: 0.15, lfo: [0.3, 80] }], events: [machinery, hiss, { rate: 0.3, play: (k, t) => k.impulses({ t, dur: 0.3, rate: 200, hp: 3000, gain: 0.12 }) }] },
+  quarters: { gain: 2.2, hum: [[50, 0.025]], beds: [{ color: 'brown', type: 'lowpass', f: 250, gain: 0.15 }], events: [crackle, { rate: 0.05, play: (k, t) => k.click(t, 0.1, 1500, 0.01) }] },
+  medbay: { gain: 2.6, hum: [[60, 0.02]], beds: [{ color: 'pink', type: 'highpass', f: 3000, gain: 0.02 }], events: [{ rate: 0.9, play: (k, t) => k.tone({ t, dur: 0.08, f: 1318.5, gain: 0.035 }) }, hiss] },
+  training: { gain: 1.5, hum: SHIP_HUM, beds: [{ color: 'pink', type: 'bandpass', f: 700, q: 0.7, gain: 0.08 }], events: [machinery, beep] },
 };
 
 export class AmbiencePlayer {

@@ -92,3 +92,49 @@ The engine has NOT yet applied my smear `frameMs` request; blade.ts is still at 
 - h3: the smear body is now one ramp step darker, with white (ember[7]) only on the outer leading edge. The dummy sits at +58 px and the ring is sampled right on release. Result (captures/hunter-vfx/h3_review.png): the thrust is a clear ember spear streak, the heavy is a full ember crescent with a hot edge, and the ring is a thick 360° ember band that breaks into streaks as it fades.
 - Lantern: it now always draws over the cloak it hangs outside of, so it shows in upSide/up. The hood's rim-light pixels are now steel[1], a cool rim, so the read no longer rests only on the mantle.
 - Harsh remaining: the ring's inner edge is a flat even band with no taper or hand-shaped wisps. The thrust is short and thin next to Hades-class lunges. The hood rim is only 3–4 px.
+
+# WAVE 2 — ROOK (Direction v2)
+
+## Layer / compositing format (engine contract)
+1. **Body + armour layer**: `getCharacterSheet('rook')` gives armour tier 0, plus `'rook@a1'` and `'rook@a2'`. `'hunter'` is an alias of `'rook'`.
+   Armour is baked into the body sheet per tier, so swapping tiers swaps the sheet name; all three sheets share identical keys, frame counts and timings.
+   The tiers are t0 (ceramic chest plate and knee plates), t1 (adds pauldrons with dark under-rims) and t2 (large layered pauldrons, ceramic bracers, a gorget and cyan trim pixels).
+   48×48, origin (24,42), facings down/downSide/side/upSide/up (side = right, mirror for left).
+2. **Gun layer**: `getGunSheet(arch, tier)` or `getCharacterSheet('gun_<arch>_t<0|1>')`, arch ∈ carbine|scatter|rail|launcher|arc.
+   Anims: `a<i>` hold, `f<i>` fire recoil (3 frames, 40/50/60 ms, `'active'` on f0), `c<i>` alt-charge loop, with i = `gunDirIndex(aim)` over 16 dirs.
+   Origin = the grip pivot. Draw it at feet + `ROOK_HAND_ANCHOR[facing]` (mirror x when the body is mirrored). Draw it BEHIND the body when `sin(aim) < -0.35`.
+   The muzzle is at pivot + dir × `GUN_MUZZLE[arch]`. Guns are natively rasterised per angle, never rotated, and flipped across their axis when aiming left so they are never upside-down. Tier 1 adds attachments and a brighter core.
+3. Order: shadow (baked in the body) → gun if aiming up → body → gun otherwise → muzzle flash (VFX).
+
+## Rook anim keys (all facings)
+idle 4 (loop) · run 8 ('step' on f0, f4) · **aim** 4 (loop, gun-hold pose) · **aim_run** 8 · **backpedal** 8 · **strafeR** 8 · **strafeL** 8 · dash 4 · hit 3 · death 10 (held) · spawn 8 ·
+**fire** 3 (active f0) · **alt** 4 (active f1) · **ability** 6 (Ash Core, active f2) · **vent** 6 (active f1 = start the vent_steam VFX) · `blade.light1/2/3, heavyCharge, heavy, special, idle, run, dash, hit` (Breaker melee) · **melee** = blade.light1.
+The Ash Core light is at `ROOK_CORE_OFFSET[facing]`.
+
+## Wave-2 VFX names (all 'play'/'side' unless noted)
+`muzzle_carbine|scatter|rail|launcher|arc` (16 dirs as `a<i>`, 3 frames 30/35/45 ms, origin = muzzle) · `proj_bullet`, `proj_pellet`, `proj_slug`, `proj_grenade` (4-frame spin), `rail_beam` and `arc_beam` (16 px tileable segments facing +x: repeat along the beam), `arc_chain`, `shell_casing` (4-frame tumble) — these face +x and are small, so rotate them in the low-res target ·
+`scorch` (decal) · `explosion_small` (6 frames) · `explosion_large` (8 frames) · `vent_steam` (6 frames, origin at the gun) · `core_burst` (7 frames, active f1) · `afterimage_fire` (3-frame cyan dash-through-fire ghost).
+Wave-1 names are unchanged: sparks, dust, death_burst, smears, ember wave, slag glob, spawn_portal.
+
+## NPCs
+`npc_maren`, `npc_cinder`, `npc_ilo`, `npc_okoro`, `npc_juno`, `npc_survivor_a|b|c`: idle 4 frames + talk 4 frames (mouth flaps, gesture), facings down and side. Same rig and style recipe as Rook.
+Gallery: `/gallery/characters.html?section=npcs`, `?section=guns`, `?sheet=rook@a2`.
+
+## Wave-2 critique rounds
+- Rook R1 (gallery, 5 facings × 3 tiers, w2_tiers.png): a knee-length cloak made a red blob in side and up, there was too much bright crimson[3] (close to enemy intent), the cowl hid the core and chest plate, and the pauldrons were shapeless blobs.
+  Fixed with a waist-length cloak, crimson[2]-dominant thresholds, a shorter cowl, and flat pauldrons with a dark rim (w3_tiers.png).
+- Rook R2 (IN GAME, w8_crowd.png + w8_side_by_side.png vs Eastward): the crimson and pale mask pop on the blue floor and against the brown/ember enemies. The lower body read as dark noise next to Eastward's clean light clothing blocks.
+  Fixed with lighter armour and trouser planes and ceramic knee plates on all tiers (w9_side_by_side.png).
+- Rook R3 (IN GAME movement, w10_*): the read holds while moving and dashing. Rook is still smaller on screen than Eastward characters (head about 35 % of the body vs about 50 %), with less facial and clothing detail.
+- Guns R1 (gallery, w4_guns.png): 16 angles are clean and upright, with distinct silhouettes. Tier 1 differences were too subtle, so the tier-1 core now burns brighter at rest.
+- VFX R1 (w5_vfx): muzzle flashes were tiny and blocky, arc_beam was a crude step function, the explosion was a flat disc followed by a noisy donut, and the steam read as rocks.
+  VFX R2 (w6_vfx): the explosion is rebuilt from clustered puffs (flash with spikes → billowing fireball → rising smoke), the lightning jitter is finer, the flashes are 1.5× larger with white cores, and the steam is lighter with highlights.
+
+## Honest status / open issues
+- **The engine has NOT integrated the gun layer yet.** player.ts still uses 'hunter' + blade anims, so the gun, aim, strafe, fire, alt, ability and vent anims and the gun VFX were verified in the gallery only, not in game. This is the next blocking integration request.
+- Rook's crimson sits close in hue to the pink enemy telegraph sector. Value and motion separate them, but a critic should check.
+- Juno's ember-orange jumpsuit is saturated. The NPCs were judged in the gallery only (one round).
+- Guns are rect-built: silhouettes read, but they lack hand-placed detail such as bevels, vents and decals compared with Dreadhunter's guns.
+
+## Integration requests (wave 2)
+- **Engine:** composite the Rook layers as described above. Use 'rook@a<tier>' from the equipped armour, the gun overlay from the equipped gun's archetype and tier, aim/aim_run/backpedal/strafe while firing, and fire/alt/ability/vent anims with muzzle_* + proj_* + shell_casing VFX.

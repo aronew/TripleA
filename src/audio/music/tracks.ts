@@ -78,7 +78,7 @@ const K = (root: number, mode: keyof typeof MODES): Key => ({ root, mode: MODES[
 export const TRACKS: Record<string, TrackDef> = {
   // ---------------------------------------------------------------- title: sparse, haunting
   title: {
-    id: 'title', bpm: 54, key: K(62, 'aeolian'), prog: [0, 5, 3, 4], chordBars: 2, gain: 1.0, loop: true, seed: 1,
+    id: 'title', bpm: 54, key: K(62, 'aeolian'), prog: [0, 5, 3, 4], chordBars: 2, gain: 0.68, loop: true, seed: 1,
     layers: [
       { name: 'drone', gain: 0.9, send: 0.5, bar: (c) => (every(c, 4) ? [{ s: 0, d: c.spb * 4, m: 38, v: 1, i: 'drone', o: { bright: 0.25, attack: 3, release: 3 } }] : []) },
       { name: 'choir', gain: 0.85, send: 0.8, bar: (c) => (every(c, 2) ? sus(c, c.chord.map((m) => m - 12), 'choir', 2, 0.8, { vowel: 'o' }) : []) },
@@ -88,7 +88,7 @@ export const TRACKS: Record<string, TrackDef> = {
   },
   // ---------------------------------------------------------------- hub: The Last Ember (ship), warm + melancholic
   hub: {
-    id: 'hub', bpm: 72, key: K(62, 'dorian'), prog: [0, 2, 6, 3], chordBars: 2, gain: 1.0, loop: true, seed: 2,
+    id: 'hub', bpm: 72, key: K(62, 'dorian'), prog: [0, 2, 6, 3], chordBars: 2, gain: 0.62, loop: true, seed: 2,
     layers: [
       { name: 'pad', gain: 0.75, send: 0.45, bar: (c) => (every(c, 2) ? sus(c, c.chord.map((m) => m - 12), 'pad', 2, 0.8, { bright: 0.3 }) : []) },
       { name: 'bass', gain: 0.7, bar: (c) => [{ s: 0, d: c.spb, m: root(c, -2), v: 0.8, i: 'subbass' }] },
@@ -100,7 +100,7 @@ export const TRACKS: Record<string, TrackDef> = {
   },
   // ---------------------------------------------------------------- lab / training deck: minimal pulse
   lab: {
-    id: 'lab', bpm: 112, key: K(64, 'aeolian'), prog: [0, 0, 5, 6], chordBars: 2, gain: 1.0, loop: true, seed: 3,
+    id: 'lab', bpm: 112, key: K(64, 'aeolian'), prog: [0, 0, 5, 6], chordBars: 2, gain: 1.6, loop: true, seed: 3,
     layers: [
       { name: 'pulse', gain: 0.6, send: 0.1, bar: (c) => Array.from({ length: 8 }, (_, n) => ({ s: n * 2, d: 1.5, m: root(c, -2) + (n % 4 === 3 ? 12 : 0), v: n % 2 ? 0.7 : 1, i: 'pulse' as InstName, o: { bright: 0.25 + 0.3 * c.rng() } })) },
       { name: 'ticks', gain: 0.4, bar: () => hits('x-o-x-o-x-o-x-oo', 'hat', 60, 0.6) },
@@ -126,7 +126,7 @@ export const TRACKS: Record<string, TrackDef> = {
   },
   // ---------------------------------------------------------------- Ulun: drowned archive, submerged
   ulun: {
-    id: 'ulun', bpm: 76, key: K(57, 'aeolian'), prog: [0, 3, 5, 4], chordBars: 2, gain: 1.0, loop: true, seed: 5,
+    id: 'ulun', bpm: 76, key: K(57, 'aeolian'), prog: [0, 3, 5, 4], chordBars: 2, gain: 0.55, loop: true, seed: 5,
     layers: [
       { name: 'chorus', gain: 0.8, send: 0.6, lp: 1500, bar: (c) => (every(c, 2) ? sus(c, c.chord, 'pad', 2, 0.9, { bright: 0.2, detune: 18 }) : []) },
       { name: 'sub', gain: 0.6, bar: (c) => (every(c, 2) ? [{ s: 0, d: c.spb * 2, m: root(c, -1), v: 0.8, i: 'subbass' as InstName }] : []) },
@@ -140,7 +140,7 @@ export const TRACKS: Record<string, TrackDef> = {
   },
   // ---------------------------------------------------------------- Verge: vast crimson necropolis
   verge: {
-    id: 'verge', bpm: 60, key: K(59, 'phrygian'), prog: [0, 1, 5, 0], chordBars: 2, gain: 1.0, loop: true, seed: 6,
+    id: 'verge', bpm: 60, key: K(59, 'phrygian'), prog: [0, 1, 5, 0], chordBars: 2, gain: 0.85, loop: true, seed: 6,
     layers: [
       { name: 'choir', gain: 0.8, send: 0.9, bar: (c) => (every(c, 2) ? sus(c, c.chord.map((m) => m - 12), 'choir', 2, 0.85, { vowel: 'a', detune: 25 }) : []) },
       { name: 'drone', gain: 0.7, send: 0.4, bar: (c) => (every(c, 4) ? [{ s: 0, d: c.spb * 4, m: 35, v: 1, i: 'drone' as InstName, o: { bright: 0.2 } }] : []) },
@@ -154,7 +154,7 @@ export const TRACKS: Record<string, TrackDef> = {
   },
   // ---------------------------------------------------------------- bosses
   boss_ashkar: {
-    id: 'boss_ashkar', bpm: 140, key: K(60, 'phrygian'), prog: [0, 0, 1, 0, 0, 0, 6, 1], chordBars: 1, gain: 1.0, loop: true, seed: 7,
+    id: 'boss_ashkar', bpm: 140, key: K(60, 'phrygian'), prog: [0, 0, 1, 0, 0, 0, 6, 1], chordBars: 1, gain: 0.95, loop: true, seed: 7,
     layers: [
       { name: 'drums', gain: 0.85, send: 0.12, bar: (c) => [...hits('x..x..x.x..x..x.', 'kick'), ...hits('....x.......x...', 'msnare'), ...hits('x.o.x.o.x.o.x.o.', 'hat', 60, 0.6), ...(c.bar % 4 === 3 ? hits('............xxxx', 'tom', 43, 0.8) : [])] },
       { name: 'gallop', gain: 0.6, bar: (c) => hits('x.xxx.xxx.xxx.xx', 'bass', root(c, -2), 0.9, { bright: 0.55 }, 0.9) },
@@ -166,7 +166,7 @@ export const TRACKS: Record<string, TrackDef> = {
     ],
   },
   boss_ulun: {
-    id: 'boss_ulun', bpm: 124, key: K(57, 'harmonicMinor'), prog: [0, 5, 3, 4], chordBars: 2, gain: 1.0, loop: true, seed: 8,
+    id: 'boss_ulun', bpm: 124, key: K(57, 'harmonicMinor'), prog: [0, 5, 3, 4], chordBars: 2, gain: 0.82, loop: true, seed: 8,
     layers: [
       { name: 'organ', gain: 0.6, send: 0.6, bar: (c) => (every(c, 2) ? sus(c, c.chord, 'organ', 2, 0.9) : []) },
       { name: 'drums', gain: 0.8, send: 0.2, bar: () => [...hits('x.......x.......', 'kick'), ...hits('x..x..x.x..x..x.', 'tom', 38, 0.7)] },
@@ -179,7 +179,7 @@ export const TRACKS: Record<string, TrackDef> = {
     ],
   },
   boss_verge: {
-    id: 'boss_verge', bpm: 150, key: K(59, 'phrygian'), prog: [0, 0, 1, 1, 5, 5, 6, 1], chordBars: 1, gain: 1.0, loop: true, seed: 9,
+    id: 'boss_verge', bpm: 150, key: K(59, 'phrygian'), prog: [0, 0, 1, 1, 5, 5, 6, 1], chordBars: 1, gain: 0.8, loop: true, seed: 9,
     layers: [
       { name: 'harpsi', gain: 0.5, send: 0.3, bar: (c) => arp(c, [0, 1, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 2, 3, 4, 5], 1, 'harpsi', 0, 0.7, 0.9) },
       { name: 'taiko', gain: 0.8, send: 0.3, bar: () => [...hits('x..x..x...x.x...', 'taiko', 38), ...hits('o.o.o.o.o.o.o.o.', 'hat', 60, 0.5)] },
@@ -192,7 +192,7 @@ export const TRACKS: Record<string, TrackDef> = {
   },
   // ---------------------------------------------------------------- stings
   death: {
-    id: 'death', bpm: 66, key: K(62, 'aeolian'), prog: [0], chordBars: 4, gain: 1.0, loop: false, lengthBars: 2, seed: 10,
+    id: 'death', bpm: 66, key: K(62, 'aeolian'), prog: [0], chordBars: 4, gain: 0.85, loop: false, lengthBars: 2, seed: 10,
     layers: [
       { name: 'boom', gain: 0.8, send: 0.6, bar: (c) => (c.bar === 0 ? [{ s: 0, d: 16, m: 26, v: 1, i: 'boom' }] : []) },
       { name: 'cluster', gain: 0.6, send: 0.8, bar: (c) => (c.bar === 0 ? sus(c, [50, 53, 57, 58], 'pad', 2, 0.8, { bright: 0.2, attack: 0.4, release: 3 }) : []) },
@@ -200,7 +200,7 @@ export const TRACKS: Record<string, TrackDef> = {
     ],
   },
   victory: {
-    id: 'victory', bpm: 92, key: K(62, 'ionian'), prog: [0, 3, 4, 0], chordBars: 1, gain: 1.0, loop: false, lengthBars: 4, seed: 11,
+    id: 'victory', bpm: 92, key: K(62, 'ionian'), prog: [0, 3, 4, 0], chordBars: 1, gain: 0.95, loop: false, lengthBars: 4, seed: 11,
     layers: [
       { name: 'rise', gain: 0.55, send: 0.4, bar: (c) => (c.bar === 0 ? Array.from({ length: 16 }, (_, n) => ({ s: n, d: 3, m: deg(c.key, n - 7), v: 0.6 + n * 0.02, i: 'harp' as InstName })) : []) },
       { name: 'drum', gain: 0.6, send: 0.5, bar: (c) => (c.bar === 0 || c.bar === 3 ? [{ s: 0, d: 4, m: 38, v: 1, i: 'taiko' as InstName }] : []) },

@@ -169,6 +169,9 @@ export class World {
     for (let i = 0; i < L; i++) this.particle(x + ca * i, y + sa * i, ca * 30, sa * 30, 0.05, i < 2 ? 0xffffff : size === 'arc' ? 0xa6f0f7 : 0xffe1a0, i < L / 2 ? 2 : 1, { drag: 0 });
     if (size !== 'small') for (const s of [-1, 1]) for (let i = 1; i < 4; i++) this.particle(x + ca * 2 - sa * i * s, y + sa * 2 + ca * i * s, 0, 0, 0.04, 0xffe1a0, 1, { drag: 0 });
     this.flashes.push({ x, y, t: 0.05, r: size === 'big' ? 60 : 40, c: size === 'arc' ? core : 0xffd08a });
+    // bright 2-frame star at the muzzle so every shot reads in stills
+    const st = size === 'big' ? [projSprite('spark', 0, 0), projSprite('spark', 0, 1)] : [projSprite('spark', 0, 1), projSprite('spark', 0, 2)];
+    this.fx.push({ b: st, x: x + ca * 2, y: y + sa * 2, t: 0, frameMs: 28, layer: Layer.Over, glow: true, sortY: y });
   }
   flashes: Array<{ x: number; y: number; t: number; r: number; c: number }> = [];
   /** bullet impact: spark streaks back along the shot + a small ground decal */

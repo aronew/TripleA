@@ -19,7 +19,7 @@ import {
 } from './lib';
 
 const W = 64, OX = 32, OY = 58;
-const IRON = R(['ink', 2], ['bone', 1], ['bone', 3]);
+const IRON = R(['ink', 2], ['ember', 1], ['bone', 3]);
 const IRON_D = R(['ink', 1], ['ink', 3], ['ember', 0]);
 const SHIELD = R(['ink', 2], ['bone', 1], ['bone', 3]);
 const CLOTH = R(['ink', 1], ['ink', 3], ['bone', 1]);

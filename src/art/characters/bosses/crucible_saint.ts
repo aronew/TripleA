@@ -16,9 +16,9 @@ import {
 } from '../enemies/lib';
 
 const W = 160, OX = 80, OY = 150;
-const IRON = R(['ink', 2], ['bone', 1], ['bone', 3]);
+const IRON = R(['ink', 2], ['ember', 1], ['bone', 3]);
 const IRON_D = R(['ink', 1], ['ink', 3], ['ember', 0]);
-const ROBE = R(['ink', 1], ['ink', 3], ['bone', 1]);
+const ROBE = R(['ink', 2], ['bone', 0], ['bone', 2]);
 const GILT = R(['ember', 1], ['ember', 3], ['ember', 5]);       // tarnished brass trim
 const BASALT = R(['ink', 1], ['ember', 0], ['ember', 2]);
 
@@ -99,6 +99,12 @@ function drawSaint(p: Pose): Frame {
     });
     if (li > 0) for (let x = -wb + 2; x < wb - 2; x++) { const xx = Math.round(tx + x), y = Math.round(y1); if ((x * 7 + li * 3) % 9 < 6 && f.a.isSet(xx, y)) f.glow(xx, y, heat(0.45 + p.p2 * 0.35 + (x % 3 === 0 ? 0.15 : 0))[1]); }
   });
+  // glowing vent slots on each lame + verdigris patina (hue variation)
+  LAMES.forEach(([y0, y1, wb], li) => {
+    const yc = Math.round((y0 + y1) / 2 + ty * 0.3);
+    for (let v = -2; v <= 2; v++) { const xc = Math.round(tx + v * wb * 0.36 + (li % 2) * 4); for (let k = 0; k < 3; k++) if (f.a.isSet(xc + k, yc)) f.glow(xc + k, yc, heat(0.55 + p.p2 * 0.3 - (k === 1 ? 0 : 0.2))[1]); }
+    for (let k = 0; k < 14; k++) { const x = Math.round(tx - wb + 4 + ((k * 37 + li * 11) % (wb * 2 - 8))), y = Math.round(y0 + 2 + ((k * 13) % Math.max(2, y1 - y0 - 4)) + ty * 0.3); if (f.a.isSet(x, y) && !f.e.isSet(x, y)) { f.a.px(x, y, K('teal', 2)); if (f.a.isSet(x + 1, y) && !f.e.isSet(x + 1, y)) f.a.px(x + 1, y, K('teal', 1)); } }
+  });
   f.part((Lh) => { for (let x = -39; x < 39; x += 5) sPoly(Lh, [[tx + x, OY - 3], [tx + x + 4, OY - 3], [tx + x + 2, OY]], R(['ink', 1], ['ink', 3], ['ember', 0])); });
   // ---------------- torso (cuirass) + core ribs
   const [cx, cy] = S(80, 74);
@@ -131,7 +137,7 @@ function drawSaint(p: Pose): Frame {
   // hanging reliquary chains with ember lamps from the belt (break up the robe plane)
   for (const [cxo, len] of [[-16, 18], [0, 26], [14, 14]] as Array<[number, number]>) {
     const [x0, y0] = S(80 + cxo, 98);
-    f.part((Lc) => { for (let k = 0; k < len; k++) Lc.px(Math.round(x0 + Math.sin(k * 0.3) * 0.6), Math.round(y0 + k), k % 2 ? K('steel', 1) : K('steel', 2)); sEllipse(Lc, x0, y0 + len + 2, 2.5, 3, R(['ink', 1], ['bone', 1], ['bone', 3])); });
+    f.part((Lc) => { for (let k = 0; k < len; k++) { const xx = Math.round(x0 + Math.sin(k * 0.3) * 0.6); Lc.px(xx, Math.round(y0 + k), k % 3 === 0 ? K('bone', 4) : K('steel', 2)); if (k % 3 === 0) Lc.px(xx + 1, Math.round(y0 + k), K('steel', 1)); } sEllipse(Lc, x0, y0 + len + 2, 2.5, 3, R(['ink', 1], ['bone', 1], ['bone', 3])); });
     f.glow(Math.round(x0), Math.round(y0 + len + 2), heat(p.melt)[1]);
   }
   // shoulder finials (spiked)
@@ -150,6 +156,13 @@ function drawSaint(p: Pose): Frame {
   else for (let y = 18; y < 34; y += 3) f.glow(Math.round(hx), Math.round(y + ty), heat(0.4)[1]);
   const [, ve] = intent(p.visor);
   for (let i = 0; i < 7; i++) f.glow(Math.round(hx - 3 + i), Math.round(hy), ve);
+  // circuit traces on the cuirass (dim cyan enemy tech) + ember rivet lights
+  for (const [ax, ay, bx2, by2] of [[62, 70, 70, 70], [70, 70, 70, 64], [90, 70, 98, 70], [90, 70, 90, 86], [66, 86, 74, 86]] as Array<[number, number, number, number]>) {
+    const [x0, y0] = S(ax, ay), [x1, y1] = S(bx2, by2);
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let k = 0; k <= n; k++) { const x = Math.round(lerp(x0, x1, k / n)), y = Math.round(lerp(y0, y1, k / n)); if (torso.isSet(x, y) && !f.e.isSet(x, y)) f.glow(x, y, k % 4 === 0 ? K('cyan', 1) : K('cyan', 0)); }
+  }
+  for (const [rx, ry] of [[61, 60], [99, 60], [66, 92], [94, 92], [80, 54]] as Pt[]) { const [x, y] = S(rx, ry); f.glow(Math.round(x), Math.round(y), heat(0.7)[1]); }
   // ---------------- near pauldron
   f.part((L) => { const [x, y] = S(101, 58); sEllipse(L, x, y, 10, 8, IRON, { bias: 0.1 }); sPoly(L, [[x - 9, y + 5], [x + 10, y + 5], [x + 9, y + 8], [x - 8, y + 8]], GILT); });
   // ---------------- near arm + hammer sceptre

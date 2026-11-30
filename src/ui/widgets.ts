@@ -593,7 +593,6 @@ export function itemCard(ctx: Ctx2D | null, item: ItemView, x: number, y: number
       fill(c, px, lvY + 2 * s, 4, 3, i < item.level ? R.ember[4] : R.ink[4]);
       if (i < item.level) hline(c, px, lvY + 2 * s, 4, R.ember[6]);
     }
-    drawText(c, 'UPGRADE', x + w - pad, lvY, { color: R.steel[2], align: 'right', scale: s, tracking: 1 });
   });
   cy += lh + 2;
   // stats with comparison
@@ -631,7 +630,7 @@ export function itemCard(ctx: Ctx2D | null, item: ItemView, x: number, y: number
     ops.push((c) => divider(c, x + pad, my, inner, R.ink[5]));
     cy += 4;
     for (const m of item.mods) {
-      const lines = wrapText(m.text, inner - 10, 'body', s);
+      const lines = wrapText(m.text, inner - (m.tier ? 22 : 10), 'body', s);
       const ly = cy;
       ops.push((c) => {
         if (m.path) drawIcon(c, (`status.${m.path === 'cinder' ? 'burn' : m.path === 'arc' ? 'shock' : m.path === 'rend' ? 'rend' : m.path === 'gravity' ? 'slow' : 'burn'}`) as IconId, x + pad - 1, ly - 1, m.path === 'bulwark' ? { mono: R.steel[4] } : {});

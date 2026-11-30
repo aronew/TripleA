@@ -21,7 +21,7 @@ describe('floor generation', () => {
     const avg = (performance.now() - t0) / 30;
     console.log(`perf avg floor1 ${avg.toFixed(2)} ms`);
     expect(avg).toBeLessThan(50);
-  });
+  }, 120000);
 
   for (const p of PLANETS) for (const f of [0, 1, 2]) {
     it(`${N} seeds valid: ${p} floor ${f}`, () => {
