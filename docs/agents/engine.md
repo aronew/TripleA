@@ -75,3 +75,36 @@ hitboxes = smear outer radius + ~2 px (light 31, thrust capsule →35 r7, heavy 
 - env-art: merge contiguous wall uppers into fewer/larger UpperSprites (perf on software GL); provide lab lights in MapLayers.lights.
 - hunter-vfx: optional `smear_<weapon>_<move>` naming for wave-2 weapons; a 'perfect_dodge' flash sheet would help.
 - systems: hook `computeStats()` into `player.stats` (currently `defaultStats()` in src/game/stats.ts) and `world.triggers.set(augmentEffects)`.
+
+
+# WAVE 2 — Twin-stick (Direction v2)
+## Controls (engine action map, src/engine/input.ts)
+fire LMB / RT (hold) · alt RMB / LT · dash Space / A · core (Ash Core ability = Sabre special/Ember Wave) Q / RB · melee Breaker F / B
+(Sabre combo; HOLD F through light1 rolls into the charged heavy) · vent R / X · interact E / Y · lab: 1–5 guns, F1 panel, F2 hitboxes.
+UI settings keymap names map: light→fire, heavy→alt, special→core. Aim: mouse world pos (player-relative) or right stick.
+
+## Gun framework (src/game/guns/)
+- `types.ts` FireDef/GunDef (modes auto|semi|burst|charge|beam|lob|remote|mine; rate, dmg, speed, bloom, heat, recoil, kick, hitstop, tracer, shells, muzzle).
+- `defs.ts` CARBINE, SCATTER, RAIL, LAUNCHER, ARC + `GUNS`, `GUN_ORDER`.
+- `gun.ts` GunRuntime: heat (heatMax × stats.heatCapacity/100, cooling coolRate × stats.coolRate/35 after coolDelay), overheat → forced
+  vent (1.25× long), active vent R (bar; R again in `sweet` = perfect vent: heat 0 + damage buff + trigger 'perfectVent'; miss = 1.35× longer),
+  bloom (× stats.spread), fire rate (× stats.fireRate), projectile speed (× stats.projectileSpeed), pierce (+ stats.pierce).
+  Fires triggers 'overheat' / 'perfectVent'. Damage kinds: primary → lightMult, alt → heavyMult, core → specialMult, melee → meleeMult.
+- World feel helpers: `muzzleFlash` (hunter-vfx muzzle_<arch> sheet, fallback procedural), `ejectShell` (pooled, bounce + rest),
+  `impact` (sparks + ground decal), `scorch`, `beamFx`, `arcFx`, `explode` (explosion_small/large VFX + light). Projectiles are pooled
+  (`spawnProjectile` recycles dead ones). Player bullets render as tracers (kind 'bullet', fields tracer/color/width/z).
+- Dash i-frames pass through bullets (projectile continues); perfect dodge vs projectiles via `activeAt` at overlap.
+- Collision: `Cell.Low` now blocks projectiles ('shot') but not line of sight ('sight' mode); pits pass both.
+- Player: `setGun(id)`, `applyBuild(world, computeBuild(...))`, `setStats(stats)`, `armorTier` (rook@a<tier>), `gunTier`.
+
+## Rook rendering
+Body+armour sheet `rook` / `rook@a1` / `rook@a2`; gun layer `getGunSheet(arch, tier)` hold a<i>/fire f<i>/charge c<i> at
+`ROOK_HAND_ANCHOR[facing]`, behind the body when sin(aim) < −0.35; body anims aim / aim_run / backpedal / strafeR / strafeL while firing,
+vent during a vent, ability for the core move. Muzzle = hand anchor + aim × gun muzzleDist (matches GUN_MUZZLE).
+
+## Probes (wave 2)
+- `tools/engine-serve.sh` — (re)start the probe server on :5101 with HMR/watch off (other agents' edits can't reload pages mid-probe;
+  restart it after your own edits).
+- `tools/engine-guns.mjs [prefix] [ids]` — per gun: primary + alt at a target group, screenshots + heat/shots/damage.
+- `tools/engine-bullets.mjs` — 250 live projectiles + 10 enemies, fps + loadavg + step/render ms.
+- M1 probes: NOTE LMB is now fire; melee moved to F, so older critic probes that click LMB for the Sabre now test the carbine.

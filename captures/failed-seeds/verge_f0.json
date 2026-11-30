@@ -5,19 +5,49 @@
   "reason": "room count 13"
  },
  {
+  "seed": 16,
+  "derived": 4045068488,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 31,
+  "derived": 152280020,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 42,
+  "derived": 1704550066,
+  "reason": "room count 12"
+ },
+ {
+  "seed": 42,
+  "derived": 2937933861,
+  "reason": "room count 13"
+ },
+ {
   "seed": 56,
   "derived": 2971199976,
   "reason": "room count 13"
  },
  {
-  "seed": 58,
-  "derived": 3235391397,
-  "reason": "room 3 has only 0 spawns"
+  "seed": 67,
+  "derived": 1012677239,
+  "reason": "room count 13"
  },
  {
-  "seed": 66,
-  "derived": 4107962285,
-  "reason": "north wall too thin to void at 105,35"
+  "seed": 100,
+  "derived": 4095043895,
+  "reason": "room count 13"
+ },
+ {
+  "seed": 102,
+  "derived": 4125076331,
+  "reason": "room count 12"
+ },
+ {
+  "seed": 105,
+  "derived": 2358464409,
+  "reason": "room count 13"
  },
  {
   "seed": 106,
@@ -25,8 +55,8 @@
   "reason": "room count 13"
  },
  {
-  "seed": 128,
-  "derived": 2612359007,
-  "reason": "room count 13"
+  "seed": 140,
+  "derived": 3942884842,
+  "reason": "room count 12"
  }
 ]

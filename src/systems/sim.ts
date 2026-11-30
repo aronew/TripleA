@@ -15,7 +15,9 @@ import { newSave } from './save';
 import { CORE_NODES } from '../data/core';
 
 /** Death hazard per combat room by floor (0,1) and boss fight death chance at power 1, skill 1. */
-export const SIM_HAZARD = { room: [0.022, 0.034], elite: [0.05, 0.07], boss: 0.75 };
+export const SIM_HAZARD = { room: [0.04, 0.06], elite: [0.07, 0.1], boss: 1.15 };
+/** planet difficulty vs power (gear found on deeper planets is not auto-equipped by the sim) */
+export const SIM_PLANET_HAZARD: Record<PlanetId, number> = { ashkar: 1, ulun: 1.45, verge: 1.9 };
 export const SIM_ROOMS = { combat: 10, enemiesPerRoom: 7, elites: 2, chests: 2 };
 
 export interface SimRunLog {
@@ -32,7 +34,7 @@ function power(save: SaveData, run: { loadout: SaveData['loadout'] }): number {
 export function simulateRun(save0: SaveData, rng: Rng, planet: PlanetId, runIndex: number): { save: SaveData; log: SimRunLog } {
   let { save, run } = startRun(save0, { planet, seed: Math.floor(rng.next() * 1e9) });
   const skill = Math.min(1.8, 1 + 0.2 * save.progress.lifetime.runs);
-  const p = power(save, run) * skill;
+  const p = (power(save, run) * skill) / SIM_PLANET_HAZARD[planet];
   let loot = emptyLootState();
   let flasks = run.flasks;
   const ctx = (floor: number) => ({ planet, floor, unlocks: save.unlocks, ownedBlueprints: save.blueprints });

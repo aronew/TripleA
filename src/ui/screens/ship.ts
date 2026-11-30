@@ -93,7 +93,7 @@ export class StarChartScreen extends Screen<StarChartView> {
     for (let i = 0; i < 160; i++) fill(ctx, (i * 131) % SCREEN_W, (i * 71 + (i % 5) * 17) % SCREEN_H, 1, 1, i % 13 ? R.ink[3] : R.steel[1]);
     // holo grid
     for (let x = 0; x < 400; x += 20) for (let y = 40; y < 340; y += 2) if (y % 20 === 0 || x % 20 === 0) fill(ctx, x, y, 1, 1, R.ink[2]);
-    const cx = 200, cy = 190;
+    const cx = 186, cy = 186;
     // dead star
     for (let r = 14; r > 0; r--) { const col = r > 11 ? R.ember[1] : r > 8 ? R.ember[3] : r > 4 ? R.ember[5] : R.ember[7]; for (let a = 0; a < 360; a += 3) fill(ctx, Math.round(cx + Math.cos(a / 57.3) * r), Math.round(cy + Math.sin(a / 57.3) * r), 1, 1, col); }
     // orbits + Circuit gate links
@@ -104,7 +104,7 @@ export class StarChartScreen extends Screen<StarChartView> {
       for (let a = 0; a < 360; a += 1.2) {
         const ar = (a * Math.PI) / 180;
         if (Math.floor(a / 1.2) % (sel ? 2 : 4) !== 0) continue;
-        fill(ctx, Math.round(cx + Math.cos(ar) * o.a * k), Math.round(cy + Math.sin(ar) * o.b * k), 1, 1, sel ? R.teal[4] : R.steel[0]);
+        fill(ctx, Math.round(cx + Math.cos(ar) * o.a * k), Math.round(cy + Math.sin(ar) * o.b * k), 1, 1, sel ? R.teal[4] : R.steel[1]);
       }
       const ang = o.ph + t * 0.05;
       pos[p.id] = { x: Math.round(cx + Math.cos(ang) * o.a * k), y: Math.round(cy + Math.sin(ang) * o.b * k) };
@@ -144,7 +144,7 @@ export class StarChartScreen extends Screen<StarChartView> {
     const p = this.planet();
     const px = 404 + Math.round((1 - k) * 40);
     const ip = panel(ctx, px, 38, 228, 280, { title: p.name, titleRight: p.unlocked ? '' : 'LOCKED' });
-    if (p.unlocked) { drawText(ctx, 'THREAT', px + 228 - 46, 42, { align: 'right', color: R.steel[3], tracking: 1 }); for (let i = 0; i < 5; i++) diamond(ctx, px + 228 - 40 + i * 6, 45, i < p.threat ? R.crimson[4] : R.ink[4], 2); }
+    if (p.unlocked) { drawText(ctx, 'THREAT', px + 228 - 46, 42, { align: 'right', color: R.steel[3], tracking: 1 }); for (let i = 0; i < 5; i++) diamond(ctx, px + 228 - 40 + i * 6, 45, i < p.threat ? R.crimson[4] : R.ink[1], 2); }
     let y = ip.y;
     drawText(ctx, p.subtitle, ip.x, y, { color: R.ember[5] }); y += 13;
     sectionLabel(ctx, 'Gate warden', ip.x, y, ip.w); y += 10;
@@ -225,7 +225,8 @@ export class HangarScreen extends Screen<HangarView> {
 export function drawTree(ctx: Ctx2D, v: UpgradeTreeView, x: number, y: number, w: number, h: number, focusId: string | null, t: number, rects: Map<string, Rect>) {
   const cols = 5, tiers = Math.max(1, ...v.nodes.map((n) => n.tier + 1));
   const cw = w / cols, th = Math.min(72, (h - 30) / tiers);
-  const at = (n: HearthNode) => ({ x: Math.round(x + n.col * cw + cw / 2), y: Math.round(y + h - 14 - n.tier * th) });
+  const baseY = Math.round(y + h / 2 + ((tiers - 1) * th) / 2);
+  const at = (n: HearthNode) => ({ x: Math.round(x + n.col * cw + cw / 2), y: Math.round(baseY - n.tier * th) });
   const byId = new Map(v.nodes.map((n) => [n.id, n]));
   // reactor base glow
   const warm = v.warmth ?? 0.5;

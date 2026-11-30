@@ -138,3 +138,13 @@ Gallery: `/gallery/characters.html?section=npcs`, `?section=guns`, `?sheet=rook@
 
 ## Integration requests (wave 2)
 - **Engine:** composite the Rook layers as described above. Use 'rook@a<tier>' from the equipped armour, the gun overlay from the equipped gun's archetype and tier, aim/aim_run/backpedal/strafe while firing, and fire/alt/ability/vent anims with muzzle_* + proj_* + shell_casing VFX.
+
+## Wave-2 follow-up rounds
+- **Guns R2** (g2_guns_row.png): added panel seams every 4 px on charcoal bodies, vent slots on ceramic shrouds, and specular steel[4] ticks plus a steel[1] top bevel on metal and dark parts. The tiers now differ clearly.
+  Vs Dreadhunter: its in-play guns are tiny 3D meshes and it reads through big effects, so our pixel guns are more legible at play scale. The remaining gap is hand-placed decals and asymmetric bevel shapes.
+- **Rook vs telegraph hue (IN GAME, n_crimson_cmp.png before/after):** crimson[3] lit planes sat right next to the pink hatched enemy sector. The light tone is now rust ember[2] (hood, cowl, cloak). Rook still reads as a deep red hood but no longer competes with the pink telegraph.
+- **NPC R2:** Juno's jumpsuit was too saturated (ember[3] everywhere). It is now ember[1..2] with a bone[3] light tone and charcoal trousers.
+  Faces vs Eastward remain the main gap: Eastward heads are about 50 % of body height with expressive eyes and mouths, while ours are 8 px heads with 1 px eyes. That is a deliberate scale choice for 48 px frames, but a larger-head NPC variant would be the next step.
+- **Engine gun-layer verification (IN GAME, k1_fire1.png):** the engine now composites `rook@a<tier>` + `gun_<arch>_t<tier>` at ROOK_HAND_ANCHOR, plays muzzle_* and shell casings, and selects aim_run/backpedal/strafeR/strafeL/vent by aim-relative movement (player.ts:429–459).
+  Firing is verified on screen: gun in hand, cyan muzzle flash, cyan tracers. Strafe, backpedal and vent are wired in code, but my captures failed to frame Rook (the camera doesn't keep the player centred), so they are NOT yet visually verified in game. They are verified in the gallery only.
+- **Not done:** a usable Unsighted character crop comparison. The automatic crop missed the character, so it needs a manual crop region.

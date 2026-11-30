@@ -148,7 +148,7 @@ export class ForgeBrute extends Enemy {
       const b = e as ForgeBrute;
       // gap centred 60–100° off the player's line: never a free "stand still" gap
       b.gapA = e.aimA + (Math.random() < 0.5 ? -1 : 1) * (1.05 + Math.random() * 0.7);
-      return [{ kind: 'circle', x: e.x, y: e.y - 10, r: 16 }, ...laneTeles(e.x, e.y - 10, ringAngles(BURST_N, b.gapA, BURST_GAP), 44)];
+      return [{ kind: 'circle', x: e.x, y: e.y - 10, r: 16 }, ...laneTeles(e.x, e.y - 10, ringAngles(BURST_N, b.gapA, BURST_GAP), 64)];
     },
     onActive: (e, w) => { w.shake(0.15); volley(w, e, e.x, e.y - 10, ringAngles(BURST_N, (e as ForgeBrute).gapA, BURST_GAP), BULLET_SPEED.slow, e.dmg(10), 3.4); },
   };

@@ -23,6 +23,8 @@ export const SAINT = {
   spiralN: 20, spiralGap: 4, rainSpacing: 32, rainR: 14, rainCols: 7, rainRows: 5, rainWaveMs: 700,
   pourLen: 170, pourHalfW: 9, ventR: 22, ventRing: 120, maxAdds: 4,
 };
+/** chest crucible height above the feet (matches the baked sheet's chest core) */
+export const CORE_Y = 72;
 const P1 = ['slam', 'volley', 'pour', 'slam', 'summon', 'volley'];
 const P2 = ['rain', 'slam2', 'spiral', 'vents', 'pour2', 'summon'];
 
@@ -76,11 +78,11 @@ export class CrucibleSaint extends Enemy {
     };
   }
   readonly slam = this.mkSlam('slam', 850);
-  readonly slamFast = this.mkSlam('slam2', 650);
+  readonly slamFast = { ...this.mkSlam('slam2', 650), recovery: 500, cooldown: 300 };
   readonly volleyA: EnemyAttack = {
     id: 'volley', windup: 700, active: SAINT.volleyGapMs * SAINT.volleyWaves, recovery: 700, cooldown: 900, range: 999, tokenCost: 0,
     sfxWindup: 'enemy_windup', windupLight: 0xf5822a, trackUntil: 250,
-    tele: (e) => laneTeles(e.x, e.y - 24, fanAngles(e.aimA, SAINT.volleyN, SAINT.volleyStep), 56),
+    tele: (e) => laneTeles(e.x, e.y - 24, fanAngles(e.aimA, SAINT.volleyN, SAINT.volleyStep), 120, 2),
     onActiveStep: (e, w, t) => {
       const k = Math.floor(t / SAINT.volleyGapMs);
       if (k >= SAINT.volleyWaves || (e as CrucibleSaint).combo === k + 1) return;
@@ -93,7 +95,7 @@ export class CrucibleSaint extends Enemy {
   readonly spiral: EnemyAttack = {
     id: 'spiral', windup: 750, active: 900, recovery: 700, cooldown: 900, range: 999, tokenCost: 0,
     sfxWindup: 'enemy_windup_heavy', windupLight: 0xf5822a,
-    tele: (e) => { const s = e as CrucibleSaint; s.pourA = [e.aimA + Math.PI * (0.35 + Math.random() * 0.3) * (Math.random() < 0.5 ? 1 : -1)]; return [{ kind: 'circle', x: e.x, y: e.y - 24, r: 20 }, ...laneTeles(e.x, e.y - 24, ringAngles(SAINT.spiralN, s.pourA[0], SAINT.spiralGap), 50)]; },
+    tele: (e) => { const s = e as CrucibleSaint; s.pourA = [e.aimA + Math.PI * (0.35 + Math.random() * 0.3) * (Math.random() < 0.5 ? 1 : -1)]; return [{ kind: 'circle', x: e.x, y: e.y - 24, r: 20 }, ...laneTeles(e.x, e.y - 24, ringAngles(SAINT.spiralN, s.pourA[0], SAINT.spiralGap), 110, 2)]; },
     onActiveStep: (e, w, t) => {
       const s = e as CrucibleSaint, k = t < 450 ? 0 : 1;
       if (s.combo === k + 1) return; s.combo = k + 1;
@@ -253,7 +255,7 @@ export class CrucibleSaint extends Enemy {
   override draw(w: World, alpha: number) {
     super.draw(w, alpha);
     if (this.dead) return;
-    const x = this.ix(alpha), y = this.iy(alpha) - 34, R = w.renderer;
+    const x = this.ix(alpha), y = this.iy(alpha) - CORE_Y, R = w.renderer;
     // crucible core: dim ember while shut, white-hot pulsing + light while exposed (weak point)
     const ex = this.exposed, pulse = 0.5 + 0.5 * Math.sin(w.time * 14);
     R.drawRect(Math.round(x - 3), Math.round(y - 3), 6, 6, ex ? 0xfff1d0 : 0x7a2a1a, { layer: 2, glow: ex });

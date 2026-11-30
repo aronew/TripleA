@@ -1,12 +1,22 @@
 [
  {
-  "seed": 45,
-  "derived": 3304562046,
+  "seed": 44,
+  "derived": 2432390934,
   "reason": "room count 15"
  },
  {
   "seed": 46,
   "derived": 1226370662,
+  "reason": "room count 14"
+ },
+ {
+  "seed": 48,
+  "derived": 2796621509,
+  "reason": "room count 15"
+ },
+ {
+  "seed": 56,
+  "derived": 1501289389,
   "reason": "room count 15"
  },
  {
@@ -15,13 +25,23 @@
   "reason": "room count 15"
  },
  {
-  "seed": 60,
-  "derived": 1972040114,
-  "reason": "room count 14"
+  "seed": 58,
+  "derived": 3108298252,
+  "reason": "room count 15"
  },
  {
   "seed": 64,
   "derived": 2421168933,
+  "reason": "room count 14"
+ },
+ {
+  "seed": 74,
+  "derived": 1113478046,
+  "reason": "room count 15"
+ },
+ {
+  "seed": 84,
+  "derived": 3743003602,
   "reason": "room count 14"
  },
  {
@@ -30,23 +50,13 @@
   "reason": "room count 15"
  },
  {
-  "seed": 118,
-  "derived": 352865449,
-  "reason": "room count 14"
+  "seed": 113,
+  "derived": 821592177,
+  "reason": "room count 15"
  },
  {
-  "seed": 120,
-  "derived": 67640124,
-  "reason": "room count 13"
- },
- {
-  "seed": 134,
-  "derived": 1847886540,
-  "reason": "room count 13"
- },
- {
-  "seed": 155,
-  "derived": 3610553891,
+  "seed": 114,
+  "derived": 2883877975,
   "reason": "room count 14"
  }
 ]

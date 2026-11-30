@@ -392,7 +392,7 @@ const hub = make({
     return 0;
     })();
     if (d) return d;
-    return hubDeckMaterial(room.templateId, x, y, b);
+    return hubDeckMaterial(room.templateId, x, y, b, room);
   },
   voidPx(x, y) { return stars(x, y, 17, 0.02) || (fbm(x, y, 80, 2) > 0.7 ? dith(x, y, K('ink', 0), K('ink', 1), 0.4) : K('ink', 0)); },
   hazard: plasma,
@@ -490,6 +490,14 @@ const ashkar = make({
     else if (hash2(x, y, 3) < 0.05) c = darken(tone, 1);
     else if (hash2(x, y, 4) < 0.03) c = shade(tone, 1);
     if (s.id > 0.85 && crackAt(x, y, 9, Math.floor(s.id * 100))) c = K('ink', 1);
+    // Circuit traces: dead colony conduits inlaid in the basalt, right-angled runs on a 24 px lattice (rare zones)
+    if (vnoise(x, y, 90, 404) > 0.62) {
+      const cx = Math.floor(x / 24), cy = Math.floor(y / 24), lx = x - cx * 24, ly = y - cy * 24;
+      const hrz = hash2(cx, cy, 405) > 0.5, off = 6 + Math.floor(hash2(cx, cy, 406) * 12);
+      const on = hrz ? (ly === off && lx > 2) || (lx === 2 && Math.abs(ly - off) < 6) : (lx === off && ly > 2) || (ly === 2 && Math.abs(lx - off) < 6);
+      if (on) c = K('teal', 1);
+      if (on && hash2(cx, cy, 407) > 0.8 && ((hrz ? lx : ly) === 20)) c = K('teal', 3);
+    }
     const ash = vnoise(x, y, 30, 77);
     if (ash > 0.75 && hash2(x, y, 6) < (ash - 0.75) * 1.5) c = shade(c, 1);
     return c;
@@ -800,8 +808,17 @@ export const HUB = { state: 2 };
 
 
 /** Per-deck floor materials for The Last Ember (Eastward-style: each place has its own ground) */
-function hubDeckMaterial(tid: string, x: number, y: number, b: Col): Col {
+function hubDeckMaterial(tid: string, x: number, y: number, b: Col, room?: RoomInfo): Col {
   const wear = hash2(x, y, 31);
+  if (room && tid.startsWith('hub_') && tid !== 'hub_training') {
+    // threshold trim where a deck material meets corridor plating: dark seam + steel edge strip + dithered blend
+    const dx = Math.min(x - room.x * 16, (room.x + room.w) * 16 - 1 - x), dy = Math.min(y - room.y * 16, (room.y + room.h) * 16 - 1 - y);
+    const dd = Math.min(dx, dy);
+    if (dd === 0) return K('ink', 2);
+    if (dd === 1) return K('steel', 0);
+    if (dd === 2) return K('ink', 3);
+    if (dd < 6 && ((x + y) & 1) && dd - 2 < bayer(x, y) * 4) return b;
+  }
   switch (tid) {
     case 'hub_bridge': { // polished dark command tiles with a teal hairline grid
       const u = ((x % 16) + 16) % 16, v = ((y % 16) + 16) % 16;

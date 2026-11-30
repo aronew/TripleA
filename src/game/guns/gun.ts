@@ -268,7 +268,7 @@ export class GunRuntime {
     if (remote) {
       this.placed.push({ x: t.x, y: t.y, t: 0, armed: false, kind: 'remote', landT: L.flight, sx: m.x, sy: m.y });
     } else {
-      const tele = w.telegraph({ kind: 'circle', x: t.x, y: t.y, r: L.radius, dur: L.flight, scheme: 'player' });
+      const tele = w.telegraph({ kind: 'circle', x: t.x, y: t.y, r: L.radius, dur: L.flight, scheme: 'player', alpha: 0.55 });
       w.spawnProjectile({ team: 0, x: m.x, y: m.y, vx: 0, vy: 0, r: L.radius, life: L.flight + 0.1, kind: 'grenade', pierce: 0, source: p,
         info: { amount: 0, team: 0, weight: 'light' },
         lob: { sx: m.x, sy: m.y, tx: t.x, ty: t.y, dur: L.flight, t: 0, h: 34, tele },

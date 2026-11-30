@@ -11,14 +11,14 @@
   {
    "id": "slag_spitter",
    "lead": 8,
-   "dashAt": 17,
+   "dashAt": 15,
    "dmg": 8,
    "dmgThroughDash": 8
   },
   {
    "id": "slag_spitter",
    "lead": 16,
-   "dashAt": 24,
+   "dashAt": 25,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -32,7 +32,7 @@
   {
    "id": "slag_spitter",
    "lead": 32,
-   "dashAt": 40,
+   "dashAt": 39,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -46,7 +46,7 @@
   {
    "id": "slag_spitter",
    "lead": 64,
-   "dashAt": 72,
+   "dashAt": 74,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -54,15 +54,15 @@
    "id": "forge_brute",
    "lead": -1,
    "dashAt": null,
-   "dmg": 0,
+   "dmg": 10,
    "dmgThroughDash": null
   },
   {
    "id": "forge_brute",
    "lead": 8,
-   "dashAt": 18,
-   "dmg": 10,
-   "dmgThroughDash": 10
+   "dashAt": null,
+   "dmg": 0,
+   "dmgThroughDash": null
   },
   {
    "id": "forge_brute",
@@ -74,7 +74,7 @@
   {
    "id": "forge_brute",
    "lead": 24,
-   "dashAt": 33,
+   "dashAt": 34,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -88,7 +88,7 @@
   {
    "id": "forge_brute",
    "lead": 48,
-   "dashAt": 57,
+   "dashAt": 53,
    "dmg": 0,
    "dmgThroughDash": 0
   },
@@ -116,8 +116,8 @@
   {
    "id": "crucible_saint",
    "lead": 16,
-   "dashAt": 25,
-   "dmg": 0,
+   "dashAt": 24,
+   "dmg": 10,
    "dmgThroughDash": 0
   },
   {
@@ -125,14 +125,14 @@
    "lead": 24,
    "dashAt": 33,
    "dmg": 10,
-   "dmgThroughDash": 10
+   "dmgThroughDash": 0
   },
   {
    "id": "crucible_saint",
    "lead": 32,
    "dashAt": 39,
    "dmg": 10,
-   "dmgThroughDash": 10
+   "dmgThroughDash": 0
   },
   {
    "id": "crucible_saint",
@@ -146,7 +146,7 @@
    "lead": 64,
    "dashAt": 72,
    "dmg": 10,
-   "dmgThroughDash": 10
+   "dmgThroughDash": 0
   }
  ],
  "windup": [
@@ -158,7 +158,7 @@
   {
    "id": "forge_brute",
    "atk": "slam",
-   "windupToDamageMs": 700
+   "windupToDamageMs": 750
   },
   {
    "id": "censer_knight",
@@ -168,7 +168,7 @@
   {
    "id": "ember_mite",
    "atk": "boom",
-   "windupToDamageMs": 533
+   "windupToDamageMs": 500
   }
  ]
 }

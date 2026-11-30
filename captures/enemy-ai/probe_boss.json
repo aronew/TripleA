@@ -1,0 +1,51 @@
+{
+ "errors": [],
+ "boss": {
+  "log": [
+   "1.80 intro",
+   "4.18 p1",
+   "5.08 atk:slam",
+   "8.38 atk:volley",
+   "12.53 atk:pour",
+   "15.37 atk:slam",
+   "18.67 atk:summon",
+   "19.60 transition",
+   "21.40 p2",
+   "21.90 atk:rain",
+   "26.35 atk:slam2",
+   "29.45 atk:slam2",
+   "32.55 atk:spiral",
+   "35.87 atk:vents"
+  ],
+  "bar": {
+   "name": "The Crucible Saint",
+   "title": "Warden of the Ashkar Gate",
+   "hp": 1300,
+   "maxHp": 2600,
+   "phase": 2,
+   "phases": 2,
+   "thresholds": [
+    0.5
+   ],
+   "introT": 34.79999999999921
+  },
+  "adds": 2
+ },
+ "bossCaps": [
+  "boss_1_intro_spawn",
+  "boss_3_p1_slam",
+  "boss_4_p1_slam",
+  "boss_6_p1_volley",
+  "boss_7_p1_volley",
+  "boss_9_p1_pour",
+  "boss_10_p1_pour",
+  "boss_11_p1_slam",
+  "boss_13_p1_idle",
+  "boss_14_p1_summon",
+  "boss_transition",
+  "boss_16_p2_idle",
+  "boss_19_p2_rain",
+  "boss_20_p2_slam2"
+ ],
+ "bossWallS": 39.847
+}

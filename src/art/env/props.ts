@@ -351,12 +351,47 @@ const MAKERS: Record<string, Maker> = {
     return finish(g, e, 19, 39, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 }, lights: [L(0, -20, 64, 0x4fd2e6, 0.6, 0.05)] });
   },
   bunk(v, b, m) {
-    const g = new Buf(34, 34);
-    const fr = { ...m, top: K('steel', 1), hi: K('steel', 2), face: K('ink', 4), dark: K('ink', 2) };
-    box(g, 1, 20, 32, 4, 8, fr); box(g, 1, 4, 32, 4, 8, fr);
-    g.rect(3, 20, 28, 3, K('bone', 2)); g.rect(3, 4, 28, 3, v & 1 ? K('ink', 3) : K('crimson', 1)); g.rect(4, 20, 6, 2, K('bone', 4));
-    g.vline(1, 4, 31, K('steel', 2)); g.vline(32, 4, 31, K('ink', 2));
-    return finish(g, null, 17, 33, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 16, ry: 4 } });
+    // two-tier crew bunk, seen 3/4: mattress tops (lit), pillows, blanket folds, ladder, dark under-bunk gap
+    const g = new Buf(36, 40);
+    const frame = K('steel', 1), frameD = K('ink', 3);
+    const blanket = v & 1 ? K('teal', 2) : K('crimson', 1), blanketHi = v & 1 ? K('teal', 3) : K('crimson', 2);
+    const tier = (y0: number) => {
+      // mattress top
+      g.rect(3, y0, 30, 9, K('bone', 3)); g.hline(3, 32, y0, K('bone', 4));
+      g.rect(4, y0 + 1, 7, 5, K('bone', 5)); g.hline(4, 10, y0 + 6, K('bone', 2)); // pillow
+      g.rect(13, y0 + 1, 19, 8, blanket); g.hline(13, 31, y0 + 1, blanketHi); // blanket
+      g.line(14, y0 + 4, 30, y0 + 3, darken(blanket, 1)); g.line(14, y0 + 7, 30, y0 + 6, darken(blanket, 1)); // folds
+      // front rail + mattress side face
+      g.rect(3, y0 + 9, 30, 3, K('bone', 1)); g.hline(2, 33, y0 + 12, frame); g.hline(2, 33, y0 + 13, frameD);
+    };
+    tier(2); g.rect(3, 16, 30, 4, K('ink', 1)); // shadow gap beneath top bunk
+    tier(20); g.rect(3, 34, 30, 4, K('ink', 1));
+    g.vline(2, 1, 38, frame); g.vline(33, 1, 38, frameD); g.vline(1, 1, 38, K('steel', 2));
+    for (let y = 4; y < 36; y += 4) g.hline(34, 35, y, frame); g.vline(35, 2, 37, frameD); // ladder
+    if (v & 2) { g.rect(20, 23, 4, 3, K('ember', 3)); g.set(21, 23, K('ember', 5)); } // a mug left on the blanket
+    return finish(g, null, 18, 39, 2, 1, true, { shadow: { dx: 6, dy: -2, rx: 17, ry: 4 } });
+  },
+  clutter(v, b, m) {
+    // small hand-placed items (flat, ground): 0 toolbox 1 mug+plate 2 papers 3 bottles 4 deck stencil 5 cable coil 6 wrench+bolts 7 planter
+    const g = new Buf(16, 16), e = new Buf(16, 16);
+    switch (v & 7) {
+      case 0: g.rect(3, 6, 10, 6, K('ember', 2)); g.hline(3, 12, 6, K('ember', 4)); g.rect(6, 4, 4, 2, K('steel', 1)); g.hline(3, 12, 12, 2 as Col); break;
+      case 1: g.ellipse(6, 9, 4, 2, K('steel', 2)); g.ellipse(6, 9, 2, 1, K('steel', 3)); g.rect(10, 6, 3, 4, K('bone', 4)); g.set(13, 7, K('bone', 4)); g.set(11, 6, K('ink', 2)); break;
+      case 2: g.rect(2, 5, 7, 5, K('bone', 4)); g.rect(6, 7, 7, 5, K('bone', 3)); for (let y = 8; y < 11; y++) g.hline(7, 11, y + (y & 1 ? 0 : 0), y & 1 ? K('bone', 1) : K('bone', 3)); break;
+      case 3: for (const [x, c] of [[4, K('teal', 3)], [7, K('ember', 2)], [10, K('steel', 2)]] as Array<[number, Col]>) { g.rect(x, 5, 2, 7, c); g.set(x, 5, K('steel', 4)); g.set(x, 4, K('ink', 2)); } break;
+      case 4: { // painted deck stencil arrow + number
+        for (let i = 0; i < 6; i++) { g.set(2 + i, 8 - (i >> 1), K('bone', 2)); g.set(2 + i, 8 + (i >> 1), K('bone', 2)); }
+        g.hline(2, 12, 8, K('bone', 2)); g.rect(10, 3, 2, 3, K('bone', 2)); break;
+      }
+      case 5: for (let a = 0; a < 6.283; a += 0.05) for (const r of [5, 3.5]) g.set(8 + Math.cos(a) * r, 8 + Math.sin(a) * r * 0.6, r > 4 ? K('ink', 1) : K('ember', 1)); break;
+      case 6: g.line(3, 11, 11, 5, K('steel', 3)); g.line(3, 12, 11, 6, K('steel', 1)); g.ellipse(12, 5, 2, 2, K('steel', 2)); g.set(12, 5, K('ink', 2)); g.set(5, 4, K('steel', 2)); g.set(9, 12, K('steel', 2)); break;
+      case 7: { // hydroponic planter: the station's "plants" (teal growth under a cyan grow-strip)
+        g.rect(3, 8, 10, 5, K('steel', 0)); g.hline(3, 12, 8, K('steel', 2));
+        for (let i = 0; i < 9; i++) { const x = 4 + i, h = 2 + ((i * 7) % 4); g.vline(x, 8 - h, 7, i & 1 ? K('teal', 4) : K('teal', 5)); }
+        g.hline(4, 11, 12, K('cyan', 1)); e.hline(4, 11, 12, K('cyan', 0)); break;
+      }
+    }
+    return finish(g, e, 8, 12, 0, 0, false);
   },
   mess_table(v, b, m) {
     const g = new Buf(50, 26), e = new Buf(50, 26);
@@ -549,7 +584,7 @@ const ALIASES: Record<string, string> = { reliquary: 'tomb', obelisk: 'monolith'
 const COMMON = ['pillar', 'monolith', 'statue', 'brazier', 'console', 'crate', 'debris', 'vent', 'cables', 'banner', 'crystal', 'sarcophagus', 'chest_base', 'shrine'];
 const BIOME_EXTRA: Record<BiomeId, string[]> = {
   lab: ['ring_post', 'ring_rope', 'window', 'bulkhead_door', 'floor_lamp'],
-  hub: ['floor_lamp', 'dropship', 'nav_table', 'viewport', 'med_scanner', 'bunk', 'mess_table', 'cargo', 'salvage', 'lift', 'weapon_rack', 'hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
+  hub: ['floor_lamp', 'clutter', 'dropship', 'nav_table', 'viewport', 'med_scanner', 'bunk', 'mess_table', 'cargo', 'salvage', 'lift', 'weapon_rack', 'hearth_reactor', 'shop_counter', 'forge', 'anvil', 'star_chart', 'ring_post', 'ring_rope', 'bulkhead_door', 'window'],
   ashkar: ['crucible', 'circuit_gate', 'gate_core', 'salvage', 'cargo'],
   ulun: ['coral', 'data_stack', 'circuit_gate', 'gate_core'],
   verge: ['tomb', 'halo_fragment', 'circuit_gate', 'gate_core'],

@@ -11,6 +11,7 @@
  *                     [QUARTERS&MESS]-[ HANGAR ]-[TRAINING]
  * Corridors are 3 tiles wide; every deck has a 3-row north wall so its 32 px face + top reads fully.
  */
+import { hash2 } from '@/art/core/pixel';
 import { Cell, type LogicalMap, type PropPlacement, type RoomInfo, type RoomKind } from '@/shared/types';
 
 export type HubDeck = 'bridge' | 'armory' | 'engineering' | 'medbay' | 'quarters' | 'hangar' | 'training';
@@ -98,6 +99,31 @@ export function buildHubMap(hubState = 2): HubMap {
   // TRAINING (the combat lab) — ring posts
   add('ring_post', 58, 41); add('ring_post', 71, 41); add('ring_post', 58, 50); add('ring_post', 71, 50);
   add('console', 64, 40, true, 2);
+
+  // hand-placed small items (Eastward-style density): per-deck item palettes scattered on free floor,
+  // biased toward walls and around furniture; deterministic.
+  const DECK_ITEMS: Record<HubDeck, number[]> = {
+    bridge: [2, 2, 1, 4, 5], armory: [0, 6, 6, 5, 3], engineering: [0, 5, 5, 6, 4], medbay: [3, 2, 1, 7],
+    quarters: [1, 1, 2, 3, 7, 7], hangar: [0, 5, 4, 6, 3], training: [3, 6, 4],
+  };
+  const occupied = new Set(P.map((p) => `${p.x},${p.y}`));
+  const H2 = (a: number, b: number, c: number) => hash2(a, b, c);
+  DECKS.forEach((d, di) => {
+    const items = DECK_ITEMS[d.id];
+    // anchors: furniture in this deck + a few wall-side spots; items cluster in 1–3s around them
+    const anchors = P.filter((p) => p.solid && p.x >= d.x && p.x < d.x + d.w && p.y >= d.y && p.y < d.y + d.h).map((p) => ({ x: p.x, y: p.y + 1 }));
+    const extra = 3 + s * 2;
+    for (let k = 0; k < extra; k++) anchors.push({ x: d.x + Math.floor(H2(di, k, 11) * d.w), y: H2(di, k, 12) < 0.5 ? d.y : d.y + d.h - 1 });
+    anchors.forEach((an, ai) => {
+      const count = 1 + Math.floor(H2(di, ai, 13) * 3);
+      for (let k = 0; k < count; k++) {
+        const x = an.x + Math.floor(H2(ai, k, 14 + di) * 3) - 1, y = an.y + Math.floor(H2(k, ai, 15 + di) * 2);
+        if (get(x, y) !== Cell.Floor || occupied.has(`${x},${y}`)) continue;
+        occupied.add(`${x},${y}`);
+        P.push({ kind: 'clutter', x, y, variant: items[Math.floor(H2(x, y, 16) * items.length)], solid: false });
+      }
+    });
+  });
 
   const rooms: RoomInfo[] = DECKS.map((d, i) => ({
     id: i, kind: d.kind, templateId: `hub_${d.id}`, x: d.x, y: d.y, w: d.w, h: d.h, depth: 0, onMainPath: true,

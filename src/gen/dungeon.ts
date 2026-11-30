@@ -241,10 +241,10 @@ function generateOnce(opts: FloorOptions, seed: number): LogicalMap {
   const M = 4;
   const colX: number[] = [], rowY: number[] = [];
   let acc = M;
-  for (let c = 0; c < NC; c++) { colX.push(acc); acc += colW[c] + (c < NC - 1 ? lr.int(5, 7) : 0); }
+  for (let c = 0; c < NC; c++) { colX.push(acc); acc += colW[c] + (c < NC - 1 ? lr.int(5, 9) : 0); }
   const W = acc + M;
   acc = M;
-  for (let r = 0; r < NR; r++) { rowY.push(acc); acc += rowH[r] + (r < NR - 1 ? lr.int(7, 9) : 0); }
+  for (let r = 0; r < NR; r++) { rowY.push(acc); acc += rowH[r] + (r < NR - 1 ? lr.int(7, 10) : 0); }
   const H = acc + M;
   if (W > MAX_MAP || H > MAX_MAP) throw new GenError(`map too large ${W}x${H}`);
 
